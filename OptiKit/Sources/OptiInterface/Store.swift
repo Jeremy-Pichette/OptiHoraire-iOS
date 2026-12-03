@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 import OptiKit
-#if canImport(WidgetKit)
+#if canImport(WidgetKit) && !os(visionOS)
 import WidgetKit
 #endif
 
@@ -202,7 +202,7 @@ public final class Store {
     }
 
     private func reloadWidgets() {
-        #if canImport(WidgetKit)
+        #if canImport(WidgetKit) && !os(visionOS)
         WidgetCenter.shared.reloadAllTimelines()
         #endif
     }

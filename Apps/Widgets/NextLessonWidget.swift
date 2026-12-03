@@ -23,7 +23,7 @@ struct NextLessonWidget: Widget {
     }
 }
 
-struct NextLessonEntry: TimelineEntry {
+nonisolated struct NextLessonEntry: TimelineEntry {
     var date: Date
     var library: Library
     var lessons: [Lesson]

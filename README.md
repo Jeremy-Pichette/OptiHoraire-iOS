@@ -16,6 +16,7 @@ même fichier `donnees.json`.
 | Apple TV | Consultation à la télécommande, génération |
 | Widgets | « Prochain cours » : écran d’accueil, écran verrouillé, StandBy |
 | Apple HomeView, CarPlay | Le widget de l’iPhone y apparaît (HomeView n’accepte pas d’apps tierces) |
+| Siri, Raccourcis, Spotlight | « Prochain cours dans OptiHoraire », « Cours d’aujourd’hui dans OptiHoraire » |
 
 Les données passent d’un appareil à l’autre par iCloud (stockage clé-valeur).
 La copie modifiée le plus récemment l’emporte.
@@ -93,6 +94,25 @@ l’app avec TestFlight sur chaque appareil.
   des onglets à la barre latérale quand l’appareil se déplie.
 - Apple HomeView n’a ni App Store ni SDK. Les widgets de l’iPhone y sont
   affichés ; c’est le rôle du widget « Prochain cours ».
+
+## Siri
+
+Les intents (`Apps/Intents`) répondent à voix haute sans ouvrir l’app :
+« Quel est mon prochain cours dans OptiHoraire », « Mon horaire d’aujourd’hui
+dans OptiHoraire ». Ils suivent l’horaire choisi dans l’app (un élève, un
+groupe, un enseignant…). App Intents est aussi la voie qu’Apple a ouverte à
+Siri AI dans iOS 27.3 (préversion pour les développeurs). Rien n’indique pour
+l’instant qu’un HomePod relaie les intents d’une app tierce. Quand Apple le
+permettra, les mêmes intents serviront sans changement.
+
+## Icône
+
+`Tools/make_icons.py` dessine l’icône et écrit tous les catalogues :
+- iPhone et iPad en apparences claire, sombre et teintée ;
+- Mac (de 16 à 1024 px) ;
+- Apple Watch ;
+- Vision Pro, en pile de couches pour l’effet de profondeur ;
+- Apple TV, en couches et avec les images Top Shelf.
 
 ## Échange avec la version de bureau
 

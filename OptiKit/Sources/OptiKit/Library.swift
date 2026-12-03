@@ -1,15 +1,31 @@
 import Foundation
 
-/// Everything the user keeps: the data, and the last schedule built from it.
+/// Everything the user keeps: the planning data, the last schedule built
+/// from it, and the personal agenda.
 public struct Library: Codable, Hashable, Sendable {
     public var dataset: Dataset
     public var schedule: Schedule?
+    public var agenda: AgendaBook
     public var modifiedAt: Date
 
-    public init(dataset: Dataset = Dataset(), schedule: Schedule? = nil, modifiedAt: Date = .now) {
+    public init(dataset: Dataset = Dataset(), schedule: Schedule? = nil, agenda: AgendaBook = AgendaBook(), modifiedAt: Date = .now) {
         self.dataset = dataset
         self.schedule = schedule
+        self.agenda = agenda
         self.modifiedAt = modifiedAt
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case dataset, schedule, agenda, modifiedAt
+    }
+
+    /// Libraries saved before the agenda existed still open.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        dataset = try container.decode(Dataset.self, forKey: .dataset)
+        schedule = try container.decodeIfPresent(Schedule.self, forKey: .schedule)
+        agenda = try container.decodeIfPresent(AgendaBook.self, forKey: .agenda) ?? AgendaBook()
+        modifiedAt = try container.decode(Date.self, forKey: .modifiedAt)
     }
 
     public static func decode(_ data: Data) throws -> Library {
@@ -159,6 +175,7 @@ public enum Agenda {
 public enum LibraryStore {
     public static let fileName = "bibliotheque.json"
     public static let scopeKey = "portee"
+    public static let modeKey = "mode"
 
     /// Read from the `OptiAppGroup` key of the main bundle's Info.plist.
     public static var appGroup: String? {
@@ -198,6 +215,50 @@ public enum LibraryStore {
         }
         set {
             sharedDefaults.set(try? JSONEncoder().encode(newValue), forKey: scopeKey)
+        }
+    }
+}
+
+extension LibraryStore {
+    /// Which half of the app the user has chosen. `nil` until they choose.
+    public static var mode: AppMode? {
+        get { sharedDefaults.string(forKey: modeKey).flatMap(AppMode.init(rawValue:)) }
+        set { sharedDefaults.set(newValue?.rawValue, forKey: modeKey) }
+    }
+}
+
+/// The two halves of the app, used apart or together.
+public enum AppMode: String, CaseIterable, Codable, Hashable, Sendable {
+    /// Build timetables for a school: courses, teachers, rooms, students.
+    case planning = "planification"
+    /// Keep one's own timetable, imported from one or more calendars.
+    case agenda = "agenda"
+    case both = "les-deux"
+
+    public var includesPlanning: Bool { self != .agenda }
+    public var includesAgenda: Bool { self != .planning }
+
+    public var title: String {
+        switch self {
+        case .planning: "Générer des horaires"
+        case .agenda: "Gérer mon emploi du temps"
+        case .both: "Les deux"
+        }
+    }
+
+    public var summary: String {
+        switch self {
+        case .planning: "Saisissez cours, enseignants, locaux et élèves ; OptiHoraire compose l’horaire de l’établissement."
+        case .agenda: "Importez un ou plusieurs horaires et gardez votre semaine en ordre, chevauchements compris."
+        case .both: "Générez un horaire, puis ajoutez-le à votre emploi du temps avec vos autres engagements."
+        }
+    }
+
+    public var systemImage: String {
+        switch self {
+        case .planning: "square.grid.3x3.topleft.filled"
+        case .agenda: "calendar"
+        case .both: "square.split.2x1"
         }
     }
 }
