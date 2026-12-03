@@ -181,7 +181,7 @@ struct EditorChrome<Content: View>: View {
                     }
                 }
             }
-            .sensoryFeedback(.error, trigger: attempts)
+            .haptic(.error, trigger: attempts)
         }
         #if os(macOS)
         .frame(minWidth: 480, minHeight: 560)

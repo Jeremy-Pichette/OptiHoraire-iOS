@@ -49,7 +49,7 @@ struct ConflictsView: View {
                     Button("OK") { dismiss() }
                 }
             }
-            .sensoryFeedback(.success, trigger: resolved)
+            .haptic(.success, trigger: resolved)
         }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 460)

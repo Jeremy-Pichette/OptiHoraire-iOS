@@ -99,7 +99,7 @@ private func event(_ title: String, day: Int, _ start: Int, _ end: Int, calendar
         let student = library.dataset.students[0]
         let events = library.agendaEvents(for: .student(student.id), calendarName: "Horaire", colorIndex: 0)
         #expect(!events.isEmpty)
-        #expect(events.allSatisfy(\.isWeekly))
+        #expect(events.allSatisfy { $0.isWeekly })
         #expect(AgendaBook(events: events).conflicts.isEmpty)
     }
 }

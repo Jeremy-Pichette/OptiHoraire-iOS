@@ -81,7 +81,7 @@ struct AvailabilityEditor: View {
             }
         }
         .padding(.vertical, 6)
-        .sensoryFeedback(.selection, trigger: paintedCells)
+        .haptic(.selection, trigger: paintedCells)
     }
 
     private func draw(in context: inout GraphicsContext, size: CGSize) {

@@ -100,7 +100,7 @@ struct EventForm: View {
                     Button("Enregistrer") { attemptSave() }
                 }
             }
-            .sensoryFeedback(.error, trigger: attempts)
+            .haptic(.error, trigger: attempts)
             .confirmationDialog(
                 clashTitle,
                 isPresented: Binding(get: { !clashes.isEmpty }, set: { if !$0 { clashes = [] } }),

@@ -49,7 +49,7 @@ struct ModeChooser: View {
             .frame(maxWidth: .infinity)
             .background(.bar)
         }
-        .sensoryFeedback(.selection, trigger: choice)
+        .haptic(.selection, trigger: choice)
     }
 }
 

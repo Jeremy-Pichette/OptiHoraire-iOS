@@ -13,6 +13,7 @@ struct GenerateView: View {
     @State private var usesFixedSeed = false
     @State private var seedText = ""
     @State private var finished = 0
+    @State private var succeeded = false
 
     var body: some View {
         NavigationStack {
@@ -46,15 +47,15 @@ struct GenerateView: View {
             }
         }
         .interactiveDismissDisabled(store.generation.isRunning)
-        .sensoryFeedback(trigger: finished) { _, _ in
-            if case .finished(let outcome) = store.generation {
-                if case .scheduled = outcome { return .success }
-                return .warning
-            }
-            return nil
-        }
+        .haptic(succeeded ? .success : .warning, trigger: finished)
         .onChange(of: store.generation.isRunning) { wasRunning, isRunning in
-            if wasRunning, !isRunning { finished += 1 }
+            guard wasRunning, !isRunning else { return }
+            if case .finished(.scheduled) = store.generation {
+                succeeded = true
+            } else {
+                succeeded = false
+            }
+            finished += 1
         }
         #if os(macOS)
         .frame(minWidth: 460, minHeight: 520)
