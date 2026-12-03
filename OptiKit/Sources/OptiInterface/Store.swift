@@ -29,6 +29,14 @@ public final class Store {
         }
     }
 
+    /// Which half of the app is in use; `nil` until the user picks.
+    public var mode: AppMode? {
+        didSet {
+            LibraryStore.mode = mode
+            reloadWidgets()
+        }
+    }
+
     @ObservationIgnored private var generationTask: Task<Void, Never>?
     @ObservationIgnored private var cloudObserver: (any NSObjectProtocol)?
 
@@ -39,6 +47,7 @@ public final class Store {
     public init() {
         library = LibraryStore.load() ?? Library()
         scope = LibraryStore.scope
+        mode = LibraryStore.mode
         if !scope.exists(in: library.dataset) {
             scope = .everyone
         }
@@ -50,6 +59,7 @@ public final class Store {
     public init(previewing library: Library) {
         self.library = library
         scope = .everyone
+        mode = .both
         refreshProblems()
     }
 
@@ -76,7 +86,7 @@ public final class Store {
     }
 
     public func loadSample() {
-        library = Library(dataset: .sample)
+        library = Library(dataset: .sample, agenda: library.agenda)
         scope = .everyone
         commit()
     }
@@ -93,11 +103,29 @@ public final class Store {
         commit()
     }
 
+    // MARK: Agenda
+
+    public var agenda: AgendaBook { library.agenda }
+
+    public func updateAgenda(_ change: (inout AgendaBook) -> Void) {
+        change(&library.agenda)
+        commit()
+    }
+
+    /// Adds events under the agenda's overlap policy and returns the ones
+    /// it refused.
+    @discardableResult
+    public func importEvents(_ events: [AgendaEvent]) -> [AgendaEvent] {
+        var refused: [AgendaEvent] = []
+        updateAgenda { refused = $0.add(events) }
+        return refused
+    }
+
     // MARK: Desktop files
 
     public func importDesktopFile(_ data: Data) throws {
         let contents = try DesktopFormat.read(data)
-        var imported = Library(dataset: contents.dataset)
+        var imported = Library(dataset: contents.dataset, agenda: library.agenda)
         if let placements = contents.placements, !placements.isEmpty,
            Verifier.problems(in: placements, for: contents.dataset).isEmpty {
             imported.schedule = Schedule(

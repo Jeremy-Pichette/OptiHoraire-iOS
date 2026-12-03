@@ -21,6 +21,11 @@ struct TVRootView: View {
 
     var body: some View {
         TabView {
+            if !store.agenda.isEmpty {
+                Tab("Emploi du temps", systemImage: "calendar.day.timeline.left") {
+                    TVAgendaScreen()
+                }
+            }
             Tab("Semaine", systemImage: "calendar") {
                 TVWeekScreen()
             }
@@ -139,5 +144,22 @@ private struct TVGenerateScreen: View {
             store.generate(with: GenerationOptions(priority: priority))
         }
         .disabled(store.dataset.courses.isEmpty)
+    }
+}
+
+/// The personal agenda, this week, read from across the room.
+struct TVAgendaScreen: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let monday = Agenda.monday(of: .now)
+        ScrollView {
+            AgendaGrid(
+                events: store.agenda.occurrences(inWeekOf: monday),
+                weekStart: monday,
+                conflicting: Set(store.agenda.conflicts.flatMap { [$0.first.id, $0.second.id] }))
+                .padding(.horizontal, 60)
+                .focusable()
+        }
     }
 }

@@ -98,13 +98,13 @@ private struct DayColumn: View {
     let onSelect: ((Lesson) -> Void)?
 
     var body: some View {
-        let lanes = LaneLayout(lessons)
+        let lanes = LaneLayout(lessons.map { (id: $0.id, start: $0.start, end: $0.end) })
         GeometryReader { proxy in
             let width = proxy.size.width
             ZStack(alignment: .topLeading) {
                 gridLines
                 ForEach(lessons) { lesson in
-                    let lane = lanes.position(of: lesson)
+                    let lane = lanes.position(of: lesson.id)
                     let laneWidth = width / CGFloat(lane.count)
                     LessonBlock(lesson: lesson, color: palette.color(for: lesson.courseName), compact: lane.count > 1)
                         .frame(width: laneWidth - 2, height: CGFloat(lesson.length) * slotHeight - 2)
@@ -197,43 +197,44 @@ private struct NowLine: View {
     }
 }
 
-/// Assigns overlapping lessons to side-by-side lanes. Lessons in the same
+/// Assigns overlapping items to side-by-side lanes. Items in the same
 /// cluster of overlaps share the cluster's lane count, so widths line up.
 struct LaneLayout {
+    typealias Item = (id: String, start: Int, end: Int)
     private var positions: [String: (index: Int, count: Int)] = [:]
 
-    init(_ lessons: [Lesson]) {
-        let sorted = lessons.sorted { ($0.start, $0.end) < ($1.start, $1.end) }
-        var cluster: [(lesson: Lesson, lane: Int)] = []
+    init(_ items: [Item]) {
+        let sorted = items.sorted { ($0.start, $0.end) < ($1.start, $1.end) }
+        var cluster: [(id: String, lane: Int)] = []
         var laneEnds: [Int] = []
-        var clusterEnd = -1
+        var clusterEnd = Int.min
         var result: [String: (index: Int, count: Int)] = [:]
 
         func flush() {
             let count = max(laneEnds.count, 1)
             for entry in cluster {
-                result[entry.lesson.id] = (index: entry.lane, count: count)
+                result[entry.id] = (index: entry.lane, count: count)
             }
             cluster.removeAll()
             laneEnds.removeAll()
         }
 
-        for lesson in sorted {
-            if lesson.start >= clusterEnd { flush() }
-            if let free = laneEnds.firstIndex(where: { $0 <= lesson.start }) {
-                laneEnds[free] = lesson.end
-                cluster.append((lesson: lesson, lane: free))
+        for item in sorted {
+            if item.start >= clusterEnd { flush() }
+            if let free = laneEnds.firstIndex(where: { $0 <= item.start }) {
+                laneEnds[free] = item.end
+                cluster.append((id: item.id, lane: free))
             } else {
-                laneEnds.append(lesson.end)
-                cluster.append((lesson: lesson, lane: laneEnds.count - 1))
+                laneEnds.append(item.end)
+                cluster.append((id: item.id, lane: laneEnds.count - 1))
             }
-            clusterEnd = max(clusterEnd, lesson.end)
+            clusterEnd = max(clusterEnd, item.end)
         }
         flush()
         positions = result
     }
 
-    func position(of lesson: Lesson) -> (index: Int, count: Int) {
-        positions[lesson.id] ?? (index: 0, count: 1)
+    func position(of id: String) -> (index: Int, count: Int) {
+        positions[id] ?? (index: 0, count: 1)
     }
 }

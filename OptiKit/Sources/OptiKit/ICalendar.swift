@@ -355,7 +355,7 @@ public enum ICalendar {
     /// Many school portals export each class once per week instead of as a
     /// recurring event. Occurrences that share a title, a place, a weekday
     /// and a time become a single weekly event.
-    static func collapseRepeats(_ events: [AgendaEvent]) -> [AgendaEvent] {
+    public static func collapseRepeats(_ events: [AgendaEvent]) -> [AgendaEvent] {
         struct Key: Hashable {
             var title: String, location: String, day: Int, start: Int, end: Int
         }

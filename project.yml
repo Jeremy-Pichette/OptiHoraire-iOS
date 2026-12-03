@@ -65,6 +65,7 @@ targets:
     info:
       path: Support/iOS/Info.plist
       properties:
+        NSCalendarsFullAccessUsageDescription: OptiHoraire lit les calendriers que vous choisissez pour les ajouter à votre emploi du temps. Rien n’est modifié ni envoyé ailleurs.
         CFBundleDisplayName: OptiHoraire
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -180,6 +181,7 @@ targets:
     info:
       path: Support/macOS/Info.plist
       properties:
+        NSCalendarsFullAccessUsageDescription: OptiHoraire lit les calendriers que vous choisissez pour les ajouter à votre emploi du temps. Rien n’est modifié ni envoyé ailleurs.
         CFBundleDisplayName: OptiHoraire
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -190,6 +192,7 @@ targets:
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.files.user-selected.read-write: true
+        com.apple.security.personal-information.calendars: true
         com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(OPTI_BUNDLE_ID)
 
   OptiHoraireTV:

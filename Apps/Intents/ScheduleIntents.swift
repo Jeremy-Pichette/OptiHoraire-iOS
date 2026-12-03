@@ -6,42 +6,48 @@ import OptiKit
 
 nonisolated struct NextLessonIntent: AppIntent {
     static let title: LocalizedStringResource = "Prochain cours"
-    static let description = IntentDescription("Indique le cours en cours ou le suivant, avec son local et son heure.")
+    static let description = IntentDescription("Indique ce qui est en cours ou ce qui suit, avec le lieu et l’heure.")
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let library = LibraryStore.load() ?? Library()
-        let lessons = library.lessons(for: LibraryStore.scope)
         let now = Date.now
-        guard let next = Agenda.next(after: now, in: lessons) else {
-            return .result(dialog: "Aucun horaire n’a encore été généré dans OptiHoraire.")
+        guard let next = library.next(after: now, scope: LibraryStore.scope, mode: LibraryStore.mode) else {
+            return .result(dialog: "Rien de prévu dans OptiHoraire pour les prochains jours.")
         }
-        let lesson = next.lesson
+        let item = next.occurrence
+        let place = item.place.isEmpty ? "" : ", \(item.place)"
         if next.isNow {
-            return .result(dialog: "\(lesson.courseName) est en cours en \(lesson.roomName), jusqu’à \(Week.time(atSlot: lesson.end)).")
+            return .result(dialog: "\(item.title) est en cours\(place), jusqu’à \(item.end.formatted(date: .omitted, time: .shortened)).")
         }
-        let day = lesson.day == Agenda.weekday(of: now) ? "aujourd’hui" : Week.dayNames[lesson.day].lowercased()
-        return .result(dialog: "Prochain cours : \(lesson.courseName), \(day) à \(Week.time(atSlot: lesson.start)), en \(lesson.roomName).")
+        let day = Calendar.current.isDateInToday(item.start)
+            ? "aujourd’hui"
+            : Calendar.current.isDateInTomorrow(item.start)
+                ? "demain"
+                : item.start.formatted(.dateTime.weekday(.wide))
+        return .result(dialog: "Prochain : \(item.title), \(day) à \(item.start.formatted(date: .omitted, time: .shortened))\(place).")
     }
 }
 
 nonisolated struct TodayIntent: AppIntent {
-    static let title: LocalizedStringResource = "Cours d’aujourd’hui"
-    static let description = IntentDescription("Énumère les cours de la journée, dans l’ordre.")
+    static let title: LocalizedStringResource = "Horaire d’aujourd’hui"
+    static let description = IntentDescription("Énumère ce qui reste dans la journée, dans l’ordre.")
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let library = LibraryStore.load() ?? Library()
-        guard library.schedule != nil else {
-            return .result(dialog: "Aucun horaire n’a encore été généré dans OptiHoraire.")
+        let scope = LibraryStore.scope
+        let mode = LibraryStore.mode
+        guard library.hasTimetable(scope: scope, mode: mode) else {
+            return .result(dialog: "Aucun horaire dans OptiHoraire pour l’instant.")
         }
-        guard let today = Agenda.weekday(of: .now) else {
-            return .result(dialog: "Aucun cours la fin de semaine.")
+        let items = library.remaining(on: .now, scope: scope, mode: mode)
+        guard !items.isEmpty else {
+            return .result(dialog: "Plus rien aujourd’hui.")
         }
-        let lessons = library.lessons(for: LibraryStore.scope).filter { $0.day == today }
-        guard !lessons.isEmpty else {
-            return .result(dialog: "Aucun cours aujourd’hui.")
-        }
-        let list = lessons
-            .map { "\($0.courseName) à \(Week.time(atSlot: $0.start)) en \($0.roomName)" }
+        let list = items
+            .map { item in
+                let time = item.start.formatted(date: .omitted, time: .shortened)
+                return item.place.isEmpty ? "\(item.title) à \(time)" : "\(item.title) à \(time), \(item.place)"
+            }
             .formatted(.list(type: .and).locale(Locale(identifier: "fr_CA")))
         return .result(dialog: "Aujourd’hui : \(list).")
     }
@@ -71,6 +77,7 @@ nonisolated struct OptiHoraireShortcuts: AppShortcutsProvider {
             intent: TodayIntent(),
             phrases: [
                 "Cours d’aujourd’hui dans \(.applicationName)",
+                "Mon programme d’aujourd’hui dans \(.applicationName)",
                 "Mon horaire d’aujourd’hui dans \(.applicationName)",
             ],
             shortTitle: "Aujourd’hui",

@@ -30,72 +30,121 @@ struct WatchRootView: View {
 
     @ViewBuilder
     private func content(at date: Date) -> some View {
-        let lessons = store.lessons()
+        let library = store.library
+        let items = library.occurrences(from: date, days: 7, scope: store.scope, mode: store.mode)
+            .filter { $0.end > date }
         let palette = Palette(store.dataset)
-        if lessons.isEmpty {
+        if items.isEmpty {
             ContentUnavailableView(
-                "Aucun cours",
+                "Rien de prévu",
                 systemImage: "calendar",
-                description: Text("Générez l’horaire sur l’iPhone, l’iPad ou le Mac."))
+                description: Text("Importez ou générez un horaire sur l’iPhone, l’iPad ou le Mac."))
         } else {
             List {
-                if let next = Agenda.next(after: date, in: lessons) {
-                    Section(next.isNow ? "En cours" : "À venir") {
-                        NavigationLink(value: next.lesson) {
-                            NextLessonCard(lesson: next.lesson, color: palette.color(for: next.lesson.courseName), isNow: next.isNow, now: date)
+                if let next = items.first {
+                    let isNow = next.start <= date
+                    Section(isNow ? "En cours" : "À venir") {
+                        NavigationLink(value: next) {
+                            NextCard(item: next, color: palette.color(for: next.tint), isNow: isNow)
                         }
                     }
                 }
-                ForEach(Week.days, id: \.self) { day in
-                    let todays = lessons.filter { $0.day == day }
-                    if !todays.isEmpty {
-                        Section(Week.dayNames[day]) {
-                            ForEach(todays) { lesson in
-                                NavigationLink(value: lesson) {
-                                    LessonRow(lesson: lesson, color: palette.color(for: lesson.courseName))
-                                }
+                let days = Dictionary(grouping: items.dropFirst()) { Calendar.current.startOfDay(for: $0.start) }
+                ForEach(days.keys.sorted(), id: \.self) { day in
+                    Section(dayTitle(day, now: date)) {
+                        ForEach(days[day] ?? []) { item in
+                            NavigationLink(value: item) {
+                                OccurrenceRow(item: item, color: palette.color(for: item.tint))
                             }
                         }
                     }
                 }
-                Section {
-                    NavigationLink("Afficher : \(store.scope.title(in: store.dataset))") {
-                        WatchScopeList()
+                if !library.usesAgenda(in: store.mode), !store.dataset.isEmpty {
+                    Section {
+                        NavigationLink("Afficher : \(store.scope.title(in: store.dataset))") {
+                            WatchScopeList()
+                        }
                     }
                 }
             }
-            .navigationDestination(for: Lesson.self) { lesson in
-                ScrollView {
-                    LessonDetail(lesson: lesson, color: palette.color(for: lesson.courseName))
-                }
+            .navigationDestination(for: Occurrence.self) { item in
+                OccurrenceDetail(item: item, color: palette.color(for: item.tint))
+            }
+        }
+    }
+
+    private func dayTitle(_ day: Date, now: Date) -> String {
+        if Calendar.current.isDate(day, inSameDayAs: now) { return "Aujourd’hui" }
+        if Calendar.current.isDateInTomorrow(day) { return "Demain" }
+        return day.formatted(.dateTime.weekday(.wide).day()).capitalized
+    }
+}
+
+private struct NextCard: View {
+    let item: Occurrence
+    let color: Color
+    let isNow: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(item.title)
+                .font(.headline)
+                .foregroundStyle(color)
+                .lineLimit(2)
+            if !item.place.isEmpty {
+                Text(item.place)
+                    .font(.body.weight(.semibold))
+            }
+            if isNow {
+                Text("Jusqu’à \(item.end.formatted(date: .omitted, time: .shortened))")
+                    .foregroundStyle(.secondary)
+            } else {
+                Text(item.start, style: .relative)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+private struct OccurrenceRow: View {
+    let item: Occurrence
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Capsule().fill(color).frame(width: 4)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.title)
+                    .font(.headline)
+                    .lineLimit(2)
+                Text(item.timeRange)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
             }
         }
     }
 }
 
-private struct NextLessonCard: View {
-    let lesson: Lesson
+private struct OccurrenceDetail: View {
+    let item: Occurrence
     let color: Color
-    let isNow: Bool
-    let now: Date
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(lesson.courseName)
-                .font(.headline)
-                .foregroundStyle(color)
-                .lineLimit(2)
-            Text(lesson.roomName)
-                .font(.body.weight(.semibold))
-            if isNow {
-                Text("Jusqu’à \(Week.time(atSlot: lesson.end))")
-                    .foregroundStyle(.secondary)
-            } else {
-                Text(Agenda.startDate(of: lesson, after: now), style: .relative)
-                    .foregroundStyle(.secondary)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(item.title)
+                    .font(.title3.bold())
+                    .foregroundStyle(color)
+                Label(item.timeRange, systemImage: "clock")
+                if !item.place.isEmpty {
+                    Label(item.place, systemImage: "mappin.and.ellipse")
+                }
+                Label(item.start.formatted(.dateTime.weekday(.wide).day().month(.wide)), systemImage: "calendar")
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 4)
+        .navigationTitle(item.title)
     }
 }
 
