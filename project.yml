@@ -39,6 +39,7 @@ targets:
     platform: iOS
     sources:
       - Apps/Studio
+      - Apps/Intents
       - Apps/iOS
       - path: Resources/iOS.xcassets
     dependencies:
@@ -130,6 +131,7 @@ targets:
     platform: watchOS
     sources:
       - Apps/watchOS
+      - Apps/Intents
       - path: Resources/Watch.xcassets
     dependencies:
       - package: OptiKit
@@ -161,6 +163,7 @@ targets:
     platform: macOS
     sources:
       - Apps/Studio
+      - Apps/Intents
       - Apps/macOS
       - path: Resources/Mac.xcassets
     dependencies:

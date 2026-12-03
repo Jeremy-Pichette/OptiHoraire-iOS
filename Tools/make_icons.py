@@ -12,71 +12,115 @@ from PIL import Image, ImageDraw, ImageFilter
 ROOT = Path(__file__).resolve().parent.parent / "Resources"
 SCALE = 4  # supersampling factor for smooth edges
 
-TOP = (61, 102, 245)
-BOTTOM = (28, 52, 160)
-SHEET = (255, 255, 255)
-BLOCKS = [(255, 149, 0), (52, 199, 89), (255, 55, 95), (48, 176, 199), (175, 82, 222)]
+# Three appearances, as iOS 18+ asks for: light, dark, and a grayscale
+# "tinted" image the system colours itself.
+THEMES = {
+    "light": {
+        "top": (66, 120, 255), "bottom": (22, 52, 168), "glow": (140, 190, 255),
+        "sheet_top": (255, 255, 255), "sheet_bottom": (238, 243, 253),
+        "header": (24, 58, 170), "shadow": (6, 18, 70, 120),
+        "blocks": [(255, 107, 74), (255, 176, 32), (52, 199, 89), (40, 178, 204)],
+    },
+    "dark": {
+        "top": (34, 42, 62), "bottom": (10, 13, 22), "glow": (70, 96, 160),
+        "sheet_top": (50, 56, 72), "sheet_bottom": (36, 41, 54),
+        "header": (92, 136, 255), "shadow": (0, 0, 0, 160),
+        "blocks": [(255, 125, 95), (255, 190, 60), (75, 215, 110), (70, 200, 225)],
+    },
+    "tinted": {
+        "top": (0, 0, 0), "bottom": (0, 0, 0), "glow": (0, 0, 0),
+        "sheet_top": (88, 88, 88), "sheet_bottom": (74, 74, 74),
+        "header": (235, 235, 235), "shadow": (0, 0, 0, 0),
+        "blocks": [(255, 255, 255), (200, 200, 200), (235, 235, 235), (170, 170, 170)],
+    },
+}
 
-# (day, first slot, last slot, colour) on a 5 × 10 sheet
+# A week packed tight: blocks of different lengths fitted together, the way
+# the solver fits sessions. (day, first row, last row, colour) on 5 × 8 rows.
 LAYOUT = [
-    (0, 1, 3, 0), (0, 5, 7, 1),
-    (1, 0, 2, 2), (1, 4, 8, 3),
-    (2, 2, 4, 0), (2, 6, 7, 4),
-    (3, 1, 2, 1), (3, 4, 6, 2),
-    (4, 0, 3, 3), (4, 5, 7, 0),
+    (0, 0, 2, 0), (0, 4, 7, 2),
+    (1, 1, 4, 3), (1, 6, 7, 1),
+    (2, 0, 1, 1), (2, 3, 6, 0),
+    (3, 0, 3, 2), (3, 5, 7, 3),
+    (4, 1, 2, 3), (4, 4, 7, 1),
 ]
 
 
-def gradient(width, height):
+def lerp(a, b, t):
+    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+def gradient(width, height, theme="light"):
+    """Vertical gradient lit from the top left, like light falling on glass."""
+    colours = THEMES[theme]
     image = Image.new("RGB", (width, height))
     pixels = image.load()
+    cx, cy = width * 0.25, height * 0.05
+    reach = (width ** 2 + height ** 2) ** 0.5 * 0.75
     for y in range(height):
-        t = y / max(height - 1, 1)
-        colour = tuple(round(a + (b - a) * t) for a, b in zip(TOP, BOTTOM))
+        base = lerp(colours["top"], colours["bottom"], y / max(height - 1, 1))
         for x in range(width):
-            pixels[x, y] = colour
+            d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5 / reach
+            glow = max(0.0, 1 - d) ** 2 * 0.35
+            pixels[x, y] = lerp(base, colours["glow"], glow)
     return image
 
 
-def sheet_layer(width, height, box_fraction=0.62):
-    """The white schedule sheet with its coloured blocks, on transparency."""
+def vertical_fill(size, top, bottom):
+    w, h = size
+    column = Image.new("RGB", (1, h))
+    for y in range(h):
+        column.putpixel((0, y), lerp(top, bottom, y / max(h - 1, 1)))
+    return column.resize((w, h))
+
+
+def sheet_layer(width, height, box_fraction=0.7, theme="light"):
+    """The week sheet with its packed blocks, on transparency."""
+    colours = THEMES[theme]
     w, h = width * SCALE, height * SCALE
     layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     side = min(w, h) * box_fraction
-    left, top = (w - side) / 2, (h - side) / 2
-    radius = side * 0.11
+    left, top = (w - side) / 2, (h - side) / 2 + side * 0.01
+    radius = side * 0.16
+    box = (round(left), round(top), round(left + side), round(top + side))
 
-    shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).rounded_rectangle(
-        (left, top + side * 0.03, left + side, top + side * 1.03), radius, fill=(8, 20, 70, 110)
-    )
-    layer.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(side * 0.035)))
+    if colours["shadow"][3]:
+        shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        ImageDraw.Draw(shadow).rounded_rectangle(
+            (box[0], box[1] + side * 0.035, box[2], box[3] + side * 0.035), radius, fill=colours["shadow"]
+        )
+        layer.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(side * 0.045)))
+
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle(box, radius, fill=255)
+    sheet = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    fill = vertical_fill((box[2] - box[0], box[3] - box[1]), colours["sheet_top"], colours["sheet_bottom"])
+    sheet.paste(fill, box[:2])
+    draw = ImageDraw.Draw(sheet)
+
+    header = side * 0.19
+    draw.rectangle((box[0], box[1], box[2], box[1] + header), fill=colours["header"])
+    layer.alpha_composite(Image.composite(sheet, Image.new("RGBA", (w, h), (0, 0, 0, 0)), mask))
 
     draw = ImageDraw.Draw(layer)
-    draw.rounded_rectangle((left, top, left + side, top + side), radius, fill=SHEET + (255,))
-
-    header = side * 0.16
-    draw.rounded_rectangle((left, top, left + side, top + header + radius), radius, fill=(236, 240, 252, 255))
-    draw.rectangle((left, top + header, left + side, top + header + radius), fill=SHEET + (255,))
-
-    pad = side * 0.08
-    grid_left, grid_top = left + pad, top + header + pad * 0.6
-    grid_w, grid_h = side - 2 * pad, side - header - pad * 1.6
-    gap = grid_w * 0.035
+    pad = side * 0.085
+    grid_left, grid_top = left + pad, top + header + pad * 0.75
+    grid_w, grid_h = side - 2 * pad, side - header - pad * 1.75
+    gap = grid_w * 0.05
     col_w = (grid_w - 4 * gap) / 5
-    row_h = grid_h / 10
+    row_h = (grid_h + gap) / 8
     for day, first, last, colour in LAYOUT:
         x0 = grid_left + day * (col_w + gap)
-        y0 = grid_top + first * row_h + gap / 2
-        y1 = grid_top + (last + 1) * row_h - gap / 2
-        draw.rounded_rectangle((x0, y0, x0 + col_w, y1), col_w * 0.22, fill=BLOCKS[colour] + (255,))
+        y0 = grid_top + first * row_h
+        y1 = grid_top + (last + 1) * row_h - gap
+        draw.rounded_rectangle((x0, y0, x0 + col_w, y1), col_w * 0.3, fill=colours["blocks"][colour] + (255,))
 
     return layer.resize((width, height), Image.LANCZOS)
 
 
-def flat_icon(size):
-    image = gradient(size, size).convert("RGBA")
-    image.alpha_composite(sheet_layer(size, size))
+def flat_icon(size, theme="light"):
+    image = gradient(size, size, theme).convert("RGBA")
+    image.alpha_composite(sheet_layer(size, size, theme=theme))
     return image.convert("RGB")
 
 
@@ -107,14 +151,22 @@ def accent_colour(folder):
     })
 
 
-def single_icon(folder, platform):
+def single_icon(folder, platform, appearances=False):
     target = folder / "AppIcon.appiconset"
     target.mkdir(parents=True, exist_ok=True)
     flat_icon(1024).save(target / "icon-1024.png")
-    write_json(target, {
-        "images": [{"filename": "icon-1024.png", "idiom": "universal", "platform": platform, "size": "1024x1024"}],
-        "info": INFO,
-    })
+    images = [{"filename": "icon-1024.png", "idiom": "universal", "platform": platform, "size": "1024x1024"}]
+    if appearances:
+        for theme in ("dark", "tinted"):
+            flat_icon(1024, theme).save(target / f"icon-1024-{theme}.png")
+            images.append({
+                "appearances": [{"appearance": "luminosity", "value": theme}],
+                "filename": f"icon-1024-{theme}.png",
+                "idiom": "universal",
+                "platform": platform,
+                "size": "1024x1024",
+            })
+    write_json(target, {"images": images, "info": INFO})
 
 
 def mac_icon(folder):
@@ -157,7 +209,7 @@ def layer_set(folder, name, images):
 def vision_icon(folder):
     stack = folder / "AppIconVision.solidimagestack"
     write_json(stack, {"info": INFO, "layers": [{"filename": "Front.solidimagestacklayer"}, {"filename": "Back.solidimagestacklayer"}]})
-    for name, image in (("Back", gradient(1024, 1024)), ("Front", sheet_layer(1024, 1024, 0.6))):
+    for name, image in (("Back", gradient(1024, 1024)), ("Front", sheet_layer(1024, 1024, 0.62))):
         layer = stack / f"{name}.solidimagestacklayer"
         write_json(layer, {"info": INFO})
         content = layer / "Content.imageset"
@@ -202,7 +254,7 @@ def tv_assets(folder):
 
 def main():
     ios = catalog("iOS")
-    single_icon(ios, "ios")
+    single_icon(ios, "ios", appearances=True)
     vision_icon(ios)
     accent_colour(ios)
 
