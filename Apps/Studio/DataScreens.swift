@@ -1,0 +1,377 @@
+import SwiftUI
+import OptiKit
+import OptiInterface
+
+// MARK: - Courses
+
+struct CoursesScreen: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let dataset = store.dataset
+        let palette = Palette(dataset)
+        RecordList(
+            title: "Cours",
+            symbol: "books.vertical",
+            emptyMessage: "Chaque cours indique son enseignant, ses groupes et la durée de ses séances.",
+            records: dataset.courses,
+            addBlockedReason: dataset.teachers.isEmpty ? "Ajoutez d’abord un enseignant : chaque cours en a un." : nil,
+            blank: {
+                Course(id: "", name: "", teacherID: dataset.teachers.first?.id ?? "", groups: [],
+                       sessions: [Session(minutes: 90, roomKind: .classroom)], minimumCapacity: 30)
+            },
+            row: { course in
+                HStack(spacing: 12) {
+                    Circle()
+                        .fill(palette.color(for: course.name))
+                        .frame(width: 10, height: 10)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(course.name)
+                        Text("\(course.id) · \(dataset.teacher(course.teacherID)?.name ?? course.teacherID)")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text(Week.duration(minutes: course.weeklySlots * Week.minutesPerSlot))
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+            },
+            editor: { CourseForm(draft: $0) },
+            delete: { course in
+                try store.update { _ = $0.removeCourse(course.id) }
+            })
+    }
+}
+
+struct CourseForm: View {
+    @Environment(Store.self) private var store
+    @State private var course: Course
+    @State private var groupsText: String
+    private let isNew: Bool
+
+    init(draft: Draft<Course>) {
+        _course = State(initialValue: draft.record)
+        _groupsText = State(initialValue: draft.record.groups.joined(separator: ", "))
+        isNew = draft.isNew
+    }
+
+    var body: some View {
+        EditorChrome(title: isNew ? "Nouveau cours" : course.id, save: save) {
+            Section {
+                TextField("Identifiant", text: $course.id, prompt: Text("INF-1010"))
+                    .disabled(!isNew)
+                    .identifierField()
+                TextField("Nom", text: $course.name, prompt: Text("Programmation"))
+            } footer: {
+                if isNew {
+                    Text("L’identifiant ne pourra plus changer : les élèves y sont inscrits.")
+                }
+            }
+
+            Section("Enseignement") {
+                Picker("Enseignant", selection: $course.teacherID) {
+                    ForEach(store.dataset.teachers) { Text($0.name).tag($0.id) }
+                }
+                TextField("Groupes", text: $groupsText, prompt: Text("0001, 0002"))
+                    .identifierField()
+                Stepper(value: $course.minimumCapacity, in: 1...500) {
+                    LabeledContent("Places requises", value: "\(course.minimumCapacity)")
+                }
+            }
+
+            Section {
+                ForEach(course.sessions.indices, id: \.self) { index in
+                    SessionRow(number: index + 1, session: session(at: index))
+                }
+                .onDelete { course.sessions.remove(atOffsets: $0) }
+                Button("Ajouter une séance", systemImage: "plus.circle") {
+                    withAnimation {
+                        course.sessions.append(course.sessions.last ?? Session(minutes: 90, roomKind: .classroom))
+                    }
+                }
+            } header: {
+                Text("Séances de la semaine")
+            } footer: {
+                Text("\(course.sessions.count) séance(s), \(Week.duration(minutes: course.sessions.reduce(0) { $0 + $1.minutes })) par semaine.")
+            }
+        }
+    }
+
+    /// Tolerates the row outliving its index while a deletion animates.
+    private func session(at index: Int) -> Binding<Session> {
+        Binding {
+            course.sessions.indices.contains(index) ? course.sessions[index] : Session(minutes: 30, roomKind: .classroom)
+        } set: { newValue in
+            if course.sessions.indices.contains(index) {
+                course.sessions[index] = newValue
+            }
+        }
+    }
+
+    private func save() throws {
+        course.groups = groupsText.split(separator: ",").map { String($0) }
+        let course = course
+        try store.update { try $0.save(course, isNew: isNew) }
+    }
+}
+
+private struct SessionRow: View {
+    let number: Int
+    @Binding var session: Session
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Stepper(value: $session.minutes, in: 30...Dataset.maximumSessionMinutes, step: 30) {
+                LabeledContent("Séance \(number)", value: Week.duration(minutes: session.minutes))
+            }
+            Picker("Local", selection: $session.roomKind) {
+                ForEach(RoomKind.allCases, id: \.self) { Text($0.label).tag($0) }
+            }
+            .pickerStyle(.segmented)
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+// MARK: - Teachers
+
+struct TeachersScreen: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let dataset = store.dataset
+        RecordList(
+            title: "Enseignants",
+            symbol: "person.2",
+            emptyMessage: "Indiquez pour chaque enseignant les plages où il peut donner cours.",
+            records: dataset.teachers,
+            blank: { Teacher(id: "", name: "") },
+            row: { teacher in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(teacher.name)
+                    Text("\(teacher.id) · \(dataset.coursesTaught(by: teacher.id).count) cours · \(Week.hours(teacher.availability.count)) libres")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            },
+            editor: { TeacherForm(draft: $0) },
+            delete: { teacher in
+                try store.update { try $0.removeTeacher(teacher.id) }
+            })
+    }
+}
+
+struct TeacherForm: View {
+    @Environment(Store.self) private var store
+    @State private var teacher: Teacher
+    private let isNew: Bool
+
+    init(draft: Draft<Teacher>) {
+        _teacher = State(initialValue: draft.record)
+        isNew = draft.isNew
+    }
+
+    var body: some View {
+        EditorChrome(title: isNew ? "Nouvel enseignant" : teacher.name, save: save) {
+            Section {
+                TextField("Identifiant", text: $teacher.id, prompt: Text("E-TRE"))
+                    .disabled(!isNew)
+                    .identifierField()
+                TextField("Nom", text: $teacher.name, prompt: Text("M. Tremblay"))
+            }
+            Section {
+                AvailabilityEditor(mask: $teacher.availability)
+            } header: {
+                Text("Disponibilités")
+            } footer: {
+                Text("Glissez sur la grille pour ajouter ou retirer des créneaux de 30 minutes.")
+            }
+        }
+    }
+
+    private func save() throws {
+        let teacher = teacher
+        try store.update { try $0.save(teacher, isNew: isNew) }
+    }
+}
+
+// MARK: - Rooms
+
+struct RoomsScreen: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        RecordList(
+            title: "Locaux",
+            symbol: "door.left.hand.open",
+            emptyMessage: "Les classes et laboratoires, avec leur nombre de places.",
+            records: store.dataset.rooms,
+            blank: { Room(id: "", name: "", kind: .classroom, capacity: 35) },
+            row: { room in
+                HStack {
+                    Image(systemName: room.kind == .lab ? "flask" : "rectangle.inset.filled.and.person.filled")
+                        .foregroundStyle(.tint)
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(room.name)
+                        Text("\(room.kind.label) · \(room.capacity) places")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            },
+            editor: { RoomForm(draft: $0) },
+            delete: { room in
+                try store.update { $0.removeRoom(room.id) }
+            })
+    }
+}
+
+struct RoomForm: View {
+    @Environment(Store.self) private var store
+    @State private var room: Room
+    private let isNew: Bool
+
+    init(draft: Draft<Room>) {
+        _room = State(initialValue: draft.record)
+        isNew = draft.isNew
+    }
+
+    var body: some View {
+        EditorChrome(title: isNew ? "Nouveau local" : room.name, save: save) {
+            Section {
+                TextField("Identifiant", text: $room.id, prompt: Text("B-110"))
+                    .disabled(!isNew)
+                    .identifierField()
+                TextField("Nom", text: $room.name, prompt: Text("Laboratoire B-110"))
+                Picker("Type", selection: $room.kind) {
+                    ForEach(RoomKind.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                Stepper(value: $room.capacity, in: 1...1000) {
+                    LabeledContent("Places", value: "\(room.capacity)")
+                }
+            }
+            Section {
+                AvailabilityEditor(mask: $room.availability)
+            } header: {
+                Text("Disponibilités")
+            } footer: {
+                Text("Glissez sur la grille pour ajouter ou retirer des créneaux de 30 minutes.")
+            }
+        }
+    }
+
+    private func save() throws {
+        let room = room
+        try store.update { try $0.save(room, isNew: isNew) }
+    }
+}
+
+// MARK: - Students
+
+struct StudentsScreen: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let dataset = store.dataset
+        RecordList(
+            title: "Élèves",
+            symbol: "graduationcap",
+            emptyMessage: "Inscrire les élèves évite qu’un même élève ait deux cours en même temps, même dans des groupes différents.",
+            records: dataset.students,
+            addBlockedReason: dataset.courses.isEmpty ? "Ajoutez d’abord des cours auxquels inscrire les élèves." : nil,
+            blank: { Student(id: "", name: "", enrollments: []) },
+            row: { student in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(student.name)
+                    Text("\(student.id) · \(student.enrollments.count) cours")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            },
+            editor: { StudentForm(draft: $0) },
+            delete: { student in
+                try store.update { $0.removeStudent(student.id) }
+            })
+    }
+}
+
+struct StudentForm: View {
+    @Environment(Store.self) private var store
+    @State private var student: Student
+    private let isNew: Bool
+
+    init(draft: Draft<Student>) {
+        _student = State(initialValue: draft.record)
+        isNew = draft.isNew
+    }
+
+    var body: some View {
+        EditorChrome(title: isNew ? "Nouvel élève" : student.name, save: save) {
+            Section {
+                TextField("Matricule", text: $student.id, prompt: Text("2412345"))
+                    .disabled(!isNew)
+                    .identifierField()
+                TextField("Nom", text: $student.name, prompt: Text("Léa Bouchard"))
+            }
+            Section {
+                ForEach(store.dataset.courses) { course in
+                    Picker(selection: group(for: course)) {
+                        Text("Non inscrit").tag(String?.none)
+                        ForEach(course.groups, id: \.self) { Text("Groupe \($0)").tag(String?.some($0)) }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(course.name)
+                            Text(course.id)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            } header: {
+                Text("Inscriptions")
+            } footer: {
+                Text("Un seul groupe par cours.")
+            }
+        }
+    }
+
+    private func group(for course: Course) -> Binding<String?> {
+        Binding {
+            student.enrollments.first { $0.courseID == course.id }?.group
+        } set: { group in
+            student.enrollments.removeAll { $0.courseID == course.id }
+            if let group {
+                student.enrollments.append(Enrollment(courseID: course.id, group: group))
+            }
+        }
+    }
+
+    private func save() throws {
+        let order = store.dataset.courses.map(\.id)
+        student.enrollments.sort {
+            (order.firstIndex(of: $0.courseID) ?? .max) < (order.firstIndex(of: $1.courseID) ?? .max)
+        }
+        let student = student
+        try store.update { try $0.save(student, isNew: isNew) }
+    }
+}
+
+// MARK: -
+
+private extension View {
+    /// Identifiers are codes, not prose: no autocorrection, no capitals.
+    func identifierField() -> some View {
+        #if os(iOS) || os(visionOS)
+        self
+            .textInputAutocapitalization(.characters)
+            .autocorrectionDisabled()
+            .font(.body.monospaced())
+        #else
+        self
+            .autocorrectionDisabled()
+            .font(.body.monospaced())
+        #endif
+    }
+}

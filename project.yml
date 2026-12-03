@@ -1,0 +1,240 @@
+# Generates OptiHoraire.xcodeproj:  xcodegen generate
+# The project file itself is not committed; this is the source of truth.
+name: OptiHoraire
+
+options:
+  developmentLanguage: fr
+  createIntermediateGroups: true
+  groupSortPosition: top
+  deploymentTarget:
+    iOS: "18.0"
+    macOS: "15.0"
+    tvOS: "18.0"
+    watchOS: "11.0"
+    visionOS: "2.0"
+
+packages:
+  OptiKit:
+    path: OptiKit
+
+settings:
+  base:
+    # Override on the command line or in CI: OPTI_BUNDLE_ID=… DEVELOPMENT_TEAM=…
+    OPTI_BUNDLE_ID: ca.optihoraire.app
+    OPTI_APP_GROUP: group.$(OPTI_BUNDLE_ID)
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+
+targets:
+  # iPhone (iPhone Duo included), iPad and Apple Vision Pro.
+  OptiHoraire:
+    type: application
+    platform: iOS
+    sources:
+      - Apps/Studio
+      - Apps/iOS
+      - path: Resources/iOS.xcassets
+    dependencies:
+      - package: OptiKit
+        product: OptiKit
+      - package: OptiKit
+        product: OptiInterface
+      - target: OptiHoraireWidgets
+        platformFilter: iOS
+      - target: OptiHoraireWatch
+        platformFilter: iOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(OPTI_BUNDLE_ID)
+        PRODUCT_NAME: OptiHoraire
+        SUPPORTED_PLATFORMS: iphoneos iphonesimulator xros xrsimulator
+        TARGETED_DEVICE_FAMILY: "1,2,7"
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        "ASSETCATALOG_COMPILER_APPICON_NAME[sdk=xros*]": AppIconVision
+    info:
+      path: Support/iOS/Info.plist
+      properties:
+        CFBundleDisplayName: OptiHoraire
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.education
+        ITSAppUsesNonExemptEncryption: false
+        OptiAppGroup: $(OPTI_APP_GROUP)
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    entitlements:
+      path: Support/iOS/OptiHoraire.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - $(OPTI_APP_GROUP)
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(OPTI_BUNDLE_ID)
+
+  # Home Screen, Lock Screen and StandBy widgets; also shown by HomeView and CarPlay.
+  OptiHoraireWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Apps/Widgets
+      - path: Resources/Widgets.xcassets
+    dependencies:
+      - package: OptiKit
+        product: OptiKit
+      - package: OptiKit
+        product: OptiInterface
+      - sdk: SwiftUI.framework
+      - sdk: WidgetKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(OPTI_BUNDLE_ID).widgets
+        PRODUCT_NAME: OptiHoraireWidgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+        ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME: WidgetBackground
+    info:
+      path: Support/Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: OptiHoraire
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        OptiAppGroup: $(OPTI_APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Support/Widgets/OptiHoraireWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - $(OPTI_APP_GROUP)
+
+  OptiHoraireWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - Apps/watchOS
+      - path: Resources/Watch.xcassets
+    dependencies:
+      - package: OptiKit
+        product: OptiKit
+      - package: OptiKit
+        product: OptiInterface
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(OPTI_BUNDLE_ID).watchkitapp
+        PRODUCT_NAME: OptiHoraire
+        SKIP_INSTALL: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Support/watchOS/Info.plist
+      properties:
+        CFBundleDisplayName: OptiHoraire
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: $(OPTI_BUNDLE_ID)
+    entitlements:
+      path: Support/watchOS/OptiHoraireWatch.entitlements
+      properties:
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(OPTI_BUNDLE_ID)
+
+  # Native Mac app, same bundle identifier: one purchase covers every device.
+  OptiHoraireMac:
+    type: application
+    platform: macOS
+    sources:
+      - Apps/Studio
+      - Apps/macOS
+      - path: Resources/Mac.xcassets
+    dependencies:
+      - package: OptiKit
+        product: OptiKit
+      - package: OptiKit
+        product: OptiInterface
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(OPTI_BUNDLE_ID)
+        PRODUCT_NAME: OptiHoraire
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_HARDENED_RUNTIME: YES
+    info:
+      path: Support/macOS/Info.plist
+      properties:
+        CFBundleDisplayName: OptiHoraire
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.education
+        ITSAppUsesNonExemptEncryption: false
+    entitlements:
+      path: Support/macOS/OptiHoraireMac.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-write: true
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(OPTI_BUNDLE_ID)
+
+  OptiHoraireTV:
+    type: application
+    platform: tvOS
+    sources:
+      - Apps/tvOS
+      - path: Resources/TV.xcassets
+    dependencies:
+      - package: OptiKit
+        product: OptiKit
+      - package: OptiKit
+        product: OptiInterface
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(OPTI_BUNDLE_ID)
+        PRODUCT_NAME: OptiHoraire
+        ASSETCATALOG_COMPILER_APPICON_NAME: App Icon & Top Shelf Image
+    info:
+      path: Support/tvOS/Info.plist
+      properties:
+        CFBundleDisplayName: OptiHoraire
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Automatic
+    entitlements:
+      path: Support/tvOS/OptiHoraireTV.entitlements
+      properties:
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(OPTI_BUNDLE_ID)
+
+schemes:
+  OptiHoraire:
+    build:
+      targets:
+        OptiHoraire: all
+    archive:
+      config: Release
+  OptiHoraireMac:
+    build:
+      targets:
+        OptiHoraireMac: all
+    archive:
+      config: Release
+  OptiHoraireTV:
+    build:
+      targets:
+        OptiHoraireTV: all
+    archive:
+      config: Release

@@ -1,0 +1,164 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Envoyer sur TestFlight / App Store Connect"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUNDLE_ID: ${{ vars.BUNDLE_ID || 'ca.optihoraire.app' }}
+
+jobs:
+  engine:
+    name: Moteur (tests)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: swift test
+        run: swift test --package-path OptiKit
+
+  apps:
+    name: ${{ matrix.name }}
+    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: iPhone, iPad et Apple Watch
+            scheme: OptiHoraire
+            destination: generic/platform=iOS Simulator
+          - name: Apple Vision Pro
+            scheme: OptiHoraire
+            destination: generic/platform=visionOS Simulator
+            platform: visionOS
+          - name: Mac
+            scheme: OptiHoraireMac
+            destination: generic/platform=macOS
+          - name: Apple TV
+            scheme: OptiHoraireTV
+            destination: generic/platform=tvOS Simulator
+            platform: tvOS
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Plateformes Xcode
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+          if [ -n "${{ matrix.platform }}" ] && ! xcodebuild -showsdks | grep -qi "${{ matrix.platform }}"; then
+            xcodebuild -downloadPlatform "${{ matrix.platform }}"
+          fi
+          if [ "${{ matrix.scheme }}" = "OptiHoraire" ] && [ -z "${{ matrix.platform }}" ] && ! xcodebuild -showsdks | grep -qi watchos; then
+            xcodebuild -downloadPlatform watchOS
+          fi
+      - name: XcodeGen
+        run: brew install xcodegen xcbeautify && xcodegen generate
+      - name: Compilation
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project OptiHoraire.xcodeproj \
+            -scheme "${{ matrix.scheme }}" \
+            -destination "${{ matrix.destination }}" \
+            -configuration Debug \
+            OPTI_BUNDLE_ID="$BUNDLE_ID" \
+            CODE_SIGNING_ALLOWED=NO \
+            | xcbeautify --renderer github-actions
+
+  release:
+    name: TestFlight (${{ matrix.name }})
+    if: github.event_name == 'workflow_dispatch' && inputs.release
+    needs: [engine, apps]
+    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: iPhone, iPad, Watch
+            scheme: OptiHoraire
+            destination: generic/platform=iOS
+          - name: Vision Pro
+            scheme: OptiHoraire
+            destination: generic/platform=visionOS
+            platform: visionOS
+          - name: Mac
+            scheme: OptiHoraireMac
+            destination: generic/platform=macOS
+          - name: Apple TV
+            scheme: OptiHoraireTV
+            destination: generic/platform=tvOS
+            platform: tvOS
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Vérifier les secrets
+        run: |
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret manquant : $name (voir README, section Publication)."
+              exit 1
+            fi
+          done
+      - name: Plateformes Xcode
+        run: |
+          if [ -n "${{ matrix.platform }}" ]; then xcodebuild -downloadPlatform "${{ matrix.platform }}" || true; fi
+      - name: Clé App Store Connect
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
+          echo "KEY_PATH=$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+      - name: XcodeGen
+        run: brew install xcodegen xcbeautify && xcodegen generate
+      - name: Archive
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project OptiHoraire.xcodeproj \
+            -scheme "${{ matrix.scheme }}" \
+            -destination "${{ matrix.destination }}" \
+            -archivePath "$RUNNER_TEMP/OptiHoraire.xcarchive" \
+            OPTI_BUNDLE_ID="$BUNDLE_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            | xcbeautify --renderer github-actions
+      - name: Envoi vers App Store Connect
+        run: |
+          /usr/libexec/PlistBuddy -c "Add :method string app-store-connect" \
+                                  -c "Add :destination string upload" \
+                                  -c "Add :signingStyle string automatic" \
+                                  -c "Add :teamID string $TEAM_ID" \
+                                  -c "Add :manageAppVersionAndBuildNumber bool false" \
+                                  "$RUNNER_TEMP/ExportOptions.plist"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/OptiHoraire.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"

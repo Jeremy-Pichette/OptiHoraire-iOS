@@ -1,0 +1,219 @@
+import Foundation
+
+/// Everything the user keeps: the data, and the last schedule built from it.
+public struct Library: Codable, Hashable, Sendable {
+    public var dataset: Dataset
+    public var schedule: Schedule?
+    public var modifiedAt: Date
+
+    public init(dataset: Dataset = Dataset(), schedule: Schedule? = nil, modifiedAt: Date = .now) {
+        self.dataset = dataset
+        self.schedule = schedule
+        self.modifiedAt = modifiedAt
+    }
+
+    public static func decode(_ data: Data) throws -> Library {
+        try JSONDecoder.library.decode(Library.self, from: data)
+    }
+
+    public func encoded() throws -> Data {
+        try JSONEncoder.library.encode(self)
+    }
+}
+
+/// Whose week to show.
+public enum Scope: Hashable, Codable, Sendable {
+    case everyone
+    case group(String)
+    case student(String)
+    case teacher(String)
+    case room(String)
+
+    public func includes(_ placement: Placement, in dataset: Dataset) -> Bool {
+        switch self {
+        case .everyone:
+            return true
+        case .group(let group):
+            return dataset.course(placement.courseID)?.groups.contains(group) ?? false
+        case .student(let id):
+            return dataset.student(id)?.courseIDs.contains(placement.courseID) ?? false
+        case .teacher(let id):
+            return dataset.course(placement.courseID)?.teacherID == id
+        case .room(let id):
+            return placement.roomID == id
+        }
+    }
+
+    /// `false` once the student, group, teacher or room has been removed.
+    public func exists(in dataset: Dataset) -> Bool {
+        switch self {
+        case .everyone: true
+        case .group(let group): dataset.groups.contains(group)
+        case .student(let id): dataset.student(id) != nil
+        case .teacher(let id): dataset.teacher(id) != nil
+        case .room(let id): dataset.room(id) != nil
+        }
+    }
+
+    public func title(in dataset: Dataset) -> String {
+        switch self {
+        case .everyone: "Tout l’établissement"
+        case .group(let group): "Groupe \(group)"
+        case .student(let id): dataset.student(id)?.name ?? id
+        case .teacher(let id): dataset.teacher(id)?.name ?? id
+        case .room(let id): dataset.room(id)?.name ?? id
+        }
+    }
+}
+
+/// A placement resolved against the data, ready to display.
+public struct Lesson: Identifiable, Hashable, Sendable {
+    public var placement: Placement
+    public var courseName: String
+    public var teacherName: String
+    public var roomName: String
+    public var groups: [String]
+    public var sessionCount: Int
+    public var length: Int
+
+    public var id: String { placement.id }
+    public var day: Int { placement.day }
+    public var start: Int { placement.start }
+    public var end: Int { placement.start + length }
+    public var timeRange: String { Week.timeRange(start: start, length: length) }
+
+    /// Minutes since midnight.
+    public var startMinute: Int { Week.firstMinute + start * Week.minutesPerSlot }
+    public var endMinute: Int { Week.firstMinute + end * Week.minutesPerSlot }
+}
+
+extension Library {
+    public func lessons(for scope: Scope) -> [Lesson] {
+        guard let schedule else { return [] }
+        return schedule.placements.compactMap { placement -> Lesson? in
+            guard scope.includes(placement, in: dataset),
+                  let course = dataset.course(placement.courseID),
+                  let session = course.sessions[safe: placement.session - 1]
+            else { return nil }
+            return Lesson(
+                placement: placement,
+                courseName: course.name,
+                teacherName: dataset.teacher(course.teacherID)?.name ?? course.teacherID,
+                roomName: dataset.room(placement.roomID)?.name ?? placement.roomID,
+                groups: course.groups,
+                sessionCount: course.sessions.count,
+                length: session.slots)
+        }
+        .sorted { ($0.day, $0.start, $0.courseName) < ($1.day, $1.start, $1.courseName) }
+    }
+}
+
+/// Maps the generic Monday–Friday week onto real dates.
+public enum Agenda {
+    /// 0 for Monday … 4 for Friday, `nil` on weekends.
+    public static func weekday(of date: Date, calendar: Calendar = .current) -> Int? {
+        let weekday = calendar.component(.weekday, from: date) // 1 = Sunday
+        let index = (weekday + 5) % 7
+        return Week.days.contains(index) ? index : nil
+    }
+
+    public static func minuteOfDay(_ date: Date, calendar: Calendar = .current) -> Int {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    }
+
+    /// The lesson in progress, or the next one this week, wrapping to Monday.
+    public static func next(after date: Date, in lessons: [Lesson], calendar: Calendar = .current) -> (lesson: Lesson, isNow: Bool)? {
+        let minute = minuteOfDay(date, calendar: calendar)
+        if let today = weekday(of: date, calendar: calendar) {
+            if let current = lessons.first(where: { $0.day == today && $0.startMinute <= minute && minute < $0.endMinute }) {
+                return (lesson: current, isNow: true)
+            }
+            if let later = lessons.first(where: { $0.day == today && $0.startMinute > minute }) {
+                return (lesson: later, isNow: false)
+            }
+            if let upcoming = lessons.first(where: { $0.day > today }) {
+                return (lesson: upcoming, isNow: false)
+            }
+        }
+        return lessons.first.map { (lesson: $0, isNow: false) }
+    }
+
+    /// The real date and time a lesson next starts.
+    public static func startDate(of lesson: Lesson, after date: Date, calendar: Calendar = .current) -> Date {
+        let today = weekday(of: date, calendar: calendar) ?? 5
+        var offset = lesson.day - today
+        if offset < 0 || (offset == 0 && lesson.endMinute <= minuteOfDay(date, calendar: calendar)) {
+            offset += 7
+        }
+        let day = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: date)) ?? date
+        return calendar.date(byAdding: .minute, value: lesson.startMinute, to: day) ?? day
+    }
+}
+
+// MARK: - Storage
+
+/// Where the library lives on disk: the shared App Group container when the
+/// app is signed with one (so widgets can read it), Application Support
+/// otherwise.
+public enum LibraryStore {
+    public static let fileName = "bibliotheque.json"
+    public static let scopeKey = "portee"
+
+    /// Read from the `OptiAppGroup` key of the main bundle's Info.plist.
+    public static var appGroup: String? {
+        guard let value = Bundle.main.object(forInfoDictionaryKey: "OptiAppGroup") as? String,
+              !value.isEmpty, !value.contains("$(")
+        else { return nil }
+        return value
+    }
+
+    public static var directory: URL {
+        if let appGroup,
+           let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) {
+            return container
+        }
+        return URL.applicationSupportDirectory.appending(path: "OptiHoraire", directoryHint: .isDirectory)
+    }
+
+    public static var fileURL: URL { directory.appending(path: fileName) }
+
+    public static var sharedDefaults: UserDefaults {
+        appGroup.flatMap(UserDefaults.init(suiteName:)) ?? .standard
+    }
+
+    public static func load() -> Library? {
+        guard let data = try? Data(contentsOf: fileURL) else { return nil }
+        return try? Library.decode(data)
+    }
+
+    public static func save(_ library: Library) throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try library.encoded().write(to: fileURL, options: .atomic)
+    }
+
+    public static var scope: Scope {
+        get {
+            sharedDefaults.data(forKey: scopeKey).flatMap { try? JSONDecoder().decode(Scope.self, from: $0) } ?? .everyone
+        }
+        set {
+            sharedDefaults.set(try? JSONEncoder().encode(newValue), forKey: scopeKey)
+        }
+    }
+}
+
+extension JSONEncoder {
+    static var library: JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        return encoder
+    }
+}
+
+extension JSONDecoder {
+    static var library: JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }
+}
