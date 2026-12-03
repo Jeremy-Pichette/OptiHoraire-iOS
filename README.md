@@ -1,0 +1,102 @@
+# OptiHoraire pour les appareils Apple
+
+Version native d’OptiHoraire, le générateur d’horaires scolaires, pour
+iPhone, iPad, Mac, Apple Watch, Apple TV et Apple Vision Pro. Le moteur de
+planification reprend celui de la version de bureau (recherche avec retour
+arrière, comparaison de plusieurs horaires, diagnostics) et lit et écrit le
+même fichier `donnees.json`.
+
+| Appareil | Ce qu’on y fait |
+| --- | --- |
+| iPhone, iPhone Duo | Saisie, génération, horaire en semaine ou en liste, export PDF |
+| iPad | Même chose, avec une barre latérale |
+| Mac | App native, raccourcis clavier (⌘G générer, ⌘N ajouter) |
+| Apple Vision Pro | App native, onglets en ornement |
+| Apple Watch | Cours en cours ou à venir, journée, choix de l’horaire affiché |
+| Apple TV | Consultation à la télécommande, génération |
+| Widgets | « Prochain cours » : écran d’accueil, écran verrouillé, StandBy |
+| Apple HomeView, CarPlay | Le widget de l’iPhone y apparaît (HomeView n’accepte pas d’apps tierces) |
+
+Les données passent d’un appareil à l’autre par iCloud (stockage clé-valeur).
+La copie modifiée le plus récemment l’emporte.
+
+## Structure
+
+```
+OptiKit/                 Paquet Swift
+  Sources/OptiKit          Moteur : modèles, générateur, évaluation, diagnostics,
+                           vérification, format de bureau, stockage
+  Sources/OptiInterface    SwiftUI partagé : Store, grille de la semaine, palette
+  Tests/OptiKitTests       Tests (Swift Testing)
+Apps/
+  Studio/                  Écrans d’édition et d’horaire (iPhone, iPad, Mac, Vision Pro)
+  iOS/ macOS/ tvOS/ watchOS/ Widgets/   Points d’entrée propres à chaque plateforme
+Resources/               Catalogues d’icônes et couleurs (générés par Tools/make_icons.py)
+project.yml              Définition du projet Xcode (XcodeGen)
+```
+
+Le fichier `.xcodeproj` n’est pas versionné : XcodeGen le produit à partir de
+`project.yml`.
+
+## Compiler sans Xcode sous les yeux
+
+Chaque envoi sur GitHub déclenche le flux **Build**, sur un Mac de GitHub
+Actions. Il exécute les tests du moteur et compile les apps pour iPhone (avec
+la montre), Vision Pro, Mac et Apple TV. Aucun secret n’est nécessaire pour
+cette étape.
+
+Pour travailler en local sur un Mac :
+
+```sh
+brew install xcodegen
+xcodegen generate
+open OptiHoraire.xcodeproj
+```
+
+Le moteur se teste aussi seul : `swift test --package-path OptiKit`.
+
+## Publication sur TestFlight
+
+L’envoi vers App Store Connect passe par le même flux, déclenché à la main.
+
+1. **Identifiant de l’app.** Choisissez un identifiant de paquet qui vous
+   appartient (par exemple `ca.votredomaine.optihoraire`). Dans le dépôt GitHub :
+   *Settings › Secrets and variables › Actions › Variables*, créez `BUNDLE_ID`.
+2. **Fiche App Store Connect.** Dans App Store Connect, *Apps › + › Nouvelle
+   app*, avec cet identifiant. Cochez iOS, macOS, tvOS et visionOS : un seul
+   achat couvre tous les appareils. L’app de la montre est livrée avec celle de
+   l’iPhone.
+3. **Clé d’API.** *Utilisateurs et accès › Intégrations › Clés d’API App Store
+   Connect*, créez une clé avec le rôle **Admin**. Ce rôle permet à Xcode de
+   créer les certificats et profils de distribution gérés dans le nuage.
+   Téléchargez le fichier `.p8`.
+4. **Secrets GitHub** (*Secrets and variables › Actions › Secrets*) :
+   - `ASC_KEY_ID` : identifiant de la clé ;
+   - `ASC_ISSUER_ID` : identifiant de l’émetteur, affiché au-dessus de la liste des clés ;
+   - `ASC_PRIVATE_KEY` : contenu complet du fichier `.p8` ;
+   - `APPLE_TEAM_ID` : identifiant d’équipe à 10 caractères (*Membership* sur developer.apple.com).
+5. **Lancement.** Onglet *Actions › Build › Run workflow*, cochez « Envoyer sur
+   TestFlight ». Chaque plateforme est archivée, signée et envoyée. Le numéro
+   de build suit le numéro d’exécution du flux.
+
+Au premier envoi, Xcode enregistre au besoin les identifiants (app, extension
+de widgets, montre), l’App Group et le conteneur iCloud. Installez ensuite
+l’app avec TestFlight sur chaque appareil.
+
+## Compatibilité
+
+- iOS et iPadOS 18, macOS 15, watchOS 11, tvOS 18 et visionOS 2 au minimum.
+- Pour exploiter tout l’écran intérieur de l’iPhone Duo, l’app doit être
+  compilée avec le SDK iOS 27.1 ou plus récent. Le flux utilise la version
+  stable la plus récente de Xcode. La mise en page repose sur les classes de
+  taille et sur `TabView` en mode barre latérale adaptable : le système passe
+  des onglets à la barre latérale quand l’appareil se déplie.
+- Apple HomeView n’a ni App Store ni SDK. Les widgets de l’iPhone y sont
+  affichés ; c’est le rôle du widget « Prochain cours ».
+
+## Échange avec la version de bureau
+
+*Horaire › ⋯ › Exporter pour la version de bureau* produit un `donnees.json`
+(schéma 5) avec la grille 2D que la version Python relit. L’import accepte les
+schémas 3 à 5. JSON ne conserve pas l’ordre des clés : à l’import, les fiches
+sont triées par identifiant.
