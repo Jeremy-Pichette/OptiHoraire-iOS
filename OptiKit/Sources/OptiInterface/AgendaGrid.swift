@@ -84,7 +84,7 @@ public struct AgendaGrid: View {
                             .foregroundStyle(.secondary)
                         Text(date, format: .dateTime.day())
                             .font(.title3.weight(isToday ? .bold : .regular).monospacedDigit())
-                            .foregroundStyle(isToday ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                            .foregroundStyle(isToday ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
                             .frame(minWidth: 30, minHeight: 30)
                             .background {
                                 if isToday { Circle().fill(.tint) }

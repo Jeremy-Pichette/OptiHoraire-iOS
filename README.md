@@ -107,6 +107,14 @@ permettra, les mêmes intents serviront sans changement.
 
 ## Icône
 
+La lettre O construite avec un emploi du temps : cinq colonnes, du lundi au
+vendredi. Le lundi et le vendredi sont des journées pleines, raccourcies aux
+extrémités pour arrondir la lettre ; du mardi au jeudi, un cours le matin et un
+l’après-midi, et le milieu de semaine libre forme l’intérieur du O. Seul le
+dernier cours du vendredi est rouge. Trois couleurs en aplat, dans la
+tradition du graphisme suisse : papier, encre, rouge signal. En sombre, le
+papier et l’encre s’inversent. La couleur d’accent de l’app reprend l’encre.
+
 `Tools/make_icons.py` dessine l’icône et écrit tous les catalogues :
 - iPhone et iPad en apparences claire, sombre et teintée ;
 - Mac (de 16 à 1024 px) ;

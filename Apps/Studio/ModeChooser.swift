@@ -63,7 +63,7 @@ private struct ModeCard: View {
             HStack(alignment: .top, spacing: 16) {
                 Image(systemName: mode.systemImage)
                     .font(.title2)
-                    .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.tint))
+                    .foregroundStyle(isSelected ? AnyShapeStyle(.background) : AnyShapeStyle(.tint))
                     .frame(width: 48, height: 48)
                     .background(
                         isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tint.opacity(0.12)),
