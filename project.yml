@@ -31,11 +31,6 @@ settings:
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     CODE_SIGN_STYLE: Automatic
-    # The designated requirement names the team rather than one certificate,
-    # so it still holds after Xcode re-signs a development-signed archive for
-    # distribution (otherwise App Store Connect rejects it: ITMS-90238).
-    OTHER_CODE_SIGN_FLAGS: >-
-      '-r=designated => identifier "$(PRODUCT_BUNDLE_IDENTIFIER)" and anchor apple generic and certificate leaf[subject.OU] = "$(DEVELOPMENT_TEAM)"'
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
@@ -186,6 +181,11 @@ targets:
         PRODUCT_NAME: OptiHoraire
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_HARDENED_RUNTIME: YES
+        # The designated requirement names the team rather than one certificate,
+        # so it still holds after Xcode re-signs a development-signed archive for
+        # distribution (otherwise App Store Connect rejects it: ITMS-90238).
+        OTHER_CODE_SIGN_FLAGS: >-
+          '-r=designated => identifier "$(PRODUCT_BUNDLE_IDENTIFIER)" and anchor apple generic and certificate leaf[subject.OU] = "$(DEVELOPMENT_TEAM)"'
     info:
       path: Support/macOS/Info.plist
       properties:
