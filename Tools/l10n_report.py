@@ -26,6 +26,6 @@ for xliff in sorted(root.rglob("*.xliff")):
             if target is None or not (target.text or "").strip() or state in ("new", "needs-translation"):
                 missing += 1
                 note = unit.findtext("x:note", default="", namespaces=NS)
-                print(f"::warning file={origin}::Sans anglais : {source!r}" + (f" ({note})" if note else ""))
+                print(f"::warning::{Path(origin).name} — Sans anglais : {source!r}" + (f" ({note})" if note else ""))
 print(f"{total} textes extraits, {missing} sans traduction anglaise.")
 sys.exit(1 if missing else 0)

@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
+    "%1$@ à %2$@" : {
+      "comment" : "Titre ou jour, à une heure",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ at %2$@"
+          }
+        }
+      }
+    },
     "%@" : {
       "comment" : "Réponse de Siri ou titre d’entité déjà formulés (ne pas traduire)",
       "localizations" : {
@@ -8495,6 +8506,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cours"
+          }
+        }
+      }
+    },
+    "de %1$@ à %2$@" : {
+      "comment" : "Plage horaire lue à voix haute",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "from %1$@ to %2$@"
           }
         }
       }

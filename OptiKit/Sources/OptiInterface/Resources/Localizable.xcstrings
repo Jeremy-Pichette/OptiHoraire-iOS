@@ -34,6 +34,17 @@
         }
       }
     },
+    "%@ à %@" : {
+      "comment" : "Échéance : jour à une heure",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ at %2$@"
+          }
+        }
+      }
+    },
     "%lld travaux" : {
       "comment" : "Nombre de travaux (devoirs, examens…)",
       "localizations" : {
@@ -351,6 +362,17 @@
       }
     },
     "de %1$@ à %2$@" : {
+      "comment" : "Plage horaire lue par VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "from %1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "de %@ à %@" : {
       "comment" : "Plage horaire lue par VoiceOver",
       "localizations" : {
         "en" : {
