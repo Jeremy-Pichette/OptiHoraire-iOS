@@ -125,12 +125,15 @@ enum LessonActivityController {
         }
         let content = ActivityContent(state: state, staleDate: plan.staleDate)
         if let activity = running.first {
-            for extra in running.dropFirst() {
-                await extra.end(nil, dismissalPolicy: .immediate)
-            }
+            let keptID = activity.id
+            let extraIDs = running.dropFirst().map(\.id)
             let shown = activity.content
-            if !shown.state.showsSameItems(as: state) || shown.staleDate != plan.staleDate {
-                await activity.update(content)
+            let needsUpdate = !shown.state.showsSameItems(as: state) || shown.staleDate != plan.staleDate
+            for id in extraIDs {
+                await end(id: id)
+            }
+            if needsUpdate {
+                await update(id: keptID, with: content)
             }
         } else if plan.shouldStart {
             // Refus possibles (activités coupées, trop d’activités) : sans
@@ -146,6 +149,21 @@ enum LessonActivityController {
     static func endAll() async {
         for activity in Activity<LessonActivityAttributes>.activities {
             await activity.end(nil, dismissalPolicy: .immediate)
+        }
+    }
+
+    // `Activity` is not Sendable: each call looks the activity up afresh,
+    // so the value handed to ActivityKit belongs to nobody else.
+
+    private static func end(id: String) async {
+        for activity in Activity<LessonActivityAttributes>.activities where activity.id == id {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
+    }
+
+    private static func update(id: String, with content: ActivityContent<LessonActivityAttributes.ContentState>) async {
+        for activity in Activity<LessonActivityAttributes>.activities where activity.id == id {
+            await activity.update(content)
         }
     }
 }
