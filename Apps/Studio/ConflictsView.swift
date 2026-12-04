@@ -13,16 +13,7 @@ struct ConflictsView: View {
     var body: some View {
         let conflicts = store.agenda.conflicts
         NavigationStack {
-            Group {
-                if conflicts.isEmpty {
-                    ContentUnavailableView(
-                        "Aucun chevauchement",
-                        systemImage: "checkmark.circle",
-                        description: Text("Tous les événements ont leur moment."))
-                } else {
-                    conflictList(conflicts)
-                }
-            }
+            content(conflicts)
             .navigationTitle("Chevauchements")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -33,7 +24,7 @@ struct ConflictsView: View {
                 }
             }
             // Once, when the last overlap is settled.
-            .haptic(.success, trigger: conflicts.count) { old, new in old > 0 && new == 0 }
+            .haptic(.success, trigger: conflicts.count, when: { (old: Int, new: Int) in old > 0 && new == 0 })
             .confirmationDialog(
                 removalTitle,
                 isPresented: Binding(get: { eventToRemove != nil }, set: { if !$0 { eventToRemove = nil } }),
@@ -50,6 +41,18 @@ struct ConflictsView: View {
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 460)
         #endif
+    }
+
+    @ViewBuilder
+    private func content(_ conflicts: [AgendaConflict]) -> some View {
+        if conflicts.isEmpty {
+            ContentUnavailableView(
+                "Aucun chevauchement",
+                systemImage: "checkmark.circle",
+                description: Text("Tous les événements ont leur moment."))
+        } else {
+            conflictList(conflicts)
+        }
     }
 
     private func conflictList(_ conflicts: [AgendaConflict]) -> some View {
