@@ -138,7 +138,9 @@ jobs:
             --cellularMode active --cellularBars 4 \
             --batteryState charged --batteryLevel 100 || true
       - name: Horloge figée
-        if: inputs.figer_horloge
+        # Pas sur Apple Vision Pro : après le saut d’horloge, xcodebuild ne
+        # trouve plus le simulateur visionOS.
+        if: inputs.figer_horloge && matrix.cible.runtime != 'xrOS'
         run: |
           sudo systemsetup -setusingnetworktime off || true
           sudo date -u "$DATE_UTC"
@@ -186,7 +188,7 @@ jobs:
           ls -la "$DIR"
           file "$DIR"/*.png 2>/dev/null || true
       - name: Horloge rétablie
-        if: always() && inputs.figer_horloge
+        if: always() && inputs.figer_horloge && matrix.cible.runtime != 'xrOS'
         run: |
           sudo sntp -sS time.apple.com || true
           sudo systemsetup -setusingnetworktime on || true
