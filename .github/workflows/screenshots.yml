@@ -471,7 +471,7 @@ jobs:
     name: Assemblage
     needs: [appareils, apple-tv, apple-watch, mac]
     if: always()
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -480,63 +480,45 @@ jobs:
           path: brut
       - name: Tailles App Store
         run: |
-          # Dossier → largeur × hauteur exigées (portrait pour iPhone et iPad).
-          size_for() {
-            case "$1" in
-              "iPhone 6,9 po") echo "1320 2868" ;;
-              "iPhone 6,3 po") echo "1206 2622" ;;
-              "iPad 13 po") echo "2064 2752" ;;
-              "Apple Vision Pro") echo "3840 2160" ;;
-              "Apple TV") echo "3840 2160" ;;
-              "Apple Watch") echo "416 496" ;;
-              "Mac") echo "2880 1800" ;;
-            esac
+          pip install --quiet pillow
+          python3 -I - <<'PY'
+          # Ajuste chaque capture dans le cadre exigé par App Store Connect
+          # (sans déformer, complété en blanc, sans transparence).
+          import pathlib
+          from PIL import Image
+          SIZES = {
+              "iPhone 6,9 po": (1320, 2868), "iPhone 6,3 po": (1206, 2622),
+              "iPad 13 po": (2064, 2752), "Apple Vision Pro": (3840, 2160),
+              "Apple TV": (3840, 2160), "Apple Watch": (416, 496), "Mac": (2880, 1800),
           }
-          # Ajuste dans le cadre sans déformer, complète en blanc, retire la
-          # transparence (refusée par App Store Connect).
-          fit() {
-            local src="$1" out="$2" W="$3" H="$4"
-            local w h
-            w=$(sips -g pixelWidth "$src" | awk '/pixelWidth/ {print $2}')
-            h=$(sips -g pixelHeight "$src" | awk '/pixelHeight/ {print $2}')
-            cp "$src" "$out"
-            if [ "$w" != "$W" ] || [ "$h" != "$H" ]; then
-              read -r nw nh < <(awk -v w="$w" -v h="$h" -v W="$W" -v H="$H" \
-                'BEGIN { s = W / w; if (H / h < s) s = H / h; printf "%d %d\n", w * s + 0.5, h * s + 0.5 }')
-              sips -z "$nh" "$nw" "$out" >/dev/null
-              sips -p "$H" "$W" --padColor FFFFFF "$out" >/dev/null
-            fi
-            if sips -g hasAlpha "$out" | grep -q "hasAlpha: yes"; then
-              sips -s format jpeg -s formatOptions best "$out" --out "$out.jpg" >/dev/null
-              sips -s format png "$out.jpg" --out "$out" >/dev/null
-              rm -f "$out.jpg"
-            fi
-            echo "$out : $(sips -g pixelWidth -g pixelHeight "$out" | awk '/pixel/ {printf "%s ", $2}')(source ${w}×${h})"
-          }
-          mkdir -p captures
-          # brut/<langue>/<appareil>/*.png → captures/<langue>/<appareil>/*.png
-          for langdir in brut/*/; do
-            lang=$(basename "$langdir")
-            for dir in "$langdir"*/; do
-              [ -d "$dir" ] || continue
-              device=$(basename "$dir")
-              W=""; H=""
-              read -r W H < <(size_for "$device") || true
-              [ -n "$W" ] || { echo "::warning::Dossier inconnu : $lang/$device"; continue; }
-              mkdir -p "captures/$lang/$device"
-              for file in "$dir"*.png; do
-                [ -e "$file" ] || continue
-                fit "$file" "captures/$lang/$device/$(basename "$file")" "$W" "$H"
-              done
-            done
-          done
-          for lang in fr-CA en-US; do
-            for device in "iPhone 6,9 po" "iPhone 6,3 po" "iPad 13 po" "Apple Vision Pro" "Apple TV" "Apple Watch" "Mac"; do
-              count=$( (find "captures/$lang/$device" -name '*.png' 2>/dev/null || true) | wc -l | tr -d ' ')
-              echo "$lang/$device : $count capture(s)"
-              [ "$count" -gt 0 ] || echo "::warning::Aucune capture pour $lang/$device"
-            done
-          done
+          brut, out = pathlib.Path("brut"), pathlib.Path("captures")
+          for src in sorted(brut.glob("*/*/*.png")):
+              lang, device = src.parent.parent.name, src.parent.name
+              if device not in SIZES:
+                  print(f"::warning::Dossier inconnu : {lang}/{device}")
+                  continue
+              W, H = SIZES[device]
+              image = Image.open(src).convert("RGBA")
+              background = Image.new("RGBA", image.size, "white")
+              image = Image.alpha_composite(background, image).convert("RGB")
+              w, h = image.size
+              if (w, h) != (W, H):
+                  s = min(W / w, H / h)
+                  image = image.resize((round(w * s), round(h * s)), Image.LANCZOS)
+                  canvas = Image.new("RGB", (W, H), "white")
+                  canvas.paste(image, ((W - image.width) // 2, (H - image.height) // 2))
+                  image = canvas
+              dest = out / lang / device / src.name
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              image.save(dest)
+              print(f"{dest} : {W}×{H} (source {w}×{h})")
+          for lang in ("fr-CA", "en-US"):
+              for device in SIZES:
+                  count = len(list((out / lang / device).glob("*.png")))
+                  print(f"{lang}/{device} : {count} capture(s)")
+                  if not count:
+                      print(f"::warning::Aucune capture pour {lang}/{device}")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: captures-app-store
