@@ -14,6 +14,8 @@ import OptiInterface
 struct OptiHoraireWidgets: WidgetBundle {
     var body: some Widget {
         NextLessonWidget()
+        // Devoirs et examens (AssignmentsWidget.swift).
+        AssignmentsWidget()
         #if os(iOS)
         OpenScheduleControl()
         #endif

@@ -67,7 +67,7 @@ nonisolated enum Tier: Int, Comparable, CaseIterable, Sendable {
         case .free:
             "Consultation partout, emploi du temps avec un calendrier importé, planification \(planningSummary)."
         case .plus:
-            "L’emploi du temps complet (calendriers de l’appareil, plusieurs calendriers importés, horaire généré ajouté) et la planification \(planningSummary). Partage familial compris."
+            "L’emploi du temps complet (calendriers de l’appareil, plusieurs calendriers importés, horaire généré ajouté), les devoirs et examens, et la planification \(planningSummary). Partage familial compris."
         case .pro:
             "Tout OptiHoraire Plus, et la planification \(planningSummary)."
         }
@@ -88,7 +88,9 @@ nonisolated enum Capability: CaseIterable, Sendable {
     case agendaFromSchedule
     /// À venir : activité en direct.
     case liveActivity
-    /// À venir : devoirs et examens.
+    /// Devoirs et examens : la liste, leurs rappels et le widget
+    /// « À remettre ». Sans abonnement, les travaux déjà saisis restent
+    /// visibles et modifiables ; seul l’ajout attend.
     case assignments
     /// À venir : scénarios de planification.
     case scenarios

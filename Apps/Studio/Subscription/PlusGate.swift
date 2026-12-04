@@ -53,6 +53,12 @@ enum UpgradeReason: Identifiable, Hashable {
             return "La version gratuite garde \(PlanningSpeech.count(PlanLimits.freeImportedCalendars, "calendrier importé", "calendriers importés")) à la fois, en plus de vos événements « \(PlanLimits.personalCalendarName) ». Retirez l’ancien dans Réglages, importez dans le même calendrier, ou passez à \(tier) pour les garder tous."
         case .capability(.agendaFromSchedule):
             return "Ajouter l’horaire généré à votre emploi du temps fait partie d’\(tier)."
+        case .capability(.assignments):
+            return "Suivre devoirs, examens, lectures et projets, avec rappels et widget «\u{00A0}À remettre\u{00A0}», fait partie d’\(tier). Les travaux déjà saisis restent visibles et modifiables."
+        case .capability(.liveActivity):
+            return "Voir la séance en cours et la suivante sur l’écran verrouillé, dans la Dynamic Island et sur l’Apple Watch fait partie d’\(tier)."
+        case .capability(.scenarios):
+            return "Garder plusieurs scénarios d’horaire, les comparer et verrouiller des séances fait partie d’\(tier). Le scénario en cours reste visible et modifiable."
         case .capability:
             return "Cette fonction fait partie d’\(tier)."
         case .discover:
@@ -66,6 +72,9 @@ enum UpgradeReason: Identifiable, Hashable {
         case .capability(.deviceCalendars): "calendar"
         case .capability(.multipleCalendars): "calendar.badge.plus"
         case .capability(.agendaFromSchedule): "calendar.badge.clock"
+        case .capability(.assignments): "checklist"
+        case .capability(.liveActivity): "timer"
+        case .capability(.scenarios): "square.on.square"
         case .capability, .discover: "sparkles"
         }
     }

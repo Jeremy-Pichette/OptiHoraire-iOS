@@ -11,7 +11,9 @@ import OptiInterface
 // iOS garde au plus 64 notifications en attente par app : on planifie une
 // fenêtre glissante des 7 prochains jours (60 rappels au plus), recalculée
 // quand la bibliothèque, le mode, la portée ou les réglages changent, et au
-// retour au premier plan.
+// retour au premier plan. Les rappels de devoirs (Assignments/
+// AssignmentReminders.swift) partagent ce plafond : les deux listes sont
+// fusionnées par heure de déclenchement, les plus proches d’abord.
 //
 // Sur Apple Watch, les notifications de l’iPhone se relaient d’elles-mêmes :
 // rien n’est planifié sur la montre. Pas d’Apple TV.
@@ -52,12 +54,22 @@ nonisolated enum LessonReminders {
 
     // MARK: Planification
 
-    /// Remplace les rappels en attente par ceux de la fenêtre à venir. Rappels
-    /// désactivés ou notifications refusées : retire simplement les anciens.
-    static func reschedule(_ occurrences: [Occurrence], settings: Settings, now: Date = .now) async {
+    /// Remplace les rappels en attente par ceux de la fenêtre à venir, rappels
+    /// de devoirs compris. Rappels désactivés ou notifications refusées :
+    /// retire simplement les anciens.
+    static func reschedule(
+        _ occurrences: [Occurrence],
+        settings: Settings,
+        assignments: [AssignmentReminders.Item] = [],
+        now: Date = .now
+    ) async {
         var requests: [UNNotificationRequest] = []
-        if settings.isEnabled, await isAuthorized() {
-            requests = makeRequests(for: occurrences, settings: settings, now: now)
+        if settings.isEnabled || !assignments.isEmpty, await isAuthorized() {
+            requests = makeRequests(
+                for: settings.isEnabled ? occurrences : [],
+                settings: settings,
+                assignments: assignments,
+                now: now)
         }
         let stale = await pendingIdentifiers()
         // Une planification plus récente a pris le relais.
@@ -75,12 +87,13 @@ nonisolated enum LessonReminders {
     static func makeRequests(
         for occurrences: [Occurrence],
         settings: Settings,
+        assignments: [AssignmentReminders.Item] = [],
         now: Date,
         calendar: Calendar = .current
     ) -> [UNNotificationRequest] {
         let lead = validLead(settings.lead)
         let horizon = calendar.date(byAdding: .day, value: windowDays, to: now) ?? now
-        var result: [UNNotificationRequest] = []
+        var result: [(fire: Date, request: UNNotificationRequest)] = []
         // `occurrences` arrive triées par début : les plus proches d’abord.
         for occurrence in occurrences {
             guard result.count < maximumPending else { break }
@@ -99,9 +112,25 @@ nonisolated enum LessonReminders {
             let components = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: fire)
             let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
             let identifier = identifierPrefix + occurrence.id + "." + String(Int(occurrence.start.timeIntervalSince1970))
-            result.append(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+            result.append((fire: fire, request: UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)))
         }
+        for item in assignments where item.fire > now && item.fire <= horizon {
+            let content = UNMutableNotificationContent()
+            content.title = item.title
+            content.body = item.body
+            content.sound = .default
+            content.threadIdentifier = AssignmentReminders.threadIdentifier
+            content.interruptionLevel = .active
+            let components = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: item.fire)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+            result.append((fire: item.fire, request: UNNotificationRequest(identifier: item.identifier, content: content, trigger: trigger)))
+        }
+        // Un seul plafond pour les deux sortes de rappels : les plus proches
+        // passent d’abord.
         return result
+            .sorted { $0.fire < $1.fire }
+            .prefix(maximumPending)
+            .map(\.request)
     }
 
     /// « Chimie à 8 h 30, local C-305 » ; un événement d’agenda garde son
@@ -152,7 +181,10 @@ nonisolated enum LessonReminders {
             UNUserNotificationCenter.current().getPendingNotificationRequests { requests in
                 let identifiers = requests
                     .map { $0.identifier }
-                    .filter { $0.hasPrefix(LessonReminders.identifierPrefix) }
+                    .filter {
+                        $0.hasPrefix(LessonReminders.identifierPrefix)
+                            || $0.hasPrefix(AssignmentReminders.identifierPrefix)
+                    }
                 continuation.resume(returning: identifiers)
             }
         }
@@ -167,6 +199,7 @@ private nonisolated struct ReminderInputs: Equatable, Sendable {
     var mode: AppMode?
     var scope: Scope
     var settings: LessonReminders.Settings
+    var assignmentSettings: AssignmentReminders.Settings
     var isActive: Bool
 }
 
@@ -179,6 +212,13 @@ private struct LessonReminderScheduler: ViewModifier {
     @AppStorage(LessonReminders.enabledKey) private var isEnabled = false
     @AppStorage(LessonReminders.leadKey) private var lead = LessonReminders.defaultLead
     @AppStorage(LessonReminders.timeSensitiveKey) private var isTimeSensitive = false
+    /// Rappels de devoirs (OptiHoraire Plus).
+    @Environment(Entitlements.self) private var entitlements
+    @AppStorage(AssignmentReminders.enabledKey) private var assignmentsEnabled = false
+    @AppStorage(AssignmentReminders.eveKey) private var remindsEve = true
+    @AppStorage(AssignmentReminders.eveTimeKey) private var eveTime = AssignmentReminders.defaultEveTime
+    @AppStorage(AssignmentReminders.sameDayKey) private var remindsSameDay = false
+    @AppStorage(AssignmentReminders.sameDayTimeKey) private var sameDayTime = AssignmentReminders.defaultSameDayTime
 
     func body(content: Content) -> some View {
         content.task(id: inputs) {
@@ -189,7 +229,9 @@ private struct LessonReminderScheduler: ViewModifier {
                     from: .now, days: LessonReminders.windowDays + 1,
                     scope: current.scope, mode: current.mode)
                 : []
-            await LessonReminders.reschedule(occurrences, settings: current.settings)
+            let assignments = AssignmentReminders.items(
+                for: store.library, settings: current.assignmentSettings, now: .now)
+            await LessonReminders.reschedule(occurrences, settings: current.settings, assignments: assignments)
         }
     }
 
@@ -202,6 +244,14 @@ private struct LessonReminderScheduler: ViewModifier {
                 isEnabled: isEnabled,
                 lead: LessonReminders.validLead(lead),
                 isTimeSensitive: isTimeSensitive),
+            assignmentSettings: AssignmentReminders.Settings(
+                // Sans Plus, aucun rappel de devoir n’est planifié ; les
+                // réglages restent, prêts pour un nouvel abonnement.
+                isEnabled: assignmentsEnabled && entitlements.allows(.assignments),
+                remindsEve: remindsEve,
+                eveTime: AssignmentReminders.validTime(eveTime, default: AssignmentReminders.defaultEveTime),
+                remindsSameDay: remindsSameDay,
+                sameDayTime: AssignmentReminders.validTime(sameDayTime, default: AssignmentReminders.defaultSameDayTime)),
             isActive: scenePhase == .active)
     }
 }

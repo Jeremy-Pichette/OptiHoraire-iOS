@@ -11,10 +11,20 @@ public struct Library: Codable, Hashable, Sendable {
     /// The scenario shown everywhere (schedule screen, widgets, watch, Siri)
     /// and exported to the desktop version.
     public internal(set) var activeScenarioID: Scenario.ID
+    /// Homework, exams, readings and projects (`Assignments.swift`), in the
+    /// order they were added.
+    public var assignments: [Assignment]
 
-    public init(dataset: Dataset = Dataset(), schedule: Schedule? = nil, agenda: AgendaBook = AgendaBook(), modifiedAt: Date = .now) {
+    public init(
+        dataset: Dataset = Dataset(),
+        schedule: Schedule? = nil,
+        agenda: AgendaBook = AgendaBook(),
+        assignments: [Assignment] = [],
+        modifiedAt: Date = .now
+    ) {
         self.dataset = dataset
         self.agenda = agenda
+        self.assignments = assignments
         self.modifiedAt = modifiedAt
         scenarios = [Scenario.primary(schedule: schedule)]
         activeScenarioID = Scenario.primaryID
@@ -33,6 +43,7 @@ public struct Library: Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case dataset, schedule, agenda, modifiedAt
         case scenarios, activeScenarioID = "activeScenario"
+        case assignments
     }
 
     /// Libraries saved before the agenda or the scenarios existed still
@@ -42,6 +53,10 @@ public struct Library: Codable, Hashable, Sendable {
         dataset = try container.decode(Dataset.self, forKey: .dataset)
         agenda = try container.decodeIfPresent(AgendaBook.self, forKey: .agenda) ?? AgendaBook()
         modifiedAt = try container.decode(Date.self, forKey: .modifiedAt)
+        // Libraries saved before assignments existed have none. One that
+        // cannot be read is left out rather than losing the whole library.
+        let storedAssignments = try? container.decodeIfPresent([FailableAssignment].self, forKey: .assignments)
+        assignments = storedAssignments?.compactMap(\.value) ?? []
         let active = try container.decodeIfPresent(Schedule.self, forKey: .schedule)
 
         var seen = Set<Scenario.ID>()
@@ -70,6 +85,7 @@ public struct Library: Codable, Hashable, Sendable {
         try container.encodeIfPresent(schedule, forKey: .schedule)
         try container.encode(agenda, forKey: .agenda)
         try container.encode(modifiedAt, forKey: .modifiedAt)
+        try container.encode(assignments, forKey: .assignments)
         let stored = scenarios.map { scenario in
             var copy = scenario
             if copy.id == activeScenarioID { copy.schedule = nil }

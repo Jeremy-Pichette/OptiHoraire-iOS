@@ -8,7 +8,7 @@ import OptiInterface
 /// rearranged and trimmed; the arrangement is kept between launches.
 struct RootView: View {
     enum Destination: String, Hashable {
-        case agenda, schedule, courses, teachers, rooms, students, settings
+        case agenda, schedule, assignments, courses, teachers, rooms, students, settings
     }
 
     @Environment(Store.self) private var store
@@ -51,6 +51,12 @@ struct RootView: View {
         // mode, la portée ou les réglages changent, et au premier plan.
         .lessonReminders()
         .lessonLiveActivity()
+        // Le widget « À remettre » ouvre la liste des devoirs.
+        .onOpenURL { url in
+            if url.scheme == "optihoraire", url.host == "devoirs", store.mode != nil {
+                destination = .assignments
+            }
+        }
     }
 
     private func tabs(for mode: AppMode) -> some View {
@@ -67,6 +73,16 @@ struct RootView: View {
                     ScheduleScreen()
                 }
                 .customizationID("onglet.horaire")
+            }
+            // Devoirs et examens (OptiHoraire Plus) : visible dans tous les
+            // modes ; sans abonnement, l’écran explique l’offre et garde les
+            // travaux déjà saisis.
+            Tab("Devoirs et examens", systemImage: "checklist", value: .assignments) {
+                AssignmentsScreen()
+            }
+            .badge(overdueAssignments)
+            .customizationID("onglet.devoirs")
+            if mode.includesPlanning {
                 TabSection("Données") {
                     Tab("Cours", systemImage: "books.vertical", value: Destination.courses) {
                         CoursesScreen()
@@ -94,6 +110,12 @@ struct RootView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabViewCustomization($customization)
+    }
+
+    /// Travaux en retard, pour la pastille de l’onglet.
+    private var overdueAssignments: Int {
+        let now = Date.now
+        return store.assignments.filter { $0.isOverdue(at: now) }.count
     }
 
     /// Lands on a tab that exists after the mode changes.

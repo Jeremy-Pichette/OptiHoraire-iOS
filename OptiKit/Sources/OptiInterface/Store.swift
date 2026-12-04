@@ -106,7 +106,7 @@ public final class Store {
     }
 
     public func loadSample() {
-        library = Library(dataset: .sample, agenda: library.agenda)
+        library = Library(dataset: .sample, agenda: library.agenda, assignments: library.assignments)
         scope = .everyone
         commit()
     }
@@ -145,7 +145,7 @@ public final class Store {
 
     public func importDesktopFile(_ data: Data) throws {
         let contents = try DesktopFormat.read(data)
-        var imported = Library(dataset: contents.dataset, agenda: library.agenda)
+        var imported = Library(dataset: contents.dataset, agenda: library.agenda, assignments: library.assignments)
         if let placements = contents.placements, !placements.isEmpty,
            Verifier.problems(in: placements, for: contents.dataset).isEmpty {
             imported.schedule = Schedule(
@@ -402,5 +402,43 @@ extension Store {
             }
             self.generation = .finished(outcome)
         }
+    }
+}
+
+// MARK: - Assignments
+
+extension Store {
+    /// Homework, exams, readings and projects, in the order they were added.
+    public var assignments: [Assignment] { library.assignments }
+
+    /// Adds `assignment`, or replaces the one with the same identifier.
+    /// Refused without a title, or when the library would no longer fit in
+    /// iCloud key-value storage; nothing changes then.
+    public func saveAssignment(_ assignment: Assignment) throws {
+        var candidate = library
+        try candidate.saveAssignment(assignment)
+        if let data = try? candidate.encoded(), data.count >= Self.cloudLimit {
+            throw AssignmentError.tooLarge
+        }
+        library = candidate
+        commit()
+    }
+
+    public func removeAssignments(_ ids: Set<Assignment.ID>) {
+        guard library.assignments.contains(where: { ids.contains($0.id) }) else { return }
+        library.removeAssignments(ids)
+        commit()
+    }
+
+    public func setAssignmentDone(_ done: Bool, id: Assignment.ID) {
+        guard let current = library.assignment(id), current.isDone != done else { return }
+        try? library.setAssignmentDone(done, id: id)
+        commit()
+    }
+
+    /// Done becomes to do, and the other way round.
+    public func toggleAssignmentDone(_ id: Assignment.ID) {
+        guard let current = library.assignment(id) else { return }
+        setAssignmentDone(!current.isDone, id: id)
     }
 }

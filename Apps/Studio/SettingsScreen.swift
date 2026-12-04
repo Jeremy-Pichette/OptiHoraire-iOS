@@ -68,6 +68,8 @@ struct SettingsScreen: View {
 
                 // Rappels avant les cours (Reminders/ReminderSettings.swift).
                 ReminderSettingsSection()
+                // Rappels de devoirs (Assignments/AssignmentReminders.swift).
+                AssignmentReminderSettingsSection(offer: $offer)
                 LiveActivitySettingsSection(offer: $offer)
             }
             .formStyle(.grouped)
@@ -173,7 +175,7 @@ struct SettingsScreen: View {
         } header: {
             Text("Abonnement")
         } footer: {
-            Text("Gratuit pour tous\u{00A0}: consulter l’horaire, les widgets, la montre, l’Apple TV, Siri, la synchronisation iCloud, l’emploi du temps avec un calendrier importé et la planification jusqu’à \(PlanLimits.freeCourses)\u{00A0}cours. Plus\u{00A0}: l’emploi du temps complet et jusqu’à \(PlanLimits.plusCourses)\u{00A0}cours. Pro\u{00A0}: la planification sans limite.")
+            Text("Gratuit pour tous\u{00A0}: consulter l’horaire, les widgets, la montre, l’Apple TV, Siri, la synchronisation iCloud, l’emploi du temps avec un calendrier importé et la planification jusqu’à \(PlanLimits.freeCourses)\u{00A0}cours. Plus\u{00A0}: l’emploi du temps complet, les devoirs et examens, et jusqu’à \(PlanLimits.plusCourses)\u{00A0}cours. Pro\u{00A0}: la planification sans limite.")
         }
     }
 
