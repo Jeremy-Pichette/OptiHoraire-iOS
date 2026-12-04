@@ -23,7 +23,7 @@ concurrency:
 
 env:
   BUNDLE_ID: ${{ vars.BUNDLE_ID || 'ca.jeremypichette.optihoraire' }}
-  XCODE_VERSION: "26.5"
+  XCODE_VERSION: latest-stable
   # 10 h à Toronto/Montréal (UTC−5 en décembre) = 15 h UTC.
   DATE_UTC: "120915002026.00"
 
