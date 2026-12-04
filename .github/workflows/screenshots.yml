@@ -20,6 +20,10 @@ on:
         description: "Régler l’horloge de la machine au mercredi 9 décembre 2026, 10 h (heure de l’Est)"
         type: boolean
         default: true
+      reprendre_run:
+        description: "Assembler seulement : numéro d’un flux précédent dont on reprend les parties (laisser vide pour tout refaire)"
+        type: string
+        default: ""
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -35,6 +39,7 @@ jobs:
   # iPhone (6,9 po et 6,3 po), iPad 13 po et Apple Vision Pro : la même app,
   # la même cible de tests UI.
   appareils:
+    if: ${{ !inputs.reprendre_run }}
     name: ${{ matrix.cible.dossier }} (${{ matrix.langue }})
     runs-on: macos-26
     timeout-minutes: 75
@@ -190,7 +195,7 @@ jobs:
   apple-tv:
     name: Apple TV (${{ matrix.langue }})
     needs: appareils
-    if: always()
+    if: ${{ always() && !inputs.reprendre_run }}
     runs-on: macos-26
     timeout-minutes: 60
     strategy:
@@ -289,7 +294,7 @@ jobs:
   apple-watch:
     name: Apple Watch (${{ matrix.langue }})
     needs: appareils
-    if: always()
+    if: ${{ always() && !inputs.reprendre_run }}
     runs-on: macos-26
     timeout-minutes: 45
     strategy:
@@ -375,6 +380,7 @@ jobs:
   # une équipe. Au mieux : l’automatisation de l’interface peut être
   # refusée sur la machine de la CI.
   mac:
+    if: ${{ !inputs.reprendre_run }}
     name: Mac (${{ matrix.langue }})
     runs-on: macos-26
     timeout-minutes: 60
@@ -472,9 +478,13 @@ jobs:
     needs: [appareils, apple-tv, apple-watch, mac]
     if: always()
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
     steps:
       - uses: actions/download-artifact@v4
         with:
+          run-id: ${{ inputs.reprendre_run || github.run_id }}
+          github-token: ${{ github.token }}
           pattern: partie-*
           merge-multiple: true
           path: brut
