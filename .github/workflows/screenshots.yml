@@ -480,8 +480,8 @@ jobs:
           path: brut
       - name: Tailles App Store
         run: |
-          pip install --quiet pillow
-          python3 -I - <<'PY'
+          python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install --quiet pillow
+          "$RUNNER_TEMP/venv/bin/python" -I - <<'PY'
           # Ajuste chaque capture dans le cadre exigé par App Store Connect
           # (sans déformer, complété en blanc, sans transparence).
           import pathlib
