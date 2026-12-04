@@ -36,11 +36,7 @@ struct ScheduleScreen: View {
                 #endif
                 .toolbar { toolbar }
         }
-        .focusedSceneValue(\.planningCommands, PlanningCommands(
-            generate: store.dataset.courses.isEmpty ? nil : { isGenerating = true },
-            exportPDF: store.schedule == nil ? nil : exportPDF,
-            exportDesktop: exportDesktop,
-            importDesktop: { isImporting = true }))
+        .focusedSceneValue(\.planningCommands, commands)
         .sheet(isPresented: $isGenerating, onDismiss: store.acknowledgeGeneration) {
             GenerateView()
         }
@@ -72,6 +68,22 @@ struct ScheduleScreen: View {
         } message: {
             Text(alert ?? "")
         }
+    }
+
+    /// What the Fichier and Horaire menus do while this screen is in front.
+    private var commands: PlanningCommands {
+        let exportDesktop: @MainActor @Sendable () -> Void = { self.exportDesktop() }
+        let importDesktop: @MainActor @Sendable () -> Void = { self.isImporting = true }
+        var commands = PlanningCommands(generate: nil, exportPDF: nil, exportDesktop: exportDesktop, importDesktop: importDesktop)
+        if !store.dataset.courses.isEmpty {
+            let generate: @MainActor @Sendable () -> Void = { self.isGenerating = true }
+            commands.generate = generate
+        }
+        if store.schedule != nil {
+            let exportPDF: @MainActor @Sendable () -> Void = { self.exportPDF() }
+            commands.exportPDF = exportPDF
+        }
+        return commands
     }
 
     @ViewBuilder
@@ -391,11 +403,11 @@ nonisolated struct DataDocument: FileDocument {
 
 /// What the menu bar (Mac) and the keyboard shortcut list (iPad) can do on
 /// the schedule screen. A `nil` action shows its item disabled.
-struct PlanningCommands {
-    var generate: (() -> Void)?
-    var exportPDF: (() -> Void)?
-    var exportDesktop: () -> Void
-    var importDesktop: () -> Void
+nonisolated struct PlanningCommands: Sendable {
+    var generate: (@MainActor @Sendable () -> Void)?
+    var exportPDF: (@MainActor @Sendable () -> Void)?
+    var exportDesktop: @MainActor @Sendable () -> Void
+    var importDesktop: @MainActor @Sendable () -> Void
 }
 
 nonisolated struct PlanningCommandsKey: FocusedValueKey {

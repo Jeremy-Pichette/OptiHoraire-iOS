@@ -51,9 +51,9 @@ enum RecordSort: String, CaseIterable, Identifiable {
 
 /// What the menu bar (Mac) and the keyboard shortcut list (iPad) can do in
 /// the data list on screen.
-struct RecordCommands {
+nonisolated struct RecordCommands: Sendable {
     var newLabel: String
-    var add: (() -> Void)?
+    var add: (@MainActor @Sendable () -> Void)?
 }
 
 extension FocusedValues {
@@ -135,8 +135,18 @@ struct RecordList<Record: Identifiable & Searchable, Row: View, Editor: View>: V
                 } message: {
                     Text("Cette suppression est définitive.")
                 }
-                .focusedSceneValue(\.recordCommands, RecordCommands(newLabel: newLabel, add: addBlockedReason == nil ? add : nil))
+                .focusedSceneValue(\.recordCommands, commands)
         }
+    }
+
+    /// What Fichier › Nouveau does while this list is in front.
+    private var commands: RecordCommands {
+        var commands = RecordCommands(newLabel: newLabel, add: nil)
+        if addBlockedReason == nil {
+            let add: @MainActor @Sendable () -> Void = { self.add() }
+            commands.add = add
+        }
+        return commands
     }
 
     @ViewBuilder
@@ -294,7 +304,10 @@ struct RecordList<Record: Identifiable & Searchable, Row: View, Editor: View>: V
 
     private var sections: [RecordSection] {
         let visible = visibleRecords
-        let key: ((Record) -> String)? = section ?? (sort == .name ? Self.initial : nil)
+        var key: ((Record) -> String)? = section
+        if key == nil, sort == .name {
+            key = { record in Self.initial(of: record) }
+        }
         guard let key else {
             return [RecordSection(id: "", title: nil, records: visible)]
         }
