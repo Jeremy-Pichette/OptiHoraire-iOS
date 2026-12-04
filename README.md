@@ -81,35 +81,39 @@ L’envoi vers App Store Connect passe par le même flux, déclenché à la main
    - `ASC_ISSUER_ID` : identifiant de l’émetteur, affiché au-dessus de la liste des clés ;
    - `ASC_PRIVATE_KEY` : contenu complet du fichier `.p8` ;
    - `APPLE_TEAM_ID` : identifiant d’équipe à 10 caractères (*Membership* sur developer.apple.com).
-5. **Lancement.** Onglet *Actions › Build › Run workflow*, cochez « Envoyer sur
-   TestFlight ». Chaque plateforme est archivée, signée et envoyée. Le numéro
-   de build suit le numéro d’exécution du flux.
+5. **Certificat de distribution** (une fois, pour que tout parte seul).
+   Xcode écrit dans la signature le nom complet du certificat, accentué
+   (« Jérémy »), et App Store Connect le refuse (erreurs 90035 et ITMS-90238).
+   La CI re-signe donc chaque app avec une règle qui nomme l’équipe, ce qui
+   demande vos certificats :
+   - Dans *Xcode › Réglages › Comptes › Gérer les certificats*, ajoutez
+     **Apple Distribution** et **Mac Installer Distribution** s’ils manquent.
+   - Dans *Trousseau d’accès › Mes certificats*, sélectionnez les deux,
+     clic droit › *Exporter 2 éléments…*, format `.p12`, avec un mot de passe.
+   - `base64 -i Certificats.p12 | pbcopy`, puis créez le secret
+     `DIST_CERT_P12` (collez) et `DIST_CERT_PASSWORD` (le mot de passe).
+6. **Lancement.** Onglet *Actions › Build › Run workflow*, cochez « Envoyer sur
+   TestFlight ». Chaque plateforme est archivée, exportée, re-signée et
+   envoyée. Le numéro de build suit le numéro d’exécution du flux. Avant,
+   la CI révoque les certificats de développement « Created via API » que ses
+   envois précédents ont créés (les vôtres ne sont pas touchés).
 
 Au premier envoi, Xcode enregistre au besoin les identifiants (app, extension
 de widgets, montre), l’App Group et le conteneur iCloud. Installez ensuite
 l’app avec TestFlight sur chaque appareil.
 
-### Envoi de l’app Mac
+### Envoi à la main
 
-Pour le Mac, l’export d’Xcode écrit une règle de signature qui nomme le
-certificat par son nom complet, accentué. App Store Connect la refuse
-(ITMS-90238), même si la vérification passe sur le Mac. On re-signe donc l’app
-exportée avec une règle qui nomme l’équipe :
+Sans les secrets de l’étape 5, rien n’est envoyé : chaque plateforme laisse un
+artefact `OptiHoraire-<plateforme>-<n>` dans l’exécution (le numéro de build est
+déjà le bon). Sur un Mac qui a les deux certificats :
 
-1. Une fois : *Xcode › Réglages › Comptes › Gérer les certificats*, ajoutez
-   **Apple Distribution** et **Mac Installer Distribution**. Installez
-   Transporter depuis le Mac App Store.
-2. Augmentez `CURRENT_PROJECT_VERSION` dans `project.yml`, régénérez le projet,
-   archivez **OptiHoraireMac** (Any Mac), puis *Distribute App › Custom ›
-   App Store Connect › Export*.
-3. `Tools/resign_mac.sh chemin/vers/OptiHoraire.pkg`
-4. Glissez `resigned/OptiHoraire.pkg` dans Transporter, puis *Livrer*.
-
-Plus simple : lancez le flux **Build** avec « Envoyer sur TestFlight ». Pour le
-Mac et l’Apple TV, il ne fait que l’export : téléchargez l’artefact
-`OptiHoraire-OptiHoraireMac-<n>` ou `OptiHoraire-OptiHoraireTV-<n>` de
-l’exécution, puis passez à l’étape 3 (`Tools/resign_tv.sh chemin/vers/OptiHoraire.ipa`
-pour l’Apple TV, même cause : erreur 90035). Le numéro de build est déjà le bon.
+1. Installez Transporter depuis le Mac App Store.
+2. Décompressez l’artefact, puis :
+   - iPhone/iPad/Watch, Apple TV, Vision Pro :
+     `Tools/resign_ipa.sh chemin/vers/OptiHoraire.ipa`
+   - Mac : `Tools/resign_mac.sh chemin/vers/OptiHoraire.pkg`
+3. Glissez le fichier du dossier `resigned/` dans Transporter, puis *Livrer*.
 
 ## Compatibilité
 
