@@ -44,6 +44,8 @@ targets:
       - Apps/Studio
       - Apps/Intents
       - Apps/iOS
+      # The Control Center control's intent must also live in the app.
+      - Apps/Widgets/OpenScheduleFromControlIntent.swift
       - path: Resources/iOS.xcassets
     dependencies:
       - package: OptiKit
@@ -232,17 +234,72 @@ targets:
       properties:
         com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(OPTI_BUNDLE_ID)
 
+  # Captures d’écran App Store (tests UI). Lancées seulement par
+  # .github/workflows/screenshots.yml, jamais par build.yml.
+  OptiHoraireUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - Apps/UITests
+      - Apps/Studio/ScreenshotSupport.swift
+    dependencies:
+      - target: OptiHoraire
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(OPTI_BUNDLE_ID).uitests
+        GENERATE_INFOPLIST_FILE: YES
+        SUPPORTED_PLATFORMS: iphoneos iphonesimulator xros xrsimulator
+        TARGETED_DEVICE_FAMILY: "1,2,7"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) OPTI_UITESTS
+
+  OptiHoraireTVUITests:
+    type: bundle.ui-testing
+    platform: tvOS
+    sources:
+      - Apps/UITests
+      - Apps/Studio/ScreenshotSupport.swift
+    dependencies:
+      - target: OptiHoraireTV
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(OPTI_BUNDLE_ID).tvuitests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) OPTI_UITESTS
+
+  OptiHoraireMacUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - Apps/UITests
+      - Apps/Studio/ScreenshotSupport.swift
+    dependencies:
+      - target: OptiHoraireMac
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(OPTI_BUNDLE_ID).macuitests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) OPTI_UITESTS
+
 schemes:
   OptiHoraire:
     build:
       targets:
         OptiHoraire: all
+    run:
+      config: Debug
+      storeKitConfiguration: Resources/OptiHoraire.storekit
     archive:
       config: Release
   OptiHoraireMac:
     build:
       targets:
         OptiHoraireMac: all
+    run:
+      config: Debug
+      storeKitConfiguration: Resources/OptiHoraire.storekit
     archive:
       config: Release
   OptiHoraireTV:
@@ -251,3 +308,39 @@ schemes:
         OptiHoraireTV: all
     archive:
       config: Release
+
+  # Schémas de captures (screenshots.yml) : les tests UI n’entrent dans
+  # aucun des schémas ci-dessus, donc jamais dans build.yml.
+  OptiHoraireCaptures:
+    build:
+      targets:
+        OptiHoraire: all
+        OptiHoraireUITests: [test]
+    test:
+      config: Debug
+      language: fr
+      region: CA
+      targets:
+        - OptiHoraireUITests
+  OptiHoraireTVCaptures:
+    build:
+      targets:
+        OptiHoraireTV: all
+        OptiHoraireTVUITests: [test]
+    test:
+      config: Debug
+      language: fr
+      region: CA
+      targets:
+        - OptiHoraireTVUITests
+  OptiHoraireMacCaptures:
+    build:
+      targets:
+        OptiHoraireMac: all
+        OptiHoraireMacUITests: [test]
+    test:
+      config: Debug
+      language: fr
+      region: CA
+      targets:
+        - OptiHoraireMacUITests

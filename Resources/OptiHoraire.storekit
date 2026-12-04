@@ -1,0 +1,194 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "fr_CA",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "0A7E5C31",
+  "nonRenewingSubscriptions" : [],
+  "products" : [],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "fr_CA",
+    "_storeKitErrors" : [],
+    "_storefront" : "CAN"
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "5B2D9F40",
+      "localizations" : [],
+      "name" : "OptiHoraire",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [
+            {
+              "eligibility" : [
+                "new",
+                "expired",
+                "existing"
+              ],
+              "internalID" : "1A2B3C4D",
+              "isStackable" : true,
+              "numberOfPeriods" : 1,
+              "paymentMode" : "free",
+              "referenceName" : "Code — 1 mois gratuit (OptiHoraire Pro annuel)",
+              "subscriptionPeriod" : "P1M"
+            }
+          ],
+          "displayPrice" : "49.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6C41A8D2",
+          "introductoryOffer" : {
+            "internalID" : "7D52B9E3",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P2W"
+          },
+          "localizations" : [
+            {
+              "description" : "Tout Plus et la planification sans limite, facturé une fois par année.",
+              "displayName" : "Pro annuel",
+              "locale" : "fr_CA"
+            }
+          ],
+          "productID" : "ca.jeremypichette.optihoraire.pro.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "OptiHoraire Pro annuel",
+          "subscriptionGroupID" : "5B2D9F40",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [
+            {
+              "eligibility" : [
+                "new",
+                "expired",
+                "existing"
+              ],
+              "internalID" : "2B3C4D5E",
+              "isStackable" : true,
+              "numberOfPeriods" : 1,
+              "paymentMode" : "free",
+              "referenceName" : "Code — 1 mois gratuit (OptiHoraire Pro mensuel)",
+              "subscriptionPeriod" : "P1M"
+            }
+          ],
+          "displayPrice" : "6.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "8E63CAF4",
+          "introductoryOffer" : {
+            "internalID" : "9F74DB05",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P2W"
+          },
+          "localizations" : [
+            {
+              "description" : "Tout Plus et la planification sans limite, facturé chaque mois.",
+              "displayName" : "Pro mensuel",
+              "locale" : "fr_CA"
+            }
+          ],
+          "productID" : "ca.jeremypichette.optihoraire.pro.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "OptiHoraire Pro mensuel",
+          "subscriptionGroupID" : "5B2D9F40",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [
+            {
+              "eligibility" : [
+                "new",
+                "expired",
+                "existing"
+              ],
+              "internalID" : "5E6F7081",
+              "isStackable" : true,
+              "numberOfPeriods" : 1,
+              "paymentMode" : "free",
+              "referenceName" : "Code — 1 mois gratuit (OptiHoraire Plus annuel)",
+              "subscriptionPeriod" : "P1M"
+            }
+          ],
+          "displayPrice" : "12.99",
+          "familyShareable" : true,
+          "groupNumber" : 2,
+          "internalID" : "3C4D5E6F",
+          "introductoryOffer" : {
+            "internalID" : "4D5E6F70",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P2W"
+          },
+          "localizations" : [
+            {
+              "description" : "L’emploi du temps complet et 40 cours, facturé une fois par année.",
+              "displayName" : "Plus annuel",
+              "locale" : "fr_CA"
+            }
+          ],
+          "productID" : "ca.jeremypichette.optihoraire.plus.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "OptiHoraire Plus annuel",
+          "subscriptionGroupID" : "5B2D9F40",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [
+            {
+              "eligibility" : [
+                "new",
+                "expired",
+                "existing"
+              ],
+              "internalID" : "8192A3B4",
+              "isStackable" : true,
+              "numberOfPeriods" : 1,
+              "paymentMode" : "free",
+              "referenceName" : "Code — 1 mois gratuit (OptiHoraire Plus mensuel)",
+              "subscriptionPeriod" : "P1M"
+            }
+          ],
+          "displayPrice" : "1.99",
+          "familyShareable" : true,
+          "groupNumber" : 2,
+          "internalID" : "6F708192",
+          "introductoryOffer" : {
+            "internalID" : "708192A3",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P2W"
+          },
+          "localizations" : [
+            {
+              "description" : "L’emploi du temps complet et 40 cours, facturé chaque mois.",
+              "displayName" : "Plus mensuel",
+              "locale" : "fr_CA"
+            }
+          ],
+          "productID" : "ca.jeremypichette.optihoraire.plus.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "OptiHoraire Plus mensuel",
+          "subscriptionGroupID" : "5B2D9F40",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

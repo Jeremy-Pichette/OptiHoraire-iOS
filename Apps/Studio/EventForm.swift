@@ -9,6 +9,7 @@ struct EventForm: View {
 
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var event: AgendaEvent
     @State private var start: Date
     @State private var end: Date
@@ -20,11 +21,18 @@ struct EventForm: View {
     @State private var clashes: [AgendaEvent] = []
     @State private var confirmsDeletion = false
     @State private var attempts = 0
+    @FocusState private var focus: Field?
+
+    private enum Field: Hashable { case title, location, newCalendar, notes }
+
+    /// The event as it opened, to protect typed text from a stray swipe.
+    private let original: AgendaEvent
 
     private static let newCalendarTag = "\u{0}nouveau"
 
     init(event: AgendaEvent, isNew: Bool) {
         self.isNew = isNew
+        original = event
         let today = Calendar.current.startOfDay(for: .now)
         _event = State(initialValue: event)
         _start = State(initialValue: Self.time(event.startMinute, on: today))
@@ -39,11 +47,17 @@ struct EventForm: View {
             Form {
                 Section {
                     TextField("Titre", text: $event.title)
+                        .focused($focus, equals: .title)
+                        .submitLabel(.next)
+                        .onSubmit { focus = .location }
                     TextField("Lieu", text: $event.location)
+                        .focused($focus, equals: .location)
+                        .submitLabel(.done)
+                        .onSubmit { focus = nil }
                 }
 
                 Section {
-                    Toggle("Chaque semaine", isOn: $repeats.animation(.snappy))
+                    Toggle("Chaque semaine", isOn: $repeats.animation(reduceMotion ? nil : .snappy))
                     if repeats {
                         Picker("Jour", selection: $event.day) {
                             ForEach(0..<7, id: \.self) { Text(Agenda.dayNames[$0]).tag($0) }
@@ -53,6 +67,18 @@ struct EventForm: View {
                     }
                     DatePicker("Début", selection: $start, displayedComponents: .hourAndMinute)
                     DatePicker("Fin", selection: $end, displayedComponents: .hourAndMinute)
+                } footer: {
+                    // Shown as soon as the times disagree, not after a
+                    // failed save; Enregistrer stays off until it's fixed.
+                    if endsTooEarly {
+                        Label {
+                            Text("L’événement doit finir après avoir commencé.")
+                                .foregroundStyle(.primary)
+                        } icon: {
+                            Image(systemName: "exclamationmark.circle.fill")
+                                .foregroundStyle(.red)
+                        }
+                    }
                 }
 
                 Section {
@@ -64,6 +90,8 @@ struct EventForm: View {
                     }
                     if calendarChoice == Self.newCalendarTag {
                         TextField("Nom du calendrier", text: $newCalendar)
+                            .focused($focus, equals: .newCalendar)
+                            .submitLabel(.done)
                     }
                     Toggle("Peut en chevaucher d’autres", isOn: $event.allowsOverlap)
                 } footer: {
@@ -73,6 +101,7 @@ struct EventForm: View {
                 Section("Notes") {
                     TextField("Notes", text: $event.notes, axis: .vertical)
                         .lineLimit(3...8)
+                        .focused($focus, equals: .notes)
                 }
 
                 if let error {
@@ -98,8 +127,27 @@ struct EventForm: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Enregistrer") { attemptSave() }
+                        .disabled(!canSave)
+                        .accessibilityHint(saveHint)
                 }
             }
+            .onAppear {
+                if isNew { focus = .title }
+            }
+            .onChange(of: start) { old, new in
+                // Moving the start keeps the length, as in Calendrier.
+                let length = end.timeIntervalSince(old)
+                guard length > 0 else { return }
+                let shifted = new.addingTimeInterval(length)
+                if Calendar.current.isDate(shifted, inSameDayAs: new) { end = shifted }
+            }
+            .onChange(of: endsTooEarly) { _, tooEarly in
+                if tooEarly { Spoken.announce("L’événement doit finir après avoir commencé.") }
+            }
+            .onChange(of: calendarChoice) { _, choice in
+                if choice == Self.newCalendarTag { focus = .newCalendar }
+            }
+            .interactiveDismissDisabled(hasEdits)
             .haptic(.error, trigger: attempts)
             .confirmationDialog(
                 clashTitle,
@@ -109,15 +157,55 @@ struct EventForm: View {
                 Button("Garder les deux") { save(accepting: clashes) }
                 Button("Modifier l’horaire", role: .cancel) {}
             } message: {
-                Text(clashes.map { "\($0.title), \($0.timeRange)" }.joined(separator: "\n"))
+                Text(clashes.map { "\($0.title), \(Spoken.range($0.startMinute, $0.endMinute))" }.joined(separator: "\n"))
             }
-            .confirmationDialog("Supprimer « \(event.title) » ?", isPresented: $confirmsDeletion, titleVisibility: .visible) {
+            .confirmationDialog("Supprimer « \(original.title) » ?", isPresented: $confirmsDeletion, titleVisibility: .visible) {
                 Button("Supprimer", role: .destructive) {
                     store.updateAgenda { $0.remove(event.id) }
+                    Spoken.announce("« \(original.title) » supprimé.")
                     dismiss()
+                }
+            } message: {
+                if original.isWeekly {
+                    Text("Il revient chaque semaine : il disparaîtra de toutes les semaines.")
                 }
             }
         }
+        #if os(macOS)
+        .frame(minWidth: 480, minHeight: 560)
+        #endif
+    }
+
+    // MARK: Validation
+
+    private var titleMissing: Bool {
+        event.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var endsTooEarly: Bool {
+        Agenda.minuteOfDay(end) <= Agenda.minuteOfDay(start)
+    }
+
+    private var calendarNameMissing: Bool {
+        calendarChoice == Self.newCalendarTag
+            && newCalendar.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Mistakes the form can see on its own keep Enregistrer off; only an
+    /// overlap refused by the policy is reported after the tap.
+    private var canSave: Bool {
+        !titleMissing && !endsTooEarly && !calendarNameMissing
+    }
+
+    private var saveHint: String {
+        if titleMissing { return "Ajoutez un titre pour enregistrer." }
+        if endsTooEarly { return "Mettez la fin après le début pour enregistrer." }
+        if calendarNameMissing { return "Nommez le nouveau calendrier pour enregistrer." }
+        return ""
+    }
+
+    private var hasEdits: Bool {
+        event.title != original.title || event.location != original.location || event.notes != original.notes
     }
 
     private var calendars: [String] {
@@ -207,8 +295,9 @@ struct EventForm: View {
     }
 
     private func fail(_ message: String) {
-        withAnimation(.snappy) { error = message }
+        withAnimation(reduceMotion ? nil : .snappy) { error = message }
         attempts += 1
+        Spoken.announce(message)
     }
 
     // MARK: Dates

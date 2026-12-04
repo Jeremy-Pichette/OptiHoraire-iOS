@@ -1,0 +1,41 @@
+OptiHoraire builds school timetables and helps you keep your own schedule. The app’s interface is in French.
+
+On first launch, pick what you need: generate timetables, manage your own schedule, or both. You can change this at any time in Settings (Réglages).
+
+GENERATE TIMETABLES
+• Enter courses (weekly sessions, length, classroom or lab, groups, minimum capacity), teachers, rooms, and students with their enrolments.
+• Set teacher and room availability, Monday to Friday, 8 a.m. to 6 p.m., in half-hour steps.
+• OptiHoraire builds several valid timetables and keeps the best one for the priority you choose: balanced, fewer gaps, or an even spread. A fixed seed reproduces the same result.
+• When no timetable is possible, the app explains why.
+• View the timetable for the whole school, a group, a student, a teacher or a room, as a grid or a list, and export it as a PDF.
+• Exchange data with the desktop version through its donnees.json file.
+
+MANAGE MY SCHEDULE
+• Import an .ics file, such as the schedule your school provides.
+• Import events from the device calendars you choose. OptiHoraire reads them without ever changing them.
+• Add the generated timetable and your own events.
+• Decide what happens when two events overlap: refuse, ask or allow. Conflicts are settled from a list.
+
+ON ALL YOUR DEVICES
+• iPhone and iPad, with a sidebar on larger screens.
+• Mac, with keyboard shortcuts (⌘N to add, ⌘G to generate).
+• Apple Vision Pro.
+• Apple Watch: the current or next class, and the day.
+• Apple TV: the week with the remote, and generation.
+• “Next class” widget on the Home Screen and Lock Screen, and in StandBy on iPhone.
+• Siri and Shortcuts, with French phrases such as “Prochain cours dans OptiHoraire”.
+Your data moves between devices through your iCloud account.
+
+FREE, PLUS AND PRO
+• Free: viewing everywhere (week, widgets, Apple Watch, Apple TV, Siri), iCloud sync, a basic schedule (events entered by hand, one imported .ics calendar, overlap handling) and planning with up to 10 courses.
+• OptiHoraire Plus: the full schedule, with device calendars, several imported calendars, and adding the generated timetable, plus planning with up to 40 courses.
+• OptiHoraire Pro: everything in Plus, and unlimited planning.
+One subscription covers iPhone, iPad, Mac, Apple Watch, Apple TV and Apple Vision Pro.
+
+PRIVACY
+No account, no ads, no tracking. OptiHoraire collects no data: everything stays on your devices and in your own iCloud, which the developer cannot access.
+
+SUBSCRIPTIONS
+Plus and Pro are offered monthly or yearly, with a 14-day free trial for new subscribers; when the trial ends, the subscription starts unless cancelled at least 24 hours before. Plus can be shared with your Family Sharing group. Payment is charged to your Apple Account at confirmation of purchase. The subscription renews automatically at the same price unless it is cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple Account settings.
+Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy Policy: https://REMPLACER.example/optihoraire/privacy.html

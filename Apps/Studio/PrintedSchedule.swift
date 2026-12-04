@@ -18,11 +18,11 @@ enum PrintedSchedule {
         let students = dataset.students.sorted { $0.id < $1.id }
         if !students.isEmpty {
             return students.map {
-                Page(title: "Élève : \($0.name) (\($0.id))", lessons: library.lessons(for: .student($0.id)))
+                Page(title: "Élève\u{00A0}: \($0.name) (\($0.id))", lessons: library.lessons(for: .student($0.id)))
             }
         }
         return dataset.groups.map {
-            Page(title: "Groupe : \($0)", lessons: library.lessons(for: .group($0)))
+            Page(title: "Groupe\u{00A0}: \($0)", lessons: library.lessons(for: .group($0)))
         }
     }
 
@@ -30,14 +30,22 @@ enum PrintedSchedule {
         let data = NSMutableData()
         guard let consumer = CGDataConsumer(data: data as CFMutableData) else { return nil }
         var box = CGRect(origin: .zero, size: pageSize)
-        guard let pdf = CGContext(consumer: consumer, mediaBox: &box, nil) else { return nil }
+        // Title and creator show in Preview, Finder and screen readers' document info.
+        let info = [
+            kCGPDFContextTitle as String: "Horaire",
+            kCGPDFContextCreator as String: "OptiHoraire",
+        ] as CFDictionary
+        guard let pdf = CGContext(consumer: consumer, mediaBox: &box, info) else { return nil }
 
         let printed = Date.now.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "fr_CA")))
         for (index, page) in pages.enumerated() {
             let renderer = ImageRenderer(content:
                 PageView(page: page, palette: palette, footer: "OptiHoraire · \(printed) · page \(index + 1) sur \(pages.count)")
                     .frame(width: pageSize.width, height: pageSize.height)
-                    .environment(\.colorScheme, .light))
+                    // Paper is always light, at a fixed text size and full
+                    // contrast, whatever the screen settings.
+                    .environment(\.colorScheme, .light)
+                    .environment(\.dynamicTypeSize, .large))
             pdf.beginPDFPage(nil)
             renderer.render { _, draw in draw(pdf) }
             pdf.endPDFPage()
@@ -47,19 +55,34 @@ enum PrintedSchedule {
     }
 
     private struct PageView: View {
+        /// Dark grey on white, about 7:1: `.secondary` prints near 3:1.
+        static let muted = Color(white: 0.3)
+
         let page: Page
         let palette: Palette
         let footer: String
 
         var body: some View {
             VStack(alignment: .leading, spacing: 14) {
-                Text(page.title)
-                    .font(.system(size: 18, weight: .bold))
-                WeekGrid(lessons: page.lessons, palette: palette, slotHeight: 22, showsNow: false)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(page.title)
+                        .font(.system(size: 18, weight: .bold))
+                    Text("Semaine type, du lundi au vendredi, de 8 h à 18 h")
+                        .font(.system(size: 9))
+                        .foregroundStyle(Self.muted)
+                }
+                if page.lessons.isEmpty {
+                    Text("Aucune séance.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Self.muted)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    WeekGrid(lessons: page.lessons, palette: palette, slotHeight: 22, showsNow: false, layout: .grid)
+                }
                 Spacer(minLength: 0)
                 Text(footer)
                     .font(.system(size: 8))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Self.muted)
             }
             .padding(32)
             .background(.white)

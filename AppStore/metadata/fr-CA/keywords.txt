@@ -1,0 +1,1 @@
+horaire,emploi du temps,cégep,collège,école,cours,agenda,enseignant,élève,local,calendrier,ics

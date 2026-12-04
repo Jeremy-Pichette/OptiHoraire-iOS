@@ -1,0 +1,581 @@
+# Fiche App Store d’OptiHoraire
+
+Tout ce qu’il faut saisir dans App Store Connect pour publier OptiHoraire 1.0,
+écran par écran. Les textes localisés sont dans `metadata/<langue>/`, un
+fichier par champ ; `Tools/asc_metadata.py` les envoie par l’API.
+
+| Élément | Valeur |
+| --- | --- |
+| App Apple ID | 6842629455 |
+| Identifiant de paquet | `ca.jeremypichette.optihoraire` (achat universel : iOS, iPadOS, macOS, tvOS, visionOS ; l’app Apple Watch est livrée avec l’app iPhone) |
+| Équipe | HG6KM3FS2W, développeur individuel Jérémy Pichette (Québec, Canada) |
+| Version | 1.0 |
+| Langue principale | Français (Canada) — `fr-CA` |
+| Autres langues de la fiche | Anglais (États-Unis) `en-US`, Français (France) `fr-FR`. L’interface de l’app est en français seulement ; la fiche anglaise le dit. |
+
+Limites vérifiées dans l’aide d’App Store Connect (décembre 2026) :
+nom 2 à 30 caractères, sous-titre 30, texte promotionnel 170, description
+4 000, mots-clés 100 **octets** (UTF-8 : une lettre accentuée compte pour 2),
+nouveautés 4 000, notes pour la revue 4 000 octets. Vérification :
+
+```sh
+python3 Tools/asc_metadata.py --check
+```
+
+Les marqueurs `REMPLACER`, `À DÉFINIR` et `TO DEFINE` signalent ce qui reste
+à décider ; le script refuse `--apply` tant qu’il en reste.
+
+---
+
+## 1. Informations sur l’app (*Général › Informations sur l’app*)
+
+Commun à toutes les plateformes.
+
+| Champ | Quoi saisir |
+| --- | --- |
+| Nom | `metadata/<langue>/name.txt` — « OptiHoraire » |
+| Sous-titre | `subtitle.txt` — « Horaires scolaires et agenda » / « School timetables and agenda » |
+| Catégorie principale | **Éducation** (correspond à `LSApplicationCategoryType = public.app-category.education` du Mac, exigé pour macOS) |
+| Catégorie secondaire | **Productivité** |
+| Droits sur le contenu | « Non, l’app ne contient, n’affiche ni n’accède à du contenu de tiers. » Les fichiers .ics et calendriers importés appartiennent à l’utilisateur. |
+| Classification par âge | Voir section 3 |
+| URL de la politique de confidentialité | `privacy_url.txt` (fr : `confidentialite.html`, en : `privacy.html`) |
+| Texte de la politique de confidentialité Apple TV | `privacy_policy_text.txt` (champ exigé parce que l’app a une plateforme tvOS) |
+| URL des choix de confidentialité | Laisser vide (aucun choix à offrir : rien n’est collecté) |
+| Contrat de licence (EULA) | Laisser le **contrat de licence standard d’Apple** ; aucun contrat personnalisé n’est nécessaire |
+
+## 2. Page de la version (*iOS / macOS / tvOS / visionOS › 1.0*)
+
+À remplir pour **chaque** plateforme (le script le fait pour les quatre).
+Apple Watch : section « Apple Watch » de la page iOS (captures seulement).
+
+| Champ | Fichier ou valeur |
+| --- | --- |
+| Texte promotionnel | `promotional_text.txt` (modifiable sans nouvelle version) |
+| Description | `description.txt` — voir « Ajuster la description » plus bas |
+| Mots-clés | `keywords.txt` (virgules sans espaces ; le nom de l’app n’y est pas répété) |
+| URL d’assistance | `support_url.txt` → `docs/index.html` publiée. Doit mener à un vrai moyen de contact. |
+| URL marketing | `marketing_url.txt` (facultatif ; même page) |
+| Nouveautés | `release_notes.txt`. **N’existe pas pour la première version** : le script ne l’envoie que s’il existe une version antérieure sur la plateforme. Gardez le fichier pour la 1.1. |
+| Version | 1.0 |
+| Droits d’auteur | `metadata/copyright.txt` — « 2026 Jérémy Pichette » (App Store Connect ajoute ©) |
+| Build | Choisir le build envoyé par le flux **Build** (TestFlight) |
+| Achats intégrés et abonnements | Ajouter les quatre produits d’abonnement à la version (section « Achats intégrés et abonnements ») pour qu’il soit examiné avec elle — voir section 8 |
+| Publication | **Manuellement** recommandé pour la 1.0 (vous publiez après l’approbation). Déploiement progressif : sans objet pour la 1.0. |
+
+### Ajuster la description
+
+La description est découpée en blocs stables ; seuls deux blocs dépendent de
+la formule commerciale :
+
+- **GRATUIT, PLUS ET PRO** : liste des fonctions gratuites et des
+  fonctions de l’abonnement (décision du 4 décembre 2026). Si le partage
+  change, ne modifiez que ce bloc. Ne promettez rien que l’app ne fait pas
+  (règle 2.3.1) et dites clairement ce qui exige un achat (règle 2.3.2).
+  Aucun prix dans la description : l’App Store affiche les prix locaux.
+- **ABONNEMENTS** : durées, essai, Partage familial et renouvellement ; gardez les deux liens
+  (conditions d’utilisation et confidentialité), attendus par la revue pour
+  les abonnements.
+
+Les blocs de fonctions (GÉNÉRER DES HORAIRES, GÉRER MON EMPLOI DU TEMPS, SUR
+TOUS VOS APPAREILS) décrivent l’app telle qu’elle est dans le code ; si une
+fonction devient payante, il suffit de l’indiquer dans le bloc formule, sans
+toucher aux autres.
+
+### Captures d’écran exigées (1 à 10 par taille, PNG ou JPEG sans transparence)
+
+| Appareil | Taille exigée | Pixels |
+| --- | --- | --- |
+| iPhone | iPhone à Dynamic Island, écran moyen (6,3 po) | 1179 × 2556 ou 1206 × 2622 (portrait) |
+| iPhone (facultatif) | Dynamic Island, grand écran (6,9 po) | 1320 × 2868, 1290 × 2796 ou 1260 × 2736 |
+| iPhone Duo | Exigé à partir d’avril 2027 pour les apps compilées avec le SDK iOS 27.1 ou plus récent | extérieur 1398 × 2034, intérieur 2007 × 2853 |
+| iPad | 13 po | 2064 × 2752 ou 2048 × 2732 |
+| Mac | 16:10 | 2880 × 1800 (ou 2560 × 1600, 1440 × 900, 1280 × 800) |
+| Apple TV | 16:9 | 3840 × 2160 ou 1920 × 1080 |
+| Apple Vision Pro | — | 3840 × 2160 |
+| Apple Watch | une taille pour toutes les langues | ex. 422 × 514 (Ultra 3), 416 × 496 (Series 10/11) |
+
+Montrez l’app réelle (règle 2.3.3). Suggestion d’ordre : 1) horaire généré
+en semaine, 2) emploi du temps avec chevauchements, 3) génération et
+priorités, 4) saisie des cours, 5) Apple Watch / widget.
+
+## 3. Classification par âge (*Informations sur l’app › Classification par âge*)
+
+Questionnaire 2025 et suivants. Réponses, dans l’ordre des écrans :
+
+**Contrôles intégrés et fonctionnalités**
+
+| Question | Réponse | Pourquoi |
+| --- | --- | --- |
+| Contrôle parental | Non | |
+| Vérification de l’âge (*Age Assurance*) | Non | |
+| Accès Web non restreint | Non | Aucun navigateur intégré |
+| Contenu généré par les utilisateurs | Non | Les données saisies restent privées, jamais partagées avec d’autres utilisateurs |
+| Réseaux sociaux | Non | |
+| Messagerie et clavardage | Non | |
+| Partage de la position | Non | |
+| Publicité | Non | |
+
+**Thèmes pour adultes** — Grossièretés ou humour cru ; Horreur ou peur ;
+Alcool, tabac ou drogues ; Rencontres : **Aucun / Non**.
+
+**Médical ou bien-être** — Informations médicales : **Aucune** ; Santé ou
+bien-être : **Non**.
+
+**Sexualité ou nudité** — les trois questions : **Aucune**.
+
+**Violence** — dessins animés ou fantastique, réaliste, prolongée ou
+sadique, armes : **Aucune**.
+
+**Activités de hasard** — Jeux d’argent : **Non** ; Jeux d’argent simulés :
+**Aucun** ; Concours : **Aucun** ; Coffres à butin : **Non**.
+
+**Catégories d’âge et dérogation** — **Sans objet** (ni « Conçu pour les
+enfants », ni classement supérieur). URL d’aptitude selon l’âge : vide.
+
+Résultat attendu : **4+** partout (aucune valeur régionale particulière).
+
+## 4. Confidentialité de l’app (*Confidentialité de l’app*)
+
+1. URL de la politique : la même que ci-dessus.
+2. « Collectez-vous des données à partir de cette app ? » → **Non, nous ne
+   collectons pas de données à partir de cette app.**
+3. Publier. L’étiquette affichera **« Aucune donnée collectée »**.
+
+Justification (définition d’Apple : « collecter » = transmettre des données
+hors de l’appareil d’une façon qui permet au développeur ou à ses partenaires
+d’y accéder au-delà du traitement immédiat) :
+
+- aucun code réseau dans l’app (pas d’`URLSession`, aucune trousse tierce,
+  aucune analyse ni rapport de plantage tiers) ;
+- les données (`Library`) sont enregistrées dans le conteneur de l’App Group
+  et copiées dans le stockage clé-valeur iCloud (`NSUbiquitousKeyValueStore`)
+  du compte de l’utilisateur ; le développeur n’y a pas accès. À noter : c’est
+  toute la bibliothèque (cours, élèves, événements) qui est copiée, pas
+  seulement des préférences ; la politique de confidentialité le dit ;
+- calendriers : lecture seule, à la demande, copie locale des événements ;
+- abonnements : StoreKit, paiement traité par Apple. Apple précise que le
+  développeur n’a pas à déclarer les données collectées par Apple.
+
+À revoir si une version future ajoute un serveur (validation des reçus,
+App Store Server Notifications), une trousse d’analyse ou des rapports de
+plantage tiers.
+
+## 5. Accessibilité (*Accessibilité de l’app* — étiquettes d’accessibilité)
+
+Facultatif pour l’instant (Apple prévoit de l’exiger plus tard). On ne peut
+**publier** les déclarations d’un appareil qu’une fois une version en ligne :
+remplissez-les en brouillon, publiez après la sortie. Une fonction ne se
+déclare que si **toutes les tâches courantes** (premier lancement, réglages,
+saisie, génération, import, achat de l’abonnement) se font avec elle.
+
+| Fonction | iPhone | iPad | Mac | Apple Watch | Apple TV | Vision Pro |
+| --- | --- | --- | --- | --- | --- | --- |
+| VoiceOver | à vérifier | à vérifier | à vérifier | à vérifier | à vérifier | à vérifier |
+| Contrôle vocal | à vérifier | à vérifier | à vérifier | n/a | n/a | à vérifier |
+| Texte plus grand | à vérifier | à vérifier | n/a | à vérifier | à vérifier | à vérifier |
+| Interface sombre | **oui** (couleurs système, icône sombre) | **oui** | **oui** | **oui** | **oui** (`UIUserInterfaceStyle Automatic`) | à vérifier |
+| Différencier sans couleur | à vérifier | à vérifier | à vérifier | à vérifier | à vérifier | à vérifier |
+| Contraste suffisant | à vérifier | à vérifier | à vérifier | à vérifier | à vérifier | à vérifier |
+| Réduire les animations | à vérifier | à vérifier | à vérifier | à vérifier | à vérifier | à vérifier |
+| Sous-titres | **Non** (aucun contenu vidéo ou audio) | Non | Non | Non | Non | Non |
+| Audiodescription | **Non** (sans objet) | Non | Non | Non | Non | Non |
+
+Ce que le code prend déjà en charge (au 4 décembre 2026, passe
+d’accessibilité en cours) : libellés VoiceOver des cases de la grille,
+en-têtes de jours, rotor « Chevauchements », actions VoiceOver pour la grille
+des disponibilités, `accessibilityInputLabels` (Contrôle vocal) sur les
+actions principales, `@ScaledMetric` et bascule verticale aux tailles
+d’accessibilité dans plusieurs écrans, contours avec « Différencier sans
+couleur » / « Augmenter le contraste » dans la grille des disponibilités,
+fondus avec « Réduire les animations ».
+
+À vérifier sur appareil avant de cocher « oui » :
+- VoiceOver : parcours complet (choix du mode, saisie d’un cours, génération,
+  import .ics et Calendrier, résolution d’un conflit, réglages, écran
+  d’abonnement) sur chaque appareil ; Apple TV et Apple Watch compris.
+- Texte plus grand : AX5 sur iPhone/iPad, aucune information vitale tronquée
+  (grille de la semaine, widget, montre).
+- Contraste : 4,5:1 pour le texte, en clair et en sombre, couleurs de cours
+  comprises (le jaune et le menthe de `Palette` sont les plus à risque).
+- Contrôle vocal : chaque bouton atteignable par son nom ou par « Afficher
+  les numéros ».
+- Réduire les animations : aucune translation restante.
+
+URL d’accessibilité (facultative) : `docs/accessibilite.html`.
+
+## 6. Prix et disponibilité
+
+| Champ | Valeur |
+| --- | --- |
+| Prix de l’app | **Gratuit** (le revenu vient de l’abonnement) |
+| Disponibilité | À décider : tous les pays, ou Canada seulement au départ. L’interface est en français ; une sortie limitée au Canada et aux pays francophones est raisonnable. |
+| Précommande | Non |
+| Achat universel | Oui (même identifiant de paquet sur toutes les plateformes) |
+| Apple Silicon Mac (app iPhone/iPad sur Mac) | Sans objet : l’app Mac est native (`SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO`) |
+| Vision Pro « conçue pour iPhone/iPad » | Sans objet : l’app visionOS est native |
+| Apple School Manager / Apple Business | Possible pour l’abonnement (achats multipostes activés par défaut) |
+
+## 7. Conformité de l’app (*Conformité de l’app*)
+
+- **Exportation** : `ITSAppUsesNonExemptEncryption = false` est déjà dans les
+  Info.plist iOS, macOS et tvOS ; aucune question ne sera posée au dépôt des
+  builds. L’app n’utilise que le chiffrement fourni par le système (iCloud,
+  HTTPS d’Apple).
+- **Loi sur les services numériques de l’UE (DSA)** : déclarer le statut de
+  commerçant (*Business › Accords › Conformité*, ou par app dans
+  *Conformité de l’app*). **Avec un abonnement payant, l’app est une activité
+  commerciale : le statut de commerçant (trader) s’applique** si l’app est
+  offerte dans l’UE. Il faut alors une adresse (ou case postale), un
+  téléphone et un courriel affichés sur la fiche dans l’UE, vérifiés par
+  Apple (document justificatif). Autre option : ne pas distribuer dans l’UE.
+- **Réglementation régionale** : rien d’autre (ni jeu, ni prêt, ni santé).
+
+## 8. Abonnements (*Monétisation › Abonnements*)
+
+Décisions (4 décembre 2026) : deux niveaux dès la 1.0, dans un seul groupe.
+
+| Gratuit | OptiHoraire Plus | OptiHoraire Pro |
+| --- | --- | --- |
+| Consultation partout : semaine, widgets, Apple Watch, Apple TV, Siri | Tout le gratuit | Tout Plus |
+| Synchronisation iCloud | Emploi du temps complet : calendriers de l’appareil | Planification sans limite de cours |
+| Emploi du temps de base : événements saisis à la main, un calendrier .ics importé, chevauchements | Plusieurs calendriers importés | |
+| Planification jusqu’à 10 cours | Ajout de l’horaire généré à l’emploi du temps | |
+| | Planification jusqu’à 40 cours | |
+
+Ces limites sont à implémenter dans le code (StoreKit), sur toutes les
+plateformes où l’app existe (règle 3.1.2(a) : l’abonnement doit fonctionner
+sur tous les appareils de l’utilisateur). Ne mentionnez sur la fiche aucune
+fonction qui n’existe pas encore.
+
+### Groupe d’abonnements
+
+| Champ | Valeur |
+| --- | --- |
+| Nom de référence (interne, 64 car.) | `OptiHoraire` |
+| Nom affiché du groupe (localisé) | fr-CA, fr-FR, en-US : « OptiHoraire » (sans balises ni caractères spéciaux) |
+| Nom de l’app affiché | Nom de l’app |
+
+### Niveaux
+
+Un seul groupe : l’utilisateur ne peut pas être abonné à Plus et à Pro en
+même temps (règle 3.1.2(b)). Niveau 1 = le plus complet.
+
+| Niveau | Nom de référence | ID de produit (définitif) | Durée |
+| --- | --- | --- | --- |
+| 1 | Pro mensuel | `ca.jeremypichette.optihoraire.pro.monthly` | 1 mois |
+| 1 | Pro annuel | `ca.jeremypichette.optihoraire.pro.yearly` | 1 an |
+| 2 | Plus mensuel | `ca.jeremypichette.optihoraire.plus.monthly` | 1 mois |
+| 2 | Plus annuel | `ca.jeremypichette.optihoraire.plus.yearly` | 1 an |
+
+Plus → Pro : surclassement immédiat, avec remboursement au prorata par
+Apple. Pro → Plus : déclassement à la fin de la période. Mensuel ↔ annuel
+au même niveau : changement à la fin de la période.
+
+### Prix, essai et Partage familial
+
+| Produit | Prix de référence (Canada) | Offre de lancement | Partage familial |
+| --- | --- | --- | --- |
+| Plus mensuel | 1,99 $ CA / mois | Gratuit, 2 semaines | **Activé** |
+| Plus annuel | 12,99 $ CA / an | Gratuit, 2 semaines | **Activé** |
+| Pro mensuel | 6,99 $ CA / mois | Gratuit, 2 semaines | **Désactivé** |
+| Pro annuel | 49,99 $ CA / an | Gratuit, 2 semaines | **Désactivé** |
+
+Prix **à confirmer dans App Store Connect** : *Abonnement › Prix de
+l’abonnement*, pays de référence Canada, conversion automatique ailleurs.
+Puis *Offres de lancement › Gratuit, 2 semaines*, tous les pays, nouveaux
+abonnés. L’activation du Partage familial est irréversible ; Pro reste
+désactivé. Aucun prix dans la description : l’App Store affiche les prix
+locaux. Durées offertes par Apple : 1 semaine, 1, 2, 3 ou 6 mois, 1 an ; la
+durée ne change plus après la revue.
+
+### Textes de présentation (localisés)
+
+Nom affiché : 2 à 30 caractères ; description : 45 caractères au plus.
+
+| Langue | Produit | Nom affiché | Description (≤ 45) |
+| --- | --- | --- | --- |
+| fr-CA, fr-FR | Plus mensuel | OptiHoraire Plus (mensuel) | Emploi du temps complet, 40 cours (33) |
+| fr-CA, fr-FR | Plus annuel | OptiHoraire Plus (annuel) | Emploi du temps complet, 40 cours (33) |
+| fr-CA, fr-FR | Pro mensuel | OptiHoraire Pro (mensuel) | Tout Plus et planification illimitée (36) |
+| fr-CA, fr-FR | Pro annuel | OptiHoraire Pro (annuel) | Tout Plus et planification illimitée (36) |
+| en-US | Plus monthly | OptiHoraire Plus Monthly | Full schedule, 40 courses (25) |
+| en-US | Plus yearly | OptiHoraire Plus Yearly | Full schedule, 40 courses (25) |
+| en-US | Pro monthly | OptiHoraire Pro Monthly | All of Plus and unlimited planning (34) |
+| en-US | Pro yearly | OptiHoraire Pro Yearly | All of Plus and unlimited planning (34) |
+
+(Nombre de caractères entre parenthèses, à ne pas saisir.)
+
+### Pour la revue de chaque abonnement
+
+- Capture de l’écran d’abonnement (taille iPhone ou iPad ; sert à la revue seulement).
+- Notes, Plus : « Débloque l’import des calendriers de l’appareil, plusieurs
+  calendriers importés, l’ajout de l’horaire généré à l’emploi du temps et
+  la planification jusqu’à 40 cours.
+  Essai gratuit de 14 jours. Testable en bac à sable. »
+- Notes, Pro : « Tout Plus, et la planification sans limite de cours. Essai
+  gratuit de 14 jours. Testable en bac à sable. »
+- Lier les quatre produits à la version 1.0 avant d’envoyer à la revue.
+
+### Informations exigées (règle 3.1.2(c) et annexe 2 du contrat de licence)
+
+**Dans l’app**, sur l’écran d’abonnement, avant l’achat (à implémenter ; ce
+n’est pas encore dans le code) :
+- ce que l’abonnement débloque, concrètement ;
+- le titre de l’abonnement, sa durée et son prix (prix par période, tiré de
+  StoreKit, pas codé en dur) ;
+- le renouvellement automatique et la façon d’annuler ;
+- un lien vers les **Conditions d’utilisation** (EULA standard d’Apple :
+  `https://www.apple.com/legal/internet-services/itunes/dev/stdeula/`) et
+  vers la **politique de confidentialité** ;
+- un bouton « Restaurer les achats ».
+`SubscriptionStoreView` (StoreKit, iOS 17+ / macOS 14+ / tvOS 17+ /
+watchOS 10+ / visionOS 1+) affiche la plupart de ces éléments ; ajouter les
+liens avec `.subscriptionStorePolicyDestination` ou
+`.storeButton(.visible, for: .policies)`.
+
+**Sur la fiche** : bloc ABONNEMENTS de la description (durées, renouvellement,
+annulation, liens) — déjà rédigé —, et le contrat de licence standard laissé
+en place dans les informations de l’app.
+
+**Mention « Achats intégrés »** : App Store Connect l’ajoute d’office sous le
+bouton Obtenir dès qu’un abonnement est approuvé ; rien à saisir. Les
+abonnements peuvent aussi être mis en avant sur la fiche (image 1024 × 1024
+px, facultative).
+
+## 9. Promotions
+
+Textes prêts à coller dans `AppStore/promotions/` ; `python3
+Tools/asc_metadata.py --check` en vérifie les longueurs. Sources : aide
+d’App Store Connect et pages *App Store › In-App Events*, consultées le
+4 décembre 2026. Les prix réduits sont indiqués « environ » : choisissez le
+palier le plus proche dans App Store Connect. Aucune de ces offres n’existe
+tant que l’app n’est pas **en vente** (codes d’offre) et les abonnements
+**approuvés** (reconquête).
+
+### 9.1 Offres de lancement
+
+Essai gratuit de 14 jours (*Gratuit, 2 semaines*) sur les quatre produits,
+nouveaux abonnés seulement — voir section 8. Un client n’y a droit qu’une fois
+par groupe d’abonnements.
+
+### 9.2 Codes promotionnels ou codes d’offre ?
+
+| Outil | État en décembre 2026 (source Apple) | Utile pour OptiHoraire ? |
+| --- | --- | --- |
+| **Codes promotionnels de l’app** (*Codes promotionnels › Codes promotionnels de l’app*) | Toujours offerts. Jusqu’à 100 codes par version et par plateforme, valides 4 semaines, à usage unique. Pour une app multiplateforme, l’échange se fait sur un appareil iOS. | **Non** : l’app est gratuite, un code de téléchargement n’apporte rien. |
+| **Codes promotionnels d’achats intégrés** | **Retirés** : depuis le **26 mars 2026**, on ne peut plus en créer (annonce Apple du 29 octobre 2025). Les codes déjà créés restent valides jusqu’à leur expiration. | Non (n’existent plus). |
+| **Codes d’offre** (*Abonnements › [produit] › Codes d’offre*) | Remplacent les codes promotionnels d’achats intégrés ; couvrent tous les types d’achats intégrés. | **Oui** : campagnes, et abonnements offerts aux testeurs, journalistes et écoles. |
+
+Pour **offrir** un abonnement (journaliste, école partenaire, testeur hors
+TestFlight) : créez un code d’offre de type **Gratuit**, en **décochant le
+renouvellement automatique** (essai sans engagement), admissibilité
+« nouveaux » et « expirés », avec des **codes à usage unique**. Les testeurs
+TestFlight n’en ont pas besoin : leurs achats passent par le bac à sable
+(à confirmer dans la documentation TestFlight).
+
+**Limites des codes d’offre** (aide Apple, « Set up offer codes ») :
+- 1 000 000 de codes par app et par trimestre, tous produits confondus ;
+- 10 offres actives au plus par produit d’abonnement ;
+- codes à usage unique : lots de 500 à 25 000, expiration au plus 6 mois ;
+  échange dans App Store › compte › « Utiliser une carte-cadeau ou un code »,
+  ou dans l’app (StoreKit) ;
+- codes personnalisés (ex. `RENTREE2027`) : jusqu’à 64 caractères sans
+  caractères spéciaux, jusqu’à 25 000 échanges par lot, expiration facultative
+  (6 mois au plus) ; échange **dans l’app** (StoreKit) ou par le **lien
+  d’échange** copié depuis la fiche de l’offre ; non modifiables après
+  création ;
+- un code par client et par offre ; une offre ne se modifie pas et sa
+  désactivation est irréversible ; un code peut mettre jusqu’à une heure à
+  devenir actif ;
+- admissibilité : nouveaux abonnés, abonnés actifs (y compris en période de
+  grâce), abonnés expirés ; choix de l’interaction avec l’essai gratuit.
+
+Étapes (rôle Admin, App Manager ou Marketing) : *Apps › OptiHoraire ›
+Monétisation › Abonnements › groupe OptiHoraire › [produit] › Codes
+d’offre › Créer*, puis nom de référence, renouvellement, admissibilité,
+interaction avec l’offre de lancement, pays, type (*Paiement à
+l’utilisation*, *Paiement initial* ou *Gratuit*), durée et prix ; ensuite
+*Créer des codes* (à usage unique ou personnalisés) et télécharger le
+`.csv` ou copier le lien d’échange.
+
+À coder dans l’app : la feuille d’échange de StoreKit
+(`offerCodeRedemption(isPresented:)`, iOS 16.3+/macOS 15+/visionOS 1+) dans
+l’écran d’abonnement, pour les codes personnalisés.
+
+#### Campagnes prévues
+
+| Fichier | Offre | Produit | Admissibilité | Type | Codes | Diffusion |
+| --- | --- | --- | --- | --- | --- | --- |
+| `codes/plus-annuel-rentree/` | Plus annuel −50 % la 1re année | `plus.yearly` | nouveaux, expirés | Paiement initial, 1 an | personnalisé `RENTREE2027` (mi-août → 30 sept.), puis `HIVER2028` (janvier) | associations étudiantes, cégeps, réseaux sociaux |
+| `codes/pro-enseignants/` | Pro 1 mois gratuit pour les enseignants | `pro.monthly` | nouveaux, expirés | Gratuit, 1 mois | à usage unique (un par enseignant) | directions, conseillers pédagogiques, associations d’enseignants |
+
+Chaque dossier contient `offre.txt` (réglages) et le courriel prêt à
+envoyer (`fr-CA.txt`, `en-US.txt`). Le statut d’enseignant ne se vérifie pas
+dans l’App Store : d’où les codes à usage unique remis par l’établissement.
+
+### 9.3 Offres de reconquête (*win-back*)
+
+Montrées aux anciens abonnés dans la page « Abonnements » de leur compte
+(iOS 14.3+, macOS 14+), dans une feuille de l’app (iOS 18+, macOS 15+ ; à
+coder avec StoreKit) et sur l’App Store si elles sont mises en avant
+(iOS/iPadOS 18+, macOS 15+). Réglages définis dans
+`promotions/reconquete/pro.txt` et `plus.txt`.
+
+Limites (aide Apple) : 350 offres par produit, 5 actives par pays et par
+produit ; durée minimale 3 jours, début au plus tôt le lendemain ; durée
+payée minimale de 1 à 24 mois ou 3 à 5 ans ; temps depuis le dernier
+abonnement de 1 à 24 mois (min. et max.) ; délai entre deux offres de 2 à
+24 mois (facultatif) ; nom de référence, identifiant et prix non
+modifiables. La mise en avant exige une image d’abonnement approuvée,
+différente de l’icône et des captures, et **remplace** les achats intégrés
+mis en avant dans ce pays.
+
+| Produit | Offre | Depuis le départ | Périodes |
+| --- | --- | --- | --- |
+| Pro mensuel | 1 mois à environ −50 % | 2 à 12 mois | 1er août – 30 sept. ; 1er déc. – 31 janv. |
+| Pro annuel | 1 an à environ −30 % | 2 à 12 mois | 1er août – 30 sept. |
+| Plus mensuel | 1 mois à environ −50 % | 2 à 12 mois | 15 août – 30 sept. ; 2 – 31 janv. |
+| Plus annuel | 1 an à environ −30 % | 2 à 12 mois | 15 août – 30 sept. |
+
+Programmez-les **avant chaque session** (fin juillet et fin novembre) : les
+planificateurs reviennent quand ils bâtissent l’horaire suivant.
+
+### 9.4 Achats intégrés mis en avant sur la fiche
+
+Jusqu’à 20 achats intégrés mis en avant sur la fiche (iOS 11+). Chacun exige
+une **image promotionnelle** 1024 × 1024 px, JPG ou PNG, 72 ppp, RVB, à plat,
+sans coins arrondis, différente de l’icône. Le nom et la description affichés
+sont ceux du produit (`promotions/abonnements/<produit>/<langue>/`, 30 et
+45 caractères au plus).
+
+Ordre conseillé : 1) Plus annuel, 2) Pro annuel, 3) Plus mensuel,
+4) Pro mensuel. Réglage : *Monétisation › Promotions sur l’App Store*
+(l’ordre et la visibilité se règlent par appareil). L’app doit gérer un achat
+lancé depuis l’App Store (`PurchaseIntent.intents` de StoreKit 2) — à coder.
+
+Images : fond papier #F2EFE8, la grille de la semaine en encre, un seul bloc
+rouge ; « Plus » montre l’emploi du temps, « Pro » la grille de
+planification. Pas de texte ni de prix dans l’image.
+
+### 9.5 Événements intégrés (*In-App Events*)
+
+Règles Apple : nom 30 caractères (casse de titre), description courte 50,
+description longue 120 ; nom de référence interne ; badge (Challenge,
+Competition, Live Event, Major Update, New Season, Premiere, Special Event) ;
+durée maximale 31 jours ; promotion jusqu’à 14 jours avant le début ;
+10 événements publiés et 15 approuvés au plus ; soumis à la revue
+indépendamment d’une version ; **aucun prix** dans les textes ; pas de texte
+ni de logo dans les visuels.
+
+**Attention** : Apple écarte les simples promotions de prix et la publicité
+générale. Un événement doit correspondre à un moment réel dans l’app.
+Le plus sûr : faire coïncider chaque événement avec une mise à jour
+(badge **Major Update**) ou un contenu de saison réellement offert. Sinon,
+utilisez seulement le texte promotionnel (9.6).
+
+| Champ | Rentrée d’automne | Session d’hiver |
+| --- | --- | --- |
+| Fichiers | `evenements/rentree-automne/` | `evenements/session-hiver/` |
+| Nom fr-CA / en-US | Rentrée d’automne / Fall Back to School | Session d’hiver / Winter Term |
+| Badge | Special Event (ou Major Update avec une version) | Special Event (ou Major Update) |
+| Promotion | 1er août | 20 décembre |
+| Début – fin | 15 août – 14 septembre (31 jours) | 3 janvier – 2 février (31 jours) |
+| Objectif | Attirer de nouveaux utilisateurs | Ramener les utilisateurs inactifs |
+| Priorité | Élevée | Normale |
+| Achat requis | Non | Non |
+| Lien profond | Aucun pour l’instant (l’app n’a ni lien universel ni schéma d’URL) : l’événement ouvre l’app | idem |
+| Carte (16:9) | 1920 × 1080 à 3840 × 2160, image ou vidéo 30/60 i/s, ≤ 500 Mo | idem |
+| Page de détails (9:16) | 1080 × 1920 à 2160 × 3840 | idem |
+
+Visuels : grille de la semaine sur papier, sans texte ; l’automne avec le bloc
+rouge en début de semaine, l’hiver en fin de semaine.
+
+### 9.6 Texte promotionnel de saison
+
+Modifiable en tout temps, sans revue (170 caractères) :
+`promotions/texte-promotionnel/rentree/` (mi-août à fin septembre) et
+`hiver/` (décembre à janvier). Hors saison, revenir à
+`metadata/<langue>/promotional_text.txt`. Ne citez de prix nulle part.
+
+### 9.7 Calendrier annuel
+
+| Mois | À faire |
+| --- | --- |
+| Janvier | Session d’hiver en cours (événement jusqu’au 2 févr.) ; code `HIVER2028` (Plus annuel) ; reconquête Pro jusqu’au 31, Plus du 2 au 31 ; texte promotionnel « hiver ». |
+| Février | Retour au texte promotionnel normal ; bilan des échanges (*Ventes et tendances*, par nom de référence). |
+| Mars – avril | Préparer la version de la rentrée ; joindre les écoles et associations pour l’automne. |
+| Mai – juin | Créer les lots de codes `pro-enseignants` (expiration ≤ 6 mois) ; préparer les visuels des événements. |
+| Juillet | Soumettre l’événement « Rentrée d’automne » ; programmer les offres de reconquête d’août ; créer le code `RENTREE2027`. |
+| Août | 1er : promotion de l’événement et reconquête Pro ; 15 : début de l’événement, reconquête Plus, texte « rentrée », envoi des courriels aux associations et enseignants. |
+| Septembre | Campagne en cours ; fin des codes et des offres le 30. |
+| Octobre | Retour au texte normal ; bilan. |
+| Novembre | Soumettre l’événement « Session d’hiver » ; programmer la reconquête de décembre ; créer `HIVER2028`. |
+| Décembre | 1er : reconquête Pro ; 20 : promotion de l’événement ; texte « hiver ». |
+
+
+## 10. Informations pour la revue (*Version › Informations pour la revue de l’app*)
+
+| Champ | Valeur |
+| --- | --- |
+| Connexion requise | **Non** (aucun compte) |
+| Contact | Jérémy Pichette, courriel **À REMPLACER**, téléphone au format international `+1 …` |
+| Pièce jointe | Facultatif : un `donnees.json` d’exemple n’est pas nécessaire, l’app fournit des données d’exemple |
+
+Notes (≤ 4 000 octets) — à coller :
+
+```
+OptiHoraire ne nécessite aucun compte ni connexion.
+
+Pour tester rapidement :
+1. Au premier lancement, choisissez « Les deux », puis Continuer.
+2. Onglet « Horaire généré » › menu Plus (⋯) › « Charger les données d’exemple ».
+3. Touchez « Générer » (⌘G sur Mac), puis « Générer » dans la feuille : l’horaire s’affiche.
+4. Onglet « Emploi du temps » › Importer › « Horaire généré » pour l’ajouter à l’agenda.
+   « Depuis Calendrier… » demande l’accès aux calendriers (lecture seule) ; rien n’est écrit.
+
+Apple TV et Apple Watch affichent les données synchronisées par iCloud (même compte) ;
+sur Apple TV, l’onglet « Générer » fonctionne aussi après le chargement des données sur un autre appareil.
+Siri : « Prochain cours dans OptiHoraire » (français).
+
+Gratuit : consultation, iCloud, emploi du temps de base (saisie, un calendrier .ics,
+chevauchements), planification jusqu’à 10 cours. Les données d’exemple (8 cours)
+restent sous cette limite.
+OptiHoraire Plus : calendriers de l’appareil, plusieurs calendriers importés, ajout de
+l’horaire généré, planification jusqu’à 40 cours. OptiHoraire Pro : tout Plus et
+planification illimitée.
+Mensuel ou annuel, essai gratuit de 14 jours.
+Écran d’abonnement : [À DÉFINIR — chemin dans l’app, une fois implémenté].
+Testable avec un compte bac à sable.
+
+Aucune donnée n’est collectée : pas de serveur, pas d’analyse ; synchronisation par
+le stockage clé-valeur iCloud de l’utilisateur. Interface en français seulement.
+```
+
+---
+
+## Envoi par l’API
+
+```sh
+pip install PyJWT cryptography requests
+export ASC_KEY_ID=… ASC_ISSUER_ID=… ASC_PRIVATE_KEY="$(cat AuthKey_XXXX.p8)"
+python3 Tools/asc_metadata.py            # diff seulement
+python3 Tools/asc_metadata.py --apply    # écrit
+```
+
+Ou sur GitHub : *Actions › Fiche App Store › Run workflow* (case
+« appliquer » décochée par défaut). Le script met à jour
+`appInfoLocalizations` (nom, sous-titre, confidentialité) et, pour chaque
+plateforme (`IOS`, `MAC_OS`, `TV_OS`, `VISION_OS`), les
+`appStoreVersionLocalizations` et le copyright de la version 1.0. Il ne crée
+pas de version, ne touche ni aux captures, ni aux prix, ni aux abonnements,
+et ne soumet **jamais** à la revue. La version 1.0 doit déjà exister pour
+chaque plateforme dans App Store Connect.
+
+## Pages Web (`docs/`)
+
+`index.html` (présentation, aide, contact), `confidentialite.html`,
+`privacy.html`, `accessibilite.html`, `style.css`. Statiques, sans
+JavaScript ni police externe. À héberger en HTTPS avant l’envoi à la revue ;
+remplacer ensuite `https://REMPLACER.example/optihoraire/` dans les fichiers
+`*_url.txt` et la description, et l’adresse courriel dans les pages.

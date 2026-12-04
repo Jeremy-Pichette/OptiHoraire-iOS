@@ -1,0 +1,9 @@
+Nom de référence : Pro 1 mois gratuit enseignants rentrée 2027
+Abonnement : ca.jeremypichette.optihoraire.pro.monthly
+Admissibilité : nouveaux abonnés, abonnés expirés
+Interaction avec l’offre de lancement : Non
+Renouvellement automatique : à décider — décoché = essai sans engagement (seul le type « Gratuit » est alors permis), coché = renouvellement au prix courant après le mois gratuit
+Type : Gratuit, 1 mois
+Pays : Canada
+Codes : codes à usage unique (lots de 500 à 25 000, expiration au plus 6 mois), un code par enseignant, distribués par les directions, conseillers pédagogiques et associations d’enseignants. Un code à usage unique ne circule pas hors du groupe visé, contrairement à un code personnalisé.
+Lot de test : codes bac à sable (10 à 10 000)

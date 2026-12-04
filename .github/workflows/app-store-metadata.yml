@@ -1,0 +1,53 @@
+name: Fiche App Store
+
+# Compare AppStore/metadata avec App Store Connect (dry-run) ou applique les
+# changements. Ne soumet jamais l’app à la revue.
+on:
+  workflow_dispatch:
+    inputs:
+      appliquer:
+        description: "Appliquer les changements dans App Store Connect (sinon, afficher le diff seulement)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-store-metadata
+  cancel-in-progress: false
+
+env:
+  BUNDLE_ID: ${{ vars.BUNDLE_ID || 'ca.jeremypichette.optihoraire' }}
+
+jobs:
+  metadata:
+    name: Métadonnées App Store
+    runs-on: ubuntu-latest
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dépendances
+        run: python -m pip install --disable-pip-version-check "PyJWT>=2.8" "cryptography>=42" "requests>=2.31"
+      - name: Vérification des fichiers
+        run: python Tools/asc_metadata.py --check
+      - name: Vérifier les secrets
+        run: |
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret manquant : $name (voir README, section Publication)."
+              exit 1
+            fi
+          done
+      - name: Comparaison avec App Store Connect (dry-run)
+        if: ${{ !inputs.appliquer }}
+        run: python Tools/asc_metadata.py
+      - name: Application des changements
+        if: ${{ inputs.appliquer }}
+        run: python Tools/asc_metadata.py --apply

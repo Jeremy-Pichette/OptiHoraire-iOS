@@ -5,6 +5,16 @@ import OptiKit
 import WidgetKit
 #endif
 
+/// Where the copy on iCloud stands, for Réglages.
+public enum CloudStatus: Equatable {
+    /// Changes go to iCloud and come back from the user's other devices.
+    case active
+    /// No iCloud account on this device, or iCloud Drive is off for the app.
+    case unavailable
+    /// The data no longer fits in iCloud key-value storage (1 MB).
+    case tooLarge
+}
+
 public enum GenerationState {
     case idle
     case running(GenerationProgress?)
@@ -33,19 +43,29 @@ public final class Store {
     public var mode: AppMode? {
         didSet {
             LibraryStore.mode = mode
+            if let mode, !isAdoptingCloudCopy {
+                NSUbiquitousKeyValueStore.default.set(mode.rawValue, forKey: Self.cloudModeKey)
+            }
             reloadWidgets()
         }
     }
 
+    public private(set) var cloudStatus: CloudStatus = .active
+
     @ObservationIgnored private var generationTask: Task<Void, Never>?
     @ObservationIgnored private var cloudObserver: (any NSObjectProtocol)?
 
+    @ObservationIgnored private var isAdoptingCloudCopy = false
+
     private static let cloudKey = "bibliotheque"
+    private static let cloudModeKey = "mode"
     /// iCloud key-value storage allows 1 MB per key.
     private static let cloudLimit = 1_000_000
 
     public init() {
-        library = LibraryStore.load() ?? Library()
+        // A device that has never saved anything starts from the distant
+        // past, so the copy from the user's other devices always wins over it.
+        library = LibraryStore.load() ?? Library(modifiedAt: .distantPast)
         scope = LibraryStore.scope
         mode = LibraryStore.mode
         if !scope.exists(in: library.dataset) {
@@ -186,10 +206,19 @@ public final class Store {
         library.modifiedAt = .now
         refreshProblems()
         try? LibraryStore.save(library)
-        if let data = try? library.encoded(), data.count < Self.cloudLimit {
-            NSUbiquitousKeyValueStore.default.set(data, forKey: Self.cloudKey)
-        }
+        pushToCloud()
         reloadWidgets()
+    }
+
+    private func pushToCloud() {
+        guard let data = try? library.encoded() else { return }
+        guard data.count < Self.cloudLimit else {
+            cloudStatus = .tooLarge
+            return
+        }
+        NSUbiquitousKeyValueStore.default.set(data, forKey: Self.cloudKey)
+        NSUbiquitousKeyValueStore.default.synchronize()
+        refreshCloudStatus()
     }
 
     private func refreshProblems() {
@@ -205,21 +234,58 @@ public final class Store {
             forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
             object: NSUbiquitousKeyValueStore.default,
             queue: .main
-        ) { [weak self] _ in
+        ) { [weak self] note in
+            let reason = note.userInfo?[NSUbiquitousKeyValueStoreChangeReasonKey] as? Int
             MainActor.assumeIsolated {
-                self?.adoptCloudCopy()
+                self?.cloudChanged(reason: reason)
             }
         }
         NSUbiquitousKeyValueStore.default.synchronize()
+        refreshCloudStatus()
         adoptCloudCopy()
+        // This device has edits iCloud has never seen: send them.
+        if library.modifiedAt > .distantPast,
+           NSUbiquitousKeyValueStore.default.data(forKey: Self.cloudKey) == nil {
+            pushToCloud()
+        }
+    }
+
+    private func cloudChanged(reason: Int?) {
+        switch reason {
+        case NSUbiquitousKeyValueStoreQuotaViolationChange:
+            cloudStatus = .tooLarge
+        case NSUbiquitousKeyValueStoreAccountChange:
+            // Another iCloud account: its copy replaces this one.
+            refreshCloudStatus()
+            adoptCloudCopy(force: true)
+        default:
+            refreshCloudStatus()
+            adoptCloudCopy()
+        }
+    }
+
+    private func refreshCloudStatus() {
+        guard FileManager.default.ubiquityIdentityToken != nil else {
+            cloudStatus = .unavailable
+            return
+        }
+        if cloudStatus != .tooLarge { cloudStatus = .active }
     }
 
     /// Keeps whichever copy was edited last.
-    private func adoptCloudCopy() {
+    private func adoptCloudCopy(force: Bool = false) {
+        if mode == nil,
+           let raw = NSUbiquitousKeyValueStore.default.string(forKey: Self.cloudModeKey),
+           let remoteMode = AppMode(rawValue: raw) {
+            isAdoptingCloudCopy = true
+            mode = remoteMode
+            isAdoptingCloudCopy = false
+        }
         guard let data = NSUbiquitousKeyValueStore.default.data(forKey: Self.cloudKey),
               let remote = try? Library.decode(data),
-              remote.modifiedAt > library.modifiedAt
+              force || remote.modifiedAt > library.modifiedAt
         else { return }
+        cancelGeneration()
         library = remote
         if !scope.exists(in: remote.dataset) {
             scope = .everyone

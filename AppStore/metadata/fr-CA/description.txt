@@ -1,0 +1,39 @@
+OptiHoraire compose des horaires scolaires et vous aide à tenir votre propre emploi du temps. Au premier lancement, choisissez l’usage qui vous convient : générer des horaires, gérer votre emploi du temps, ou les deux. Ce choix se modifie en tout temps dans Réglages.
+
+GÉNÉRER DES HORAIRES
+• Saisissez les cours (séances hebdomadaires, durée, classe ou laboratoire, groupes, capacité minimale), les enseignants, les locaux et les élèves avec leurs inscriptions.
+• Indiquez les disponibilités des enseignants et des locaux, du lundi au vendredi, de 8 h à 18 h, par demi-heure.
+• OptiHoraire construit plusieurs horaires valides et garde le meilleur selon la priorité choisie : équilibrée, moins de trous ou répartition égale. Un tirage reproductible redonne le même résultat.
+• Si aucun horaire n’est possible, l’app explique pourquoi.
+• Consultez l’horaire de l’établissement, d’un groupe, d’un élève, d’un enseignant ou d’un local, en grille ou en liste, et exportez-le en PDF.
+• Échangez vos données avec la version de bureau grâce au fichier donnees.json.
+
+GÉRER MON EMPLOI DU TEMPS
+• Importez un fichier .ics, comme l’horaire fourni par votre école.
+• Importez les événements des calendriers de l’appareil que vous choisissez. OptiHoraire les lit sans jamais les modifier.
+• Ajoutez l’horaire généré et vos propres événements.
+• Décidez quoi faire quand deux événements se chevauchent : refuser, demander ou autoriser. Les conflits se règlent dans une liste.
+
+SUR TOUS VOS APPAREILS
+• iPhone et iPad, avec une barre latérale sur grand écran.
+• Mac, avec raccourcis clavier (⌘N pour ajouter, ⌘G pour générer).
+• Apple Vision Pro.
+• Apple Watch : le cours en cours ou le prochain, et la journée.
+• Apple TV : la semaine à la télécommande, et la génération.
+• Widget « Prochain cours » sur l’écran d’accueil et l’écran verrouillé, et en mode En veille sur l’iPhone.
+• Siri et Raccourcis : « Prochain cours dans OptiHoraire ».
+Les données passent d’un appareil à l’autre par votre compte iCloud.
+
+GRATUIT, PLUS ET PRO
+• Gratuit : consultation partout (semaine, widgets, Apple Watch, Apple TV, Siri), synchronisation iCloud, emploi du temps de base (événements saisis à la main, un calendrier .ics importé, chevauchements) et planification jusqu’à 10 cours.
+• OptiHoraire Plus : l’emploi du temps complet, avec les calendriers de l’appareil, plusieurs calendriers importés et l’ajout de l’horaire généré, et la planification jusqu’à 40 cours.
+• OptiHoraire Pro : tout Plus, et la planification sans limite de cours.
+Un abonnement couvre l’iPhone, l’iPad, le Mac, l’Apple Watch, l’Apple TV et l’Apple Vision Pro.
+
+CONFIDENTIALITÉ
+Aucun compte, aucune publicité, aucun suivi. OptiHoraire ne collecte aucune donnée : tout reste sur vos appareils et dans votre propre iCloud, auquel le développeur n’a pas accès. L’interface est en français.
+
+ABONNEMENTS
+Plus et Pro sont offerts au mois ou à l’année, avec un essai gratuit de 14 jours pour un premier abonnement ; à la fin de l’essai, l’abonnement commence, sauf annulation au moins 24 heures avant. Plus peut être partagé avec votre groupe Partage familial. Le paiement est porté à votre compte Apple à la confirmation de l’achat. L’abonnement se renouvelle automatiquement au même prix, sauf s’il est annulé au moins 24 heures avant la fin de la période en cours. Gérez-le ou annulez-le dans les réglages de votre compte Apple.
+Conditions d’utilisation : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Politique de confidentialité : https://REMPLACER.example/optihoraire/confidentialite.html

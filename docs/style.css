@@ -1,0 +1,211 @@
+/* OptiHoraire — pages d’assistance. Papier, encre, rouge signal. */
+
+:root {
+  color-scheme: light dark;
+  --paper: #f2efe8;
+  --ink: #111111;
+  --muted: #4a4640;   /* 8,2:1 sur le papier */
+  --rule: #cfc9bd;
+  --red: #e2231a;     /* éléments graphiques : 4,1:1 */
+  --red-text: #b81d15; /* texte : 5,7:1 */
+  --panel: #e9e5db;
+  --focus: #111111;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #111111;
+    --ink: #f2efe8;
+    --muted: #b5afa3;   /* 8,7:1 sur l’encre */
+    --rule: #3a3833;
+    --red: #e2231a;
+    --red-text: #ff5a4f; /* 6,1:1 */
+    --panel: #1c1b19;
+    --focus: #f2efe8;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root { --muted: var(--ink); --rule: var(--ink); }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 100%;
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 0 1.25rem 4rem;
+}
+
+.page {
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -10rem;
+  background: var(--ink);
+  color: var(--paper);
+  padding: .5rem .75rem;
+  z-index: 1;
+}
+.skip:focus { top: 1rem; }
+
+header.site {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1.5rem 0;
+  border-bottom: 2px solid var(--ink);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .75rem;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -.01em;
+}
+
+.mark { width: 2.25rem; height: 2.25rem; flex: none; }
+.mark .i { fill: var(--ink); }
+.mark .r { fill: var(--red); }
+
+nav.site ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+nav.site a { color: inherit; }
+nav.site a[aria-current="page"] { font-weight: 700; text-decoration-thickness: 2px; }
+
+main { padding-top: 2.5rem; }
+
+h1, h2, h3 { line-height: 1.2; letter-spacing: -.015em; }
+h1 { font-size: clamp(2rem, 1.4rem + 3vw, 3rem); margin: 0 0 1rem; }
+h2 {
+  font-size: 1.5rem;
+  margin: 3rem 0 .75rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--rule);
+}
+h3 { font-size: 1.125rem; margin: 1.75rem 0 .5rem; }
+
+.lead { font-size: 1.25rem; color: var(--muted); margin: 0 0 1.5rem; }
+
+p, li { max-width: 38rem; }
+ul, ol { padding-left: 1.25rem; }
+li + li { margin-top: .35rem; }
+
+a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: .2em; }
+a:hover { text-decoration-color: var(--red); text-decoration-thickness: 2px; }
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Le seul rouge : une barre, comme le dernier cours du vendredi. */
+.accent {
+  display: block;
+  width: 3rem;
+  height: .5rem;
+  background: var(--red);
+  margin: 0 0 1.5rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+.facts li {
+  margin: 0;
+  padding: 1rem;
+  background: var(--panel);
+  border-left: 4px solid var(--ink);
+}
+.facts strong { display: block; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+}
+caption { text-align: left; font-weight: 700; padding-bottom: .5rem; }
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: .6rem .5rem;
+  border-bottom: 1px solid var(--rule);
+}
+thead th { border-bottom: 2px solid var(--ink); }
+
+.table-wrap { overflow-x: auto; }
+
+details {
+  border-top: 1px solid var(--rule);
+  padding: .75rem 0;
+}
+details:last-of-type { border-bottom: 1px solid var(--rule); }
+summary { cursor: pointer; font-weight: 600; }
+details > :not(summary) { margin-top: .5rem; }
+
+.replace {
+  display: inline-block;
+  padding: .1rem .4rem;
+  border: 2px dashed var(--red);
+  color: var(--red-text);
+  font-weight: 700;
+}
+
+kbd {
+  font: inherit;
+  font-size: .9em;
+  padding: .05rem .35rem;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+}
+
+.muted { color: var(--muted); }
+
+footer.site {
+  margin-top: 4rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--ink);
+  font-size: .9375rem;
+  color: var(--muted);
+}
+footer.site a { color: inherit; }
+
+@media (prefers-reduced-motion: no-preference) {
+  a { transition: text-decoration-color .15s ease; }
+}
+
+@media print {
+  nav.site, .skip { display: none; }
+  html { background: #fff; color: #000; }
+}

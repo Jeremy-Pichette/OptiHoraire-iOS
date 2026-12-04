@@ -4,6 +4,10 @@ import OptiInterface
 
 /// On the wrist: what's next, and the rest of today. The week chosen on the
 /// iPhone (a student, a group, a teacher…) carries over through iCloud.
+///
+/// Native lists throughout, so the Digital Crown scrolls with its detents
+/// and VoiceOver reads one sentence per item. Rounded type, white text on
+/// black; course colours only decorate.
 @main
 struct OptiHoraireWatchApp: App {
     @State private var store = Store()
@@ -26,6 +30,7 @@ struct WatchRootView: View {
             }
             .navigationTitle("Horaire")
         }
+        .fontDesign(.rounded)
     }
 
     @ViewBuilder
@@ -43,10 +48,12 @@ struct WatchRootView: View {
             List {
                 if let next = items.first {
                     let isNow = next.start <= date
-                    Section(isNow ? "En cours" : "À venir") {
+                    Section {
                         NavigationLink(value: next) {
-                            NextCard(item: next, color: palette.color(for: next.tint), isNow: isNow)
+                            NextCard(item: next, color: palette.color(for: next.tint), isNow: isNow, now: date)
                         }
+                    } header: {
+                        Text(isNow ? "En cours" : "À venir")
                     }
                 }
                 let days = Dictionary(grouping: items.dropFirst()) { Calendar.current.startOfDay(for: $0.start) }
@@ -54,16 +61,23 @@ struct WatchRootView: View {
                     Section(dayTitle(day, now: date)) {
                         ForEach(days[day] ?? []) { item in
                             NavigationLink(value: item) {
-                                OccurrenceRow(item: item, color: palette.color(for: item.tint))
+                                OccurrenceRow(item: item, color: palette.color(for: item.tint), now: date)
                             }
                         }
                     }
                 }
                 if !library.usesAgenda(in: store.mode), !store.dataset.isEmpty {
+                    let title = store.scope.title(in: store.dataset)
                     Section {
-                        NavigationLink("Afficher : \(store.scope.title(in: store.dataset))") {
+                        NavigationLink {
                             WatchScopeList()
+                        } label: {
+                            Label(title, systemImage: "person.2")
                         }
+                        .accessibilityLabel("Afficher l’horaire de\u{00A0}: \(title)")
+                        .accessibilityInputLabels([Text("Afficher"), Text("Changer d’horaire")])
+                    } header: {
+                        Text("Afficher")
                     }
                 }
             }
@@ -80,40 +94,63 @@ struct WatchRootView: View {
     }
 }
 
+/// The first item, large: the one glance most people raise their wrist for.
 private struct NextCard: View {
     let item: Occurrence
     let color: Color
     let isNow: Bool
+    let now: Date
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
+            Capsule()
+                .fill(color)
+                .frame(width: 24, height: 4)
             Text(item.title)
-                .font(.headline)
-                .foregroundStyle(color)
-                .lineLimit(2)
+                .font(.title3.weight(.semibold))
+                .lineLimit(3)
             if !item.place.isEmpty {
-                Text(item.place)
-                    .font(.body.weight(.semibold))
+                Label(item.place, systemImage: "mappin.and.ellipse")
+                    .font(.body.weight(.medium))
             }
             if isNow {
-                Text("Jusqu’à \(item.end.formatted(date: .omitted, time: .shortened))")
+                Text("Jusqu’à \(SpokenOccurrence.time(item.end))")
+                    .font(.footnote.monospacedDigit())
                     .foregroundStyle(.secondary)
+                // Fills as the class goes by; the system keeps it live.
+                ProgressView(timerInterval: item.start...max(item.start, item.end), countsDown: false) {
+                    EmptyView()
+                } currentValueLabel: {
+                    EmptyView()
+                }
+                .tint(color)
             } else {
-                Text(item.start, style: .relative)
+                Text(caption)
+                    .font(.footnote.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(SpokenOccurrence.label(for: item, isNow: isNow, now: now))
+    }
+
+    private var caption: String {
+        let day = SpokenOccurrence.day(item.start, relativeTo: now)
+        return "\(day.prefix(1).uppercased())\(day.dropFirst()), \(item.timeRange)"
     }
 }
 
 private struct OccurrenceRow: View {
     let item: Occurrence
     let color: Color
+    let now: Date
 
     var body: some View {
         HStack(spacing: 8) {
-            Capsule().fill(color).frame(width: 4)
+            Capsule()
+                .fill(color)
+                .frame(width: 4)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title)
                     .font(.headline)
@@ -121,30 +158,67 @@ private struct OccurrenceRow: View {
                 Text(item.timeRange)
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(.secondary)
+                if !item.place.isEmpty {
+                    Text(item.place)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(SpokenOccurrence.label(for: item, isNow: false, now: now))
     }
 }
 
 private struct OccurrenceDetail: View {
     let item: Occurrence
     let color: Color
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
+        // A ScrollView, so the Digital Crown scrolls the details.
         ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 10) {
                 Text(item.title)
                     .font(.title3.bold())
-                    .foregroundStyle(color)
-                Label(item.timeRange, systemImage: "clock")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                fact("clock", item.timeRange, spoken: SpokenOccurrence.range(item))
+                fact("hourglass", duration, spoken: duration)
                 if !item.place.isEmpty {
-                    Label(item.place, systemImage: "mappin.and.ellipse")
+                    fact("mappin.and.ellipse", item.place, spoken: item.place)
                 }
-                Label(item.start.formatted(.dateTime.weekday(.wide).day().month(.wide)), systemImage: "calendar")
+                fact("calendar", "\(day.prefix(1).uppercased())\(day.dropFirst())", spoken: day)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .navigationTitle(item.title)
+        // The course colour as a dim wash; plain black with Increase Contrast.
+        .containerBackground(
+            contrast == .increased ? Color.black.gradient : color.opacity(0.35).gradient,
+            for: .navigation)
+    }
+
+    private var day: String {
+        item.start.formatted(.dateTime.weekday(.wide).day().month(.wide))
+    }
+
+    private var duration: String {
+        Week.duration(minutes: Int(item.end.timeIntervalSince(item.start) / 60))
+    }
+
+    private func fact(_ symbol: String, _ text: String, spoken: String) -> some View {
+        Label {
+            Text(text)
+        } icon: {
+            Image(systemName: symbol)
+                .foregroundStyle(.secondary)
+        }
+        .font(.body)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
     }
 }
 
@@ -161,29 +235,36 @@ private struct WatchScopeList: View {
                     ForEach(dataset.students) { row(.student($0.id), in: dataset) }
                 }
             }
-            Section("Groupes") {
-                ForEach(dataset.groups, id: \.self) { row(.group($0), in: dataset) }
+            if !dataset.groups.isEmpty {
+                Section("Groupes") {
+                    ForEach(dataset.groups, id: \.self) { row(.group($0), in: dataset) }
+                }
             }
-            Section("Enseignants") {
-                ForEach(dataset.teachers) { row(.teacher($0.id), in: dataset) }
+            if !dataset.teachers.isEmpty {
+                Section("Enseignants") {
+                    ForEach(dataset.teachers) { row(.teacher($0.id), in: dataset) }
+                }
             }
         }
         .navigationTitle("Afficher")
     }
 
     private func row(_ scope: Scope, in dataset: Dataset) -> some View {
-        Button {
+        let isSelected = store.scope == scope
+        return Button {
             store.scope = scope
             dismiss()
         } label: {
             HStack {
                 Text(scope.title(in: dataset))
                 Spacer()
-                if store.scope == scope {
+                if isSelected {
                     Image(systemName: "checkmark")
                         .foregroundStyle(.tint)
+                        .accessibilityHidden(true)
                 }
             }
         }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

@@ -4,6 +4,10 @@ import OptiInterface
 
 /// On the living-room or staff-room screen: browse the week with the remote.
 /// Data comes from the user's other devices through iCloud.
+///
+/// Everything is reachable by focus: native card and bordered buttons, one
+/// focus section per row so swiping down moves day by day, and a clear ring
+/// on the grids, which are read from three metres away.
 @main
 struct OptiHoraireTVApp: App {
     @State private var store = Store()
@@ -47,13 +51,23 @@ private struct TVWeekScreen: View {
             if store.schedule == nil {
                 EmptySchedule(hasData: !store.dataset.courses.isEmpty)
             } else {
+                let lessons = store.lessons()
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 30) {
+                    VStack(alignment: .leading, spacing: 40) {
                         ScopePicker(store: store)
                             .pickerStyle(.menu)
-                        WeekGrid(lessons: store.lessons(), palette: Palette(store.dataset))
+                            .focusSection()
+                        // The grid takes focus as a whole, so the remote can
+                        // scroll it; each lesson is browsed in « Par jour ».
+                        FocusFrame {
+                            WeekGrid(lessons: lessons, palette: Palette(store.dataset))
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(TVSpeech.weekSummary(lessons))
+                        .accessibilityHint("Pour entendre chaque séance, ouvrez l’onglet Par jour.")
                     }
                     .padding(.horizontal, 60)
+                    .padding(.vertical, 20)
                 }
             }
         }
@@ -68,41 +82,58 @@ private struct TVDaysScreen: View {
         let lessons = store.lessons()
         let palette = Palette(store.dataset)
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 40) {
-                    ScopePicker(store: store)
-                        .pickerStyle(.menu)
-                    ForEach(Week.days, id: \.self) { day in
-                        let todays = lessons.filter { $0.day == day }
-                        if !todays.isEmpty {
-                            VStack(alignment: .leading, spacing: 16) {
-                                Text(Week.dayNames[day])
-                                    .font(.title3.weight(.semibold))
-                                ScrollView(.horizontal) {
-                                    LazyHStack(spacing: 40) {
-                                        ForEach(todays) { lesson in
-                                            Button { selected = lesson } label: {
-                                                LessonRow(lesson: lesson, color: palette.color(for: lesson.courseName))
-                                                    .frame(width: 420, alignment: .leading)
-                                                    .padding(24)
-                                            }
-                                            .buttonStyle(.card)
-                                        }
-                                    }
-                                    .padding(.vertical, 30)
-                                }
-                                .scrollClipDisabled()
+            if lessons.isEmpty {
+                EmptySchedule(hasData: !store.dataset.courses.isEmpty)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 40) {
+                        ScopePicker(store: store)
+                            .pickerStyle(.menu)
+                            .focusSection()
+                        ForEach(Week.days, id: \.self) { day in
+                            let todays = lessons.filter { $0.day == day }
+                            if !todays.isEmpty {
+                                dayRow(day, lessons: todays, palette: palette)
                             }
                         }
                     }
+                    .padding(.horizontal, 60)
                 }
-                .padding(.horizontal, 60)
-            }
-            .sheet(item: $selected) { lesson in
-                LessonDetail(lesson: lesson, color: palette.color(for: lesson.courseName))
-                    .padding(60)
+                .sheet(item: $selected) { lesson in
+                    LessonDetail(lesson: lesson, color: palette.color(for: lesson.courseName))
+                        .padding(60)
+                }
             }
         }
+    }
+
+    private func dayRow(_ day: Int, lessons: [Lesson], palette: Palette) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(Week.dayNames[day])
+                .font(.title3.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 48) {
+                    ForEach(lessons) { lesson in
+                        Button {
+                            selected = lesson
+                        } label: {
+                            LessonRow(lesson: lesson, color: palette.color(for: lesson.courseName))
+                                .frame(width: 480, alignment: .leading)
+                                .padding(28)
+                        }
+                        .buttonStyle(.card)
+                        .accessibilityLabel(TVSpeech.lesson(lesson))
+                        .accessibilityHint("Affiche le détail de la séance.")
+                    }
+                }
+                .padding(.vertical, 30)
+            }
+            .scrollClipDisabled()
+        }
+        // Swiping down from any card lands on the next day, not on whatever
+        // card happens to sit below.
+        .focusSection()
     }
 }
 
@@ -112,36 +143,68 @@ private struct TVGenerateScreen: View {
 
     var body: some View {
         VStack(spacing: 40) {
-            Picker("Priorité", selection: $priority) {
-                ForEach(Priority.allCases, id: \.self) { Text($0.label).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 900)
-
-            Text(priority.summary)
-                .foregroundStyle(.secondary)
-
-            switch store.generation {
-            case .running(let progress):
-                ProgressView(value: progress?.fraction ?? 0)
-                    .frame(maxWidth: 600)
-                Button("Arrêter", role: .cancel) { store.cancelGeneration() }
-            case .finished(.failed(let reasons, _)):
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(reasons.prefix(4), id: \.self) { Text($0).font(.callout) }
+            VStack(spacing: 24) {
+                Picker("Priorité", selection: $priority) {
+                    ForEach(Priority.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
-                .frame(maxWidth: 1200)
-                generateButton
-            default:
-                generateButton
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 900)
+
+                Text(priority.summary)
+                    .font(.headline.weight(.regular))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             }
+            .focusSection()
+
+            status
+                .focusSection()
         }
         .padding(80)
     }
 
+    @ViewBuilder
+    private var status: some View {
+        switch store.generation {
+        case .running(let progress):
+            let fraction = progress?.fraction ?? 0
+            VStack(spacing: 24) {
+                ProgressView(value: fraction) {
+                    Text("Génération en cours…")
+                } currentValueLabel: {
+                    Text(fraction, format: .percent.precision(.fractionLength(0)))
+                        .monospacedDigit()
+                }
+                .frame(maxWidth: 700)
+                Button("Arrêter", role: .cancel) { store.cancelGeneration() }
+            }
+        case .finished(.failed(let reasons, _)):
+            VStack(alignment: .leading, spacing: 16) {
+                Label("Aucun horaire possible", systemImage: "exclamationmark.triangle")
+                    .font(.title3.weight(.semibold))
+                ForEach(reasons.prefix(4), id: \.self) { Text($0).font(.callout) }
+            }
+            .frame(maxWidth: 1200, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            generateButton
+        case .finished(.scheduled(_)):
+            Label("Horaire prêt. Consultez l’onglet Semaine.", systemImage: "checkmark.circle")
+                .font(.headline)
+            generateButton
+        default:
+            if store.dataset.courses.isEmpty {
+                Text("Ajoutez des cours sur l’iPhone, l’iPad ou le Mac pour générer un horaire.")
+                    .foregroundStyle(.secondary)
+            }
+            generateButton
+        }
+    }
+
     private var generateButton: some View {
-        Button("Générer l’horaire") {
+        Button {
             store.generate(with: GenerationOptions(priority: priority))
+        } label: {
+            Label("Générer l’horaire", systemImage: "wand.and.sparkles")
         }
         .disabled(store.dataset.courses.isEmpty)
     }
@@ -153,13 +216,72 @@ struct TVAgendaScreen: View {
 
     var body: some View {
         let monday = Agenda.monday(of: .now)
+        let events = store.agenda.occurrences(inWeekOf: monday)
+        let conflicting = Set(store.agenda.conflicts.flatMap { [$0.first.id, $0.second.id] })
         ScrollView {
-            AgendaGrid(
-                events: store.agenda.occurrences(inWeekOf: monday),
-                weekStart: monday,
-                conflicting: Set(store.agenda.conflicts.flatMap { [$0.first.id, $0.second.id] }))
-                .padding(.horizontal, 60)
-                .focusable()
+            FocusFrame {
+                AgendaGrid(events: events, weekStart: monday, conflicting: conflicting)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(TVSpeech.agendaSummary(events: events, conflicts: conflicting.count))
+            .padding(.horizontal, 60)
+            .padding(.vertical, 20)
         }
+    }
+}
+
+/// A large read-only view the remote can focus (so the screen scrolls),
+/// outlined while focused. The outline fades rather than moves, which also
+/// suits Reduce Motion.
+private struct FocusFrame<Content: View>: View {
+    @ViewBuilder var content: Content
+    @FocusState private var isFocused: Bool
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        content
+            .padding(16)
+            .overlay {
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .strokeBorder(.primary, lineWidth: contrast == .increased ? 8 : 5)
+                    .opacity(isFocused ? 1 : 0)
+            }
+            .focusable()
+            .focused($isFocused)
+            .animation(.easeOut(duration: 0.15), value: isFocused)
+    }
+}
+
+/// What VoiceOver says on tvOS: « de 8 h 30 à 10 h 30 », not the dash.
+private enum TVSpeech {
+    static func time(_ minute: Int) -> String {
+        let hours = minute / 60
+        let minutes = minute % 60
+        return minutes == 0 ? "\(hours) h" : "\(hours) h \(String(format: "%02d", minutes))"
+    }
+
+    static func lesson(_ lesson: Lesson) -> String {
+        var parts = [
+            lesson.courseName,
+            "\(Week.dayNames[lesson.day]) de \(time(lesson.startMinute)) à \(time(lesson.endMinute))",
+        ]
+        if !lesson.roomName.isEmpty { parts.append("local \(lesson.roomName)") }
+        if !lesson.teacherName.isEmpty { parts.append(lesson.teacherName) }
+        return parts.joined(separator: ", ")
+    }
+
+    static func weekSummary(_ lessons: [Lesson]) -> String {
+        let busy = Week.days.filter { day in lessons.contains { $0.day == day } }.map { Week.dayNames[$0] }
+        let days = busy.formatted(.list(type: .and).locale(Locale(identifier: "fr_CA")))
+        return lessons.count == 1
+            ? "Grille de la semaine, une séance, \(days)"
+            : "Grille de la semaine, \(lessons.count) séances, \(days)"
+    }
+
+    static func agendaSummary(events: [AgendaEvent], conflicts: Int) -> String {
+        var text = events.count == 1 ? "Emploi du temps de la semaine, un événement" :
+            "Emploi du temps de la semaine, \(events.count) événements"
+        if conflicts > 0 { text += ", dont des chevauchements à régler" }
+        return text
     }
 }

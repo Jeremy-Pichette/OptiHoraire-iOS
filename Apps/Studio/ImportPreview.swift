@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 import OptiKit
 import OptiInterface
 
@@ -9,9 +12,11 @@ struct ImportPreview: View {
     let finished: ([AgendaEvent]) -> Void
 
     @Environment(Store.self) private var store
+    @Environment(Entitlements.self) private var entitlements
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
     @State private var excluded: Set<UUID> = []
+    @State private var offer: UpgradeReason?
 
     init(pending: PendingImport, finished: @escaping ([AgendaEvent]) -> Void) {
         self.pending = pending
@@ -30,6 +35,16 @@ struct ImportPreview: View {
         let clashing = candidates.filter { !$0.clashes.isEmpty }.count
         NavigationStack {
             Form {
+                // Dit avant tout ce qui manque pour ajouter ; renommer pour
+                // rejoindre un calendrier existant lève la limite à l’instant.
+                if let blocked = blockedReason {
+                    Section {
+                        PlusNotice(reason: blocked) {
+                            offer = blocked
+                        }
+                    }
+                }
+
                 Section {
                     TextField("Nom du calendrier", text: $name)
                 } footer: {
@@ -47,22 +62,50 @@ struct ImportPreview: View {
                                     .foregroundStyle(.secondary)
                             }
                         } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill")
+                            // The symbol differs by rule, so the colour is never
+                            // the only cue.
+                            Image(systemName: policy == .refuse ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
                                 .foregroundStyle(policy == .refuse ? .red : .orange)
+                                .accessibilityHidden(true)
+                        }
+                        .accessibilityElement(children: .combine)
+                        if policy != .allow {
+                            Button("Décocher ceux qui chevauchent") {
+                                excluded.formUnion(candidates.filter { !$0.clashes.isEmpty }.map(\.id))
+                            }
+                            .disabled(candidates.allSatisfy { $0.clashes.isEmpty || excluded.contains($0.id) })
                         }
                     }
                 }
 
-                Section("Événements") {
+                Section {
                     ForEach(candidates) { candidate in
                         CandidateRow(
                             candidate: candidate,
                             policy: policy,
                             isIncluded: inclusion(of: candidate.id))
                     }
+                } header: {
+                    HStack {
+                        Text("Événements")
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        Button(excluded.isEmpty ? "Tout décocher" : "Tout cocher") {
+                            if excluded.isEmpty {
+                                excluded = Set(pending.events.map(\.id))
+                            } else {
+                                excluded = []
+                            }
+                        }
+                        .font(.subheadline)
+                        #if os(iOS)
+                        .textCase(nil)
+                        #endif
+                    }
                 }
             }
             .formStyle(.grouped)
+            .upgradeOffer($offer)
             .navigationTitle("Importer")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -73,10 +116,18 @@ struct ImportPreview: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Ajouter") { commit() }
-                        .disabled(excluded.count == pending.events.count)
+                        .disabled(includedCount == 0)
+                        .accessibilityHint(addHint)
                 }
             }
         }
+        #if os(macOS)
+        .frame(minWidth: 480, minHeight: 540)
+        #endif
+    }
+
+    private var includedCount: Int {
+        pending.events.count(where: { !excluded.contains($0.id) })
     }
 
     private var summary: String {
@@ -108,7 +159,31 @@ struct ImportPreview: View {
         }
     }
 
+    private var addHint: String {
+        if includedCount == 0 { return "Cochez au moins un événement." }
+        if let blocked = blockedReason { return "Demande \(blocked.requiredTier.title)\u{00A0}; ouvre l’offre." }
+        return includedCount == 1 ? "Ajoute 1 événement." : "Ajoute \(includedCount) événements."
+    }
+
+    /// Ce qu’il manque pour ajouter, selon l’origine et les calendriers déjà
+    /// importés ; nil quand l’import est permis.
+    private var blockedReason: UpgradeReason? {
+        let capability: Capability? = switch pending.origin {
+        case .deviceCalendars:
+            entitlements.allows(.deviceCalendars) ? nil : .deviceCalendars
+        case .generatedSchedule:
+            entitlements.allows(.agendaFromSchedule) ? nil : .agendaFromSchedule
+        case .file:
+            entitlements.canImport(into: calendarName, existing: store.agenda.calendars) ? nil : .multipleCalendars
+        }
+        return capability.map(UpgradeReason.capability)
+    }
+
     private func commit() {
+        if let blocked = blockedReason {
+            offer = blocked
+            return
+        }
         let colorIndex = store.agenda.calendars.contains(calendarName)
             ? store.agenda.colorIndex(forCalendar: calendarName)
             : store.agenda.nextColorIndex
@@ -121,6 +196,8 @@ struct ImportPreview: View {
                 return event
             }
         let refused = store.importEvents(events)
+        let added = events.count - refused.count
+        Spoken.announce(added == 1 ? "1 événement ajouté." : "\(added) événements ajoutés.")
         dismiss()
         finished(refused)
     }
@@ -135,51 +212,89 @@ private struct CandidateRow: View {
         Toggle(isOn: $isIncluded) {
             VStack(alignment: .leading, spacing: 4) {
                 EventRow(event: candidate.event, showsDay: true)
-                if let first = candidate.clashes.first {
-                    let others = candidate.clashes.count - 1
-                    Label(
-                        others > 0 ? "Chevauche « \(first.title) » et \(others) autre(s)" : "Chevauche « \(first.title) »",
-                        systemImage: policy == .refuse ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
-                        .font(.caption)
-                        .foregroundStyle(policy == .refuse ? .red : .orange)
-                        .padding(.leading, 14)
+                if !clashText.isEmpty {
+                    // Coloured symbol, legible text: orange and red text
+                    // fall short of 4.5:1 on a light background.
+                    Label {
+                        Text(clashText)
+                            .foregroundStyle(.secondary)
+                    } icon: {
+                        Image(systemName: policy == .refuse ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
+                            .foregroundStyle(policy == .refuse ? .red : .orange)
+                    }
+                    .font(.caption)
+                    .padding(.leading, 14)
                 }
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spokenLabel)
         }
+        .accessibilityInputLabels([Text(candidate.event.title)])
+    }
+
+    private var clashText: String {
+        guard let first = candidate.clashes.first else { return "" }
+        let others = candidate.clashes.count - 1
+        switch others {
+        case 0: return "Chevauche « \(first.title) »"
+        case 1: return "Chevauche « \(first.title) » et 1 autre"
+        default: return "Chevauche « \(first.title) » et \(others) autres"
+        }
+    }
+
+    private var spokenLabel: String {
+        var text = Spoken.event(candidate.event, showsDay: true)
+        if !clashText.isEmpty {
+            text += ". \(clashText)"
+            if policy == .refuse { text += ", ne sera pas ajouté" }
+        }
+        return text
     }
 }
 
-/// Picks which device calendars to bring in.
+/// Picks which device calendars to bring in, grouped by account.
 struct CalendarChooser: View {
     let chosen: (PendingImport) -> Void
 
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
+    #if os(iOS) || os(visionOS)
+    @Environment(\.openURL) private var openURL
+    #endif
     @State private var sources: [DeviceCalendars.Source]?
     @State private var selection: Set<String> = []
-    @State private var error: String?
+    /// Access was refused or Calendar is missing: nothing to pick from.
+    @State private var accessError: String?
+    /// The chosen calendars had nothing to bring in; the list stays.
+    @State private var notice: String?
     @State private var isLoading = false
 
     var body: some View {
         NavigationStack {
             Group {
-                if let error {
-                    ContentUnavailableView("Accès impossible", systemImage: "calendar.badge.exclamationmark", description: Text(error))
-                } else if let sources {
-                    List(sources, selection: $selection) { source in
-                        VStack(alignment: .leading) {
-                            Text(source.title)
-                            Text(source.account)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                if let accessError {
+                    ContentUnavailableView {
+                        Label("Accès impossible", systemImage: "calendar.badge.exclamationmark")
+                    } description: {
+                        Text(accessError)
+                    } actions: {
+                        #if os(iOS) || os(visionOS)
+                        Button("Ouvrir Réglages") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                         }
-                        .tag(source.id)
+                        #endif
                     }
-                    #if os(iOS) || os(visionOS)
-                    .environment(\.editMode, .constant(.active))
-                    #endif
+                } else if let sources {
+                    if sources.isEmpty {
+                        ContentUnavailableView(
+                            "Aucun calendrier",
+                            systemImage: "calendar",
+                            description: Text("Cet appareil n’a aucun calendrier à importer."))
+                    } else {
+                        list(sources)
+                    }
                 } else {
-                    ProgressView()
+                    ProgressView("Chargement des calendriers…")
                 }
             }
             .navigationTitle("Calendriers")
@@ -193,9 +308,11 @@ struct CalendarChooser: View {
                 ToolbarItem(placement: .confirmationAction) {
                     if isLoading {
                         ProgressView()
+                            .accessibilityLabel("Lecture des événements")
                     } else {
                         Button("Suivant") { load() }
                             .disabled(selection.isEmpty)
+                            .accessibilityHint(selection.isEmpty ? "Choisissez au moins un calendrier." : "")
                     }
                 }
             }
@@ -204,12 +321,62 @@ struct CalendarChooser: View {
             do {
                 sources = try await DeviceCalendars.sources()
             } catch {
-                self.error = error.localizedDescription
+                accessError = error.localizedDescription
             }
         }
         #if os(macOS)
         .frame(minWidth: 380, minHeight: 420)
         #endif
+    }
+
+    private func list(_ sources: [DeviceCalendars.Source]) -> some View {
+        let accounts = sources.reduce(into: [String]()) { names, source in
+            if names.last != source.account { names.append(source.account) }
+        }
+        return List {
+            ForEach(accounts, id: \.self) { account in
+                Section(account) {
+                    ForEach(sources.filter { $0.account == account }) { source in
+                        row(source)
+                    }
+                }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let notice {
+                Label {
+                    Text(notice)
+                } icon: {
+                    Image(systemName: "info.circle.fill")
+                        .foregroundStyle(.tint)
+                }
+                .font(.callout)
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.background.secondary)
+            }
+        }
+    }
+
+    private func row(_ source: DeviceCalendars.Source) -> some View {
+        let isSelected = selection.contains(source.id)
+        return Button {
+            if isSelected { selection.remove(source.id) } else { selection.insert(source.id) }
+            notice = nil
+        } label: {
+            HStack {
+                Text(source.title)
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 0)
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                    .accessibilityHidden(true)
+            }
+            .contentShape(.rect)
+        }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityInputLabels([Text(source.title)])
     }
 
     private func load() {
@@ -218,18 +385,21 @@ struct CalendarChooser: View {
         let ids = selection
         let colorIndex = store.agenda.nextColorIndex
         isLoading = true
+        notice = nil
         Task {
             defer { isLoading = false }
             do {
                 let events = try await DeviceCalendars.events(in: ids, calendarName: name, colorIndex: colorIndex)
                 guard !events.isEmpty else {
-                    error = "Aucun événement à l’horaire dans les \(DeviceCalendars.weeksAhead) prochaines semaines."
+                    let text = "Aucun événement à l’horaire dans les \(DeviceCalendars.weeksAhead) prochaines semaines. Choisissez d’autres calendriers."
+                    notice = text
+                    Spoken.announce(text)
                     return
                 }
-                chosen(PendingImport(events: events, calendarName: name))
+                chosen(PendingImport(events: events, calendarName: name, origin: .deviceCalendars))
                 dismiss()
             } catch {
-                self.error = error.localizedDescription
+                accessError = error.localizedDescription
             }
         }
     }

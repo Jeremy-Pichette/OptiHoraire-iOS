@@ -1,0 +1,1 @@
+horaire,emploi du temps,lycée,collège,école,cours,agenda,enseignant,élève,salle,calendrier,ics

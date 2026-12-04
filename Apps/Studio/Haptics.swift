@@ -1,7 +1,10 @@
 import SwiftUI
+import OptiKit
 
 /// Haptic feedback where the platform has it. visionOS gained
 /// `sensoryFeedback` only in visionOS 26, after this app's minimum.
+/// Kept for moments that matter (a choice, a save that failed, the last
+/// conflict settled), never on every tap.
 enum Haptic {
     case success, warning, error, selection
 
@@ -24,5 +27,52 @@ extension View {
         #else
         sensoryFeedback(haptic.feedback, trigger: trigger)
         #endif
+    }
+
+    /// Plays only when `condition` holds for the change, e.g. when a count
+    /// reaches zero rather than every time it moves.
+    func haptic<T: Equatable>(_ haptic: Haptic, trigger: T, when condition: @escaping (T, T) -> Bool) -> some View {
+        #if os(visionOS)
+        self
+        #else
+        sensoryFeedback(haptic.feedback, trigger: trigger, condition: condition)
+        #endif
+    }
+}
+
+/// Spoken forms for VoiceOver: « de 8 h 30 à 10 h 30 » rather than the
+/// digits and dash shown on screen.
+enum Spoken {
+    static func time(_ minute: Int) -> String {
+        let hours = minute / 60
+        let minutes = minute % 60
+        return minutes == 0 ? "\(hours) h" : "\(hours) h \(String(format: "%02d", minutes))"
+    }
+
+    static func range(_ start: Int, _ end: Int) -> String {
+        "de \(time(start)) à \(time(end))"
+    }
+
+    static func day(of event: AgendaEvent) -> String {
+        if let date = event.date {
+            return date.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        }
+        return "chaque \(Agenda.dayNames[event.day].lowercased())"
+    }
+
+    /// One sentence for a whole event: title, when, where, and its state.
+    static func event(_ event: AgendaEvent, showsDay: Bool = false, isConflicting: Bool = false) -> String {
+        var parts = [event.title]
+        if showsDay { parts.append(day(of: event)) }
+        parts.append(range(event.startMinute, event.endMinute))
+        if !event.location.isEmpty { parts.append(event.location) }
+        if event.allowsOverlap { parts.append("peut en chevaucher d’autres") }
+        if isConflicting { parts.append("en conflit") }
+        return parts.joined(separator: ", ")
+    }
+
+    /// Reads a message aloud with VoiceOver: errors, results of an action.
+    static func announce(_ message: String) {
+        AccessibilityNotification.Announcement(message).post()
     }
 }

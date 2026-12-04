@@ -1,0 +1,9 @@
+Nom de référence : Plus annuel −50 % rentrée 2027
+Abonnement : ca.jeremypichette.optihoraire.plus.yearly
+Admissibilité : nouveaux abonnés, abonnés expirés
+Interaction avec l’offre de lancement : Non (le code remplace l’essai de 14 jours)
+Renouvellement automatique : oui
+Type : Paiement initial (Pay up front), 1 an, environ 50 % du prix annuel (palier le plus proche dans App Store Connect)
+Pays : tous
+Codes : code personnalisé RENTREE2027 (limite de 25 000 échanges par lot, expiration 30 septembre 2027)
+Variante hiver : code personnalisé HIVER2028, expiration 31 janvier 2028 (nouvelle offre)

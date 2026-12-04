@@ -12,10 +12,13 @@ struct CoursesScreen: View {
         let palette = Palette(dataset)
         RecordList(
             title: "Cours",
+            newLabel: "Nouveau cours",
             symbol: "books.vertical",
             emptyMessage: "Chaque cours indique son enseignant, ses groupes et la durée de ses séances.",
             records: dataset.courses,
-            addBlockedReason: dataset.teachers.isEmpty ? "Ajoutez d’abord un enseignant : chaque cours en a un." : nil,
+            addBlockedReason: dataset.teachers.isEmpty ? "Ajoutez d’abord un enseignant\u{00A0}: chaque cours en a un." : nil,
+            limit: .courses,
+            section: { course in dataset.teacher(course.teacherID)?.name ?? "Sans enseignant" },
             blank: {
                 Course(id: "", name: "", teacherID: dataset.teachers.first?.id ?? "", groups: [],
                        sessions: [Session(minutes: 90, roomKind: .classroom)], minimumCapacity: 30)
@@ -25,6 +28,7 @@ struct CoursesScreen: View {
                     Circle()
                         .fill(palette.color(for: course.name))
                         .frame(width: 10, height: 10)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(course.name)
                         Text("\(course.id) · \(dataset.teacher(course.teacherID)?.name ?? course.teacherID)")
@@ -35,6 +39,7 @@ struct CoursesScreen: View {
                     Text(Week.duration(minutes: course.weeklySlots * Week.minutesPerSlot))
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(.secondary)
+                        .accessibilityLabel("\(PlanningSpeech.hours(course.weeklySlots)) par semaine")
                 }
             },
             editor: { CourseForm(draft: $0) },
@@ -46,6 +51,7 @@ struct CoursesScreen: View {
 
 struct CourseForm: View {
     @Environment(Store.self) private var store
+    @Environment(Entitlements.self) private var entitlements
     @State private var course: Course
     @State private var groupsText: String
     private let isNew: Bool
@@ -65,7 +71,7 @@ struct CourseForm: View {
                 TextField("Nom", text: $course.name, prompt: Text("Programmation"))
             } footer: {
                 if isNew {
-                    Text("L’identifiant ne pourra plus changer : les élèves y sont inscrits.")
+                    Text("L’identifiant ne pourra plus changer\u{00A0}: les élèves y sont inscrits.")
                 }
             }
 
@@ -93,7 +99,7 @@ struct CourseForm: View {
             } header: {
                 Text("Séances de la semaine")
             } footer: {
-                Text("\(course.sessions.count) séance(s), \(Week.duration(minutes: course.sessions.reduce(0) { $0 + $1.minutes })) par semaine.")
+                Text("\(PlanningSpeech.count(course.sessions.count, "séance", "séances")), \(Week.duration(minutes: course.sessions.reduce(0) { $0 + $1.minutes })) par semaine.")
             }
         }
     }
@@ -110,6 +116,12 @@ struct CourseForm: View {
     }
 
     private func save() throws {
+        // La liste ouvre l’offre avant d’arriver ici ; ce garde couvre un
+        // abonnement échu pendant la saisie. Modifier un cours reste permis.
+        let count = store.dataset.courses.count
+        if isNew, !entitlements.canAddCourse(toExisting: count) {
+            throw UpgradeRequiredError(reason: .addCourse(existing: count))
+        }
         course.groups = groupsText.split(separator: ",").map { String($0) }
         let course = course
         try store.update { try $0.save(course, isNew: isNew) }
@@ -120,15 +132,26 @@ private struct SessionRow: View {
     let number: Int
     @Binding var session: Session
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Stepper(value: $session.minutes, in: 30...Dataset.maximumSessionMinutes, step: 30) {
                 LabeledContent("Séance \(number)", value: Week.duration(minutes: session.minutes))
             }
-            Picker("Local", selection: $session.roomKind) {
-                ForEach(RoomKind.allCases, id: \.self) { Text($0.label).tag($0) }
+            .accessibilityValue(Week.duration(minutes: session.minutes))
+            // Segments truncate at the largest text sizes; a menu does not.
+            if dynamicTypeSize.isAccessibilitySize {
+                Picker("Local de la séance \(number)", selection: $session.roomKind) {
+                    ForEach(RoomKind.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.menu)
+            } else {
+                Picker("Local de la séance \(number)", selection: $session.roomKind) {
+                    ForEach(RoomKind.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.segmented)
             }
-            .pickerStyle(.segmented)
         }
         .padding(.vertical, 4)
     }
@@ -143,6 +166,7 @@ struct TeachersScreen: View {
         let dataset = store.dataset
         RecordList(
             title: "Enseignants",
+            newLabel: "Nouvel enseignant",
             symbol: "person.2",
             emptyMessage: "Indiquez pour chaque enseignant les plages où il peut donner cours.",
             records: dataset.teachers,
@@ -151,6 +175,7 @@ struct TeachersScreen: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(teacher.name)
                     Text("\(teacher.id) · \(dataset.coursesTaught(by: teacher.id).count) cours · \(Week.hours(teacher.availability.count)) libres")
+                        .accessibilityLabel("\(teacher.id), \(dataset.coursesTaught(by: teacher.id).count) cours, \(PlanningSpeech.hours(teacher.availability.count)) de disponibilité")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -185,7 +210,7 @@ struct TeacherForm: View {
             } header: {
                 Text("Disponibilités")
             } footer: {
-                Text("Glissez sur la grille pour ajouter ou retirer des créneaux de 30 minutes.")
+                Text("Glissez sur la grille pour ajouter ou retirer des créneaux de 30\u{00A0}minutes. Au clavier, les flèches déplacent le curseur et la barre d’espace bascule le créneau.")
             }
         }
     }
@@ -204,15 +229,18 @@ struct RoomsScreen: View {
     var body: some View {
         RecordList(
             title: "Locaux",
+            newLabel: "Nouveau local",
             symbol: "door.left.hand.open",
             emptyMessage: "Les classes et laboratoires, avec leur nombre de places.",
             records: store.dataset.rooms,
+            section: { $0.kind.label },
             blank: { Room(id: "", name: "", kind: .classroom, capacity: 35) },
             row: { room in
                 HStack {
                     Image(systemName: room.kind == .lab ? "flask" : "rectangle.inset.filled.and.person.filled")
                         .foregroundStyle(.tint)
                         .frame(width: 28)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(room.name)
                         Text("\(room.kind.label) · \(room.capacity) places")
@@ -257,7 +285,7 @@ struct RoomForm: View {
             } header: {
                 Text("Disponibilités")
             } footer: {
-                Text("Glissez sur la grille pour ajouter ou retirer des créneaux de 30 minutes.")
+                Text("Glissez sur la grille pour ajouter ou retirer des créneaux de 30\u{00A0}minutes. Au clavier, les flèches déplacent le curseur et la barre d’espace bascule le créneau.")
             }
         }
     }
@@ -277,6 +305,7 @@ struct StudentsScreen: View {
         let dataset = store.dataset
         RecordList(
             title: "Élèves",
+            newLabel: "Nouvel élève",
             symbol: "graduationcap",
             emptyMessage: "Inscrire les élèves évite qu’un même élève ait deux cours en même temps, même dans des groupes différents.",
             records: dataset.students,

@@ -6,6 +6,7 @@ import OptiInterface
 struct ScheduleScreen: View {
     @Environment(Store.self) private var store
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @AppStorage("presentation") private var presentation = Presentation.week
     @State private var isGenerating = false
@@ -35,6 +36,11 @@ struct ScheduleScreen: View {
                 #endif
                 .toolbar { toolbar }
         }
+        .focusedSceneValue(\.planningCommands, PlanningCommands(
+            generate: store.dataset.courses.isEmpty ? nil : { isGenerating = true },
+            exportPDF: store.schedule == nil ? nil : exportPDF,
+            exportDesktop: exportDesktop,
+            importDesktop: { isImporting = true }))
         .sheet(isPresented: $isGenerating, onDismiss: store.acknowledgeGeneration) {
             GenerateView()
         }
@@ -54,7 +60,7 @@ struct ScheduleScreen: View {
                 alert = error.localizedDescription
             }
         }
-        .confirmationDialog("Tout effacer ?", isPresented: $isConfirmingErase, titleVisibility: .visible) {
+        .confirmationDialog("Tout effacer\u{00A0}?", isPresented: $isConfirmingErase, titleVisibility: .visible) {
             Button("Effacer les données et l’horaire", role: .destructive) {
                 store.eraseEverything()
             }
@@ -103,7 +109,7 @@ struct ScheduleScreen: View {
                 .frame(maxWidth: 1100)
                 .frame(maxWidth: .infinity)
             }
-            .animation(.smooth, value: lessons)
+            .animation(reduceMotion ? nil : .smooth, value: lessons)
         }
     }
 
@@ -127,20 +133,22 @@ struct ScheduleScreen: View {
             }
         }
         ToolbarItemGroup(placement: .primaryAction) {
+            // ⌘R comes from the Horaire menu (PlanningMenuCommands).
             Button {
                 isGenerating = true
             } label: {
                 Label("Générer", systemImage: "wand.and.sparkles")
             }
-            .keyboardShortcut("g", modifiers: .command)
+            .help("Générer l’horaire (⌘R)")
+            .accessibilityInputLabels(["Générer", "Générer l’horaire"])
             .disabled(store.dataset.courses.isEmpty)
 
             Menu {
                 Section {
-                    Button("Exporter en PDF", systemImage: "doc.richtext") { exportPDF() }
+                    Button("Exporter en PDF…", systemImage: "doc.richtext") { exportPDF() }
                         .disabled(store.schedule == nil)
-                    Button("Exporter pour la version de bureau", systemImage: "square.and.arrow.up") { exportDesktop() }
-                    Button("Importer donnees.json", systemImage: "square.and.arrow.down") { isImporting = true }
+                    Button("Exporter pour la version de bureau…", systemImage: "square.and.arrow.up") { exportDesktop() }
+                    Button("Importer donnees.json…", systemImage: "square.and.arrow.down") { isImporting = true }
                 }
                 Section {
                     Button("Charger les données d’exemple", systemImage: "sparkles.rectangle.stack") { store.loadSample() }
@@ -153,6 +161,7 @@ struct ScheduleScreen: View {
             } label: {
                 Label("Plus", systemImage: "ellipsis.circle")
             }
+            .accessibilityInputLabels(["Plus", "Plus d’options"])
         }
     }
 
@@ -200,20 +209,47 @@ private struct StaleNotice: View {
     let problems: [String]
     let regenerate: () -> Void
 
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         VStack(alignment: .leading, spacing: 10) {
-            Label("Les données ont changé depuis la génération", systemImage: "exclamationmark.triangle.fill")
-                .font(.headline)
-                .foregroundStyle(.orange)
-            Text(problems.prefix(3).joined(separator: "\n"))
+            // The orange is on the symbol only: orange text on a pale tint
+            // would fall short of 4.5:1.
+            Label {
+                Text("Les données ont changé depuis la génération")
+                    .foregroundStyle(.primary)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+            }
+            .font(.headline)
+            .accessibilityAddTraits(.isHeader)
+            Text(details)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             Button("Régénérer l’horaire", action: regenerate)
                 .buttonStyle(.bordered)
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.orange.opacity(0.1), in: .rect(cornerRadius: 14, style: .continuous))
+        .background(.orange.opacity(reduceTransparency || contrast == .increased ? 0.18 : 0.1), in: shape)
+        .overlay {
+            if contrast == .increased {
+                shape.strokeBorder(.orange, lineWidth: 1.5)
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private var details: String {
+        var lines = Array(problems.prefix(3))
+        if problems.count > 3 {
+            lines.append("Et \(PlanningSpeech.count(problems.count - 3, "autre problème", "autres problèmes")).")
+        }
+        return lines.joined(separator: "\n")
     }
 }
 
@@ -221,31 +257,53 @@ private struct ScheduleSummary: View {
     let schedule: Schedule
     let dataset: Dataset
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         let total = dataset.courses.reduce(0) { $0 + $1.sessions.count }
-        HStack(spacing: 0) {
-            stat("\(schedule.placements.count)/\(total)", "séances placées")
-            Divider().frame(height: 32)
-            stat(Week.duration(minutes: schedule.evaluation.gaps * Week.minutesPerSlot), "d’attente cumulée")
-            Divider().frame(height: 32)
-            stat("\(schedule.evaluation.score)", "score · \(schedule.evaluation.priority.label.lowercased())")
+        let placed = schedule.placements.count
+        let gaps = schedule.evaluation.gaps
+        // Side by side normally; stacked at accessibility text sizes so no
+        // figure is truncated.
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 0))
+        layout {
+            stat("\(placed)/\(total)", "séances placées",
+                 spoken: "\(placed) séances placées sur \(total)")
+            separator(stacked)
+            stat(Week.duration(minutes: gaps * Week.minutesPerSlot), "d’attente cumulée",
+                 spoken: "\(PlanningSpeech.hours(gaps)) d’attente cumulée")
+            separator(stacked)
+            stat("\(schedule.evaluation.score)", "score · \(schedule.evaluation.priority.label.lowercased())",
+                 spoken: "Score \(schedule.evaluation.score), priorité \(schedule.evaluation.priority.label.lowercased())")
         }
         .padding(.vertical, 12)
         .background(.fill.quinary, in: .rect(cornerRadius: 14, style: .continuous))
     }
 
-    private func stat(_ value: String, _ caption: String) -> some View {
+    @ViewBuilder
+    private func separator(_ stacked: Bool) -> some View {
+        if stacked {
+            Divider().padding(.horizontal)
+        } else {
+            Divider().frame(height: 32)
+        }
+    }
+
+    private func stat(_ value: String, _ caption: String, spoken: String) -> some View {
         VStack(spacing: 2) {
             Text(value)
                 .font(.title3.weight(.semibold).monospacedDigit())
-                .contentTransition(.numericText())
+                .contentTransition(reduceMotion ? .identity : .numericText())
             Text(caption)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
     }
 }
 
@@ -254,6 +312,12 @@ private struct AgendaList: View {
     let lessons: [Lesson]
     let palette: Palette
     let onSelect: (Lesson) -> Void
+
+    /// « Programmation, de 8 h à 9 h 30, B-110, M. Tremblay ».
+    private func spokenLabel(for lesson: Lesson) -> String {
+        "\(lesson.courseName), \(PlanningSpeech.range(minutes: lesson.startMinute, to: lesson.endMinute)), "
+            + "\(lesson.roomName), \(lesson.teacherName)"
+    }
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 18) {
@@ -270,8 +334,11 @@ private struct AgendaList: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(12)
                                     .background(.fill.quinary, in: .rect(cornerRadius: 12, style: .continuous))
+                                    .contentShape(.rect(cornerRadius: 12, style: .continuous))
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel(spokenLabel(for: lesson))
+                            .accessibilityHint("Affiche le détail de la séance.")
                         }
                     }
                 }
@@ -317,5 +384,72 @@ nonisolated struct DataDocument: FileDocument {
 
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
         FileWrapper(regularFileWithContents: data)
+    }
+}
+
+// MARK: - Menu bar and keyboard
+
+/// What the menu bar (Mac) and the keyboard shortcut list (iPad) can do on
+/// the schedule screen. A `nil` action shows its item disabled.
+struct PlanningCommands {
+    var generate: (() -> Void)?
+    var exportPDF: (() -> Void)?
+    var exportDesktop: () -> Void
+    var importDesktop: () -> Void
+}
+
+nonisolated struct PlanningCommandsKey: FocusedValueKey {
+    typealias Value = PlanningCommands
+}
+
+extension FocusedValues {
+    var planningCommands: PlanningCommands? {
+        get { self[PlanningCommandsKey.self] }
+        set { self[PlanningCommandsKey.self] = newValue }
+    }
+}
+
+/// Fichier › Nouveau…, Importer, Exporter and a Horaire menu, shared by the
+/// iPad and Mac apps. Items follow the screen on display: a data list
+/// offers « Nouveau cours », the schedule offers generation and export.
+struct PlanningMenuCommands: Commands {
+    @FocusedValue(\.planningCommands) private var planning
+    @FocusedValue(\.recordCommands) private var records
+
+    var body: some Commands {
+        // Only while a data list is on screen, so ⌘N stays free for the
+        // agenda’s own « nouvel événement » button elsewhere.
+        CommandGroup(replacing: .newItem) {
+            if let records {
+                Button("\(records.newLabel)…") {
+                    records.add?()
+                }
+                .keyboardShortcut("n", modifiers: .command)
+                .disabled(records.add == nil)
+            }
+        }
+        CommandGroup(replacing: .importExport) {
+            Button("Importer donnees.json…") {
+                planning?.importDesktop()
+            }
+            .keyboardShortcut("i", modifiers: [.command, .shift])
+            .disabled(planning == nil)
+            Button("Exporter pour la version de bureau…") {
+                planning?.exportDesktop()
+            }
+            .keyboardShortcut("e", modifiers: [.command, .shift])
+            .disabled(planning == nil)
+            Button("Exporter en PDF…") {
+                planning?.exportPDF?()
+            }
+            .disabled(planning?.exportPDF == nil)
+        }
+        CommandMenu("Horaire") {
+            Button("Générer l’horaire…") {
+                planning?.generate?()
+            }
+            .keyboardShortcut("r", modifiers: .command)
+            .disabled(planning?.generate == nil)
+        }
     }
 }

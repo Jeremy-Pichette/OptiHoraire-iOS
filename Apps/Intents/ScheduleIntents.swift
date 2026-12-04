@@ -1,30 +1,34 @@
 import AppIntents
+import SwiftUI
 import OptiKit
+import OptiInterface
 
 /// What Siri can answer without opening the app. App Intents is also the
 /// way into Siri AI (iOS 27.3 and later) and into Shortcuts and Spotlight.
+///
+/// Each answer is spoken (the dialog) and, where there is a screen, shown as
+/// a small snippet that VoiceOver reads as one sentence per item.
+
+// MARK: - Intents
 
 nonisolated struct NextLessonIntent: AppIntent {
     static let title: LocalizedStringResource = "Prochain cours"
     static let description = IntentDescription("Indique ce qui est en cours ou ce qui suit, avec le lieu et l’heure.")
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         let library = LibraryStore.load() ?? Library()
         let now = Date.now
+        let palette = Palette(library.dataset)
         guard let next = library.next(after: now, scope: LibraryStore.scope, mode: LibraryStore.mode) else {
-            return .result(dialog: "Rien de prévu dans OptiHoraire pour les prochains jours.")
+            return .result(
+                dialog: "Rien de prévu dans OptiHoraire pour les prochains jours.",
+                view: ScheduleSnippet(items: [], now: now, palette: palette))
         }
-        let item = next.occurrence
-        let place = item.place.isEmpty ? "" : ", \(item.place)"
-        if next.isNow {
-            return .result(dialog: "\(item.title) est en cours\(place), jusqu’à \(item.end.formatted(date: .omitted, time: .shortened)).")
-        }
-        let day = Calendar.current.isDateInToday(item.start)
-            ? "aujourd’hui"
-            : Calendar.current.isDateInTomorrow(item.start)
-                ? "demain"
-                : item.start.formatted(.dateTime.weekday(.wide))
-        return .result(dialog: "Prochain : \(item.title), \(day) à \(item.start.formatted(date: .omitted, time: .shortened))\(place).")
+        let sentence = SpokenOccurrence.sentence(for: next.occurrence, isNow: next.isNow, now: now)
+        return .result(
+            dialog: "\(sentence)",
+            view: ScheduleSnippet(items: [next.occurrence], now: now, palette: palette))
     }
 }
 
@@ -32,24 +36,61 @@ nonisolated struct TodayIntent: AppIntent {
     static let title: LocalizedStringResource = "Horaire d’aujourd’hui"
     static let description = IntentDescription("Énumère ce qui reste dans la journée, dans l’ordre.")
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         let library = LibraryStore.load() ?? Library()
         let scope = LibraryStore.scope
         let mode = LibraryStore.mode
+        let now = Date.now
+        let palette = Palette(library.dataset)
         guard library.hasTimetable(scope: scope, mode: mode) else {
-            return .result(dialog: "Aucun horaire dans OptiHoraire pour l’instant.")
+            return .result(
+                dialog: "Aucun horaire dans OptiHoraire pour l’instant.",
+                view: ScheduleSnippet(items: [], now: now, palette: palette))
         }
-        let items = library.remaining(on: .now, scope: scope, mode: mode)
+        let items = library.remaining(on: now, scope: scope, mode: mode)
+        let snippet = ScheduleSnippet(items: items, now: now, palette: palette)
         guard !items.isEmpty else {
-            return .result(dialog: "Plus rien aujourd’hui.")
+            return .result(dialog: "Plus rien aujourd’hui.", view: snippet)
         }
         let list = items
             .map { item in
-                let time = item.start.formatted(date: .omitted, time: .shortened)
+                let time = SpokenOccurrence.time(item.start)
                 return item.place.isEmpty ? "\(item.title) à \(time)" : "\(item.title) à \(time), \(item.place)"
             }
             .formatted(.list(type: .and).locale(Locale(identifier: "fr_CA")))
-        return .result(dialog: "Aujourd’hui : \(list).")
+        return .result(dialog: "Aujourd’hui\u{00A0}: \(list).", view: snippet)
+    }
+}
+
+/// « Quand est mon prochain cours de chimie ? » — one course, its next session.
+nonisolated struct NextCourseSessionIntent: AppIntent {
+    static let title: LocalizedStringResource = "Prochaine séance d’un cours"
+    static let description = IntentDescription("Indique quand a lieu la prochaine séance du cours choisi, et où.")
+
+    @Parameter(title: "Cours", requestValueDialog: IntentDialog("Quel cours\u{00A0}?"))
+    var course: CourseEntity
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Prochaine séance de \(\.$course)")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let library = LibraryStore.load() ?? Library()
+        let now = Date.now
+        let palette = Palette(library.dataset)
+        let name = course.id
+        let items = library.occurrences(from: now, days: 8, scope: LibraryStore.scope, mode: LibraryStore.mode)
+        guard let match = items.first(where: { $0.title == name && $0.end > now }) else {
+            return .result(
+                dialog: "Aucune séance de \(name) dans les prochains jours.",
+                view: ScheduleSnippet(items: [], now: now, palette: palette))
+        }
+        let sentence = SpokenOccurrence.sentence(for: match, isNow: match.start <= now, now: now)
+        return .result(
+            dialog: "\(sentence)",
+            view: ScheduleSnippet(items: [match], now: now, palette: palette))
     }
 }
 
@@ -62,30 +103,216 @@ nonisolated struct OpenScheduleIntent: AppIntent {
     }
 }
 
+// MARK: - Course entity (Shortcuts parameter, Siri phrase parameter)
+
+/// A course, or an agenda activity, named as it appears in the timetable.
+nonisolated struct CourseEntity: AppEntity {
+    static var typeDisplayRepresentation: TypeDisplayRepresentation {
+        TypeDisplayRepresentation(name: "Cours")
+    }
+
+    static var defaultQuery: CourseQuery { CourseQuery() }
+
+    /// The title, which is also what Siri hears and matches.
+    var id: String
+
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(id)")
+    }
+}
+
+nonisolated struct CourseQuery: EntityStringQuery {
+    func entities(for identifiers: [String]) async throws -> [CourseEntity] {
+        identifiers.map { CourseEntity(id: $0) }
+    }
+
+    func entities(matching string: String) async throws -> [CourseEntity] {
+        Self.titles()
+            .filter { $0.localizedStandardContains(string) }
+            .map { CourseEntity(id: $0) }
+    }
+
+    func suggestedEntities() async throws -> [CourseEntity] {
+        Self.titles().map { CourseEntity(id: $0) }
+    }
+
+    /// Every distinct title in the coming week, alphabetically.
+    private static func titles() -> [String] {
+        let library = LibraryStore.load() ?? Library()
+        let items = library.occurrences(from: .now, days: 7, scope: LibraryStore.scope, mode: LibraryStore.mode)
+        var seen = Set<String>()
+        return items
+            .map(\.title)
+            .filter { seen.insert($0).inserted }
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+}
+
+// MARK: - Siri phrases
+
 nonisolated struct OptiHoraireShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: NextLessonIntent(),
             phrases: [
-                "Prochain cours dans \(.applicationName)",
                 "Quel est mon prochain cours dans \(.applicationName)",
+                "Prochain cours dans \(.applicationName)",
                 "Où est mon prochain cours dans \(.applicationName)",
+                "C’est quoi mon prochain cours dans \(.applicationName)",
+                "Qu’est-ce qui s’en vient dans \(.applicationName)",
             ],
             shortTitle: "Prochain cours",
             systemImageName: "clock")
         AppShortcut(
             intent: TodayIntent(),
             phrases: [
+                "Mon horaire d’aujourd’hui dans \(.applicationName)",
                 "Cours d’aujourd’hui dans \(.applicationName)",
                 "Mon programme d’aujourd’hui dans \(.applicationName)",
-                "Mon horaire d’aujourd’hui dans \(.applicationName)",
+                "Qu’est-ce que j’ai aujourd’hui dans \(.applicationName)",
             ],
             shortTitle: "Aujourd’hui",
             systemImageName: "calendar")
         AppShortcut(
+            intent: NextCourseSessionIntent(),
+            phrases: [
+                "Quand est mon prochain cours de \(\.$course) dans \(.applicationName)",
+                "Prochaine séance de \(\.$course) dans \(.applicationName)",
+                "Prochaine séance d’un cours dans \(.applicationName)",
+            ],
+            shortTitle: "Séance d’un cours",
+            systemImageName: "magnifyingglass")
+        AppShortcut(
             intent: OpenScheduleIntent(),
-            phrases: ["Ouvre \(.applicationName)", "Affiche mon horaire dans \(.applicationName)"],
+            phrases: [
+                "Ouvre \(.applicationName)",
+                "Affiche mon horaire dans \(.applicationName)",
+            ],
             shortTitle: "Ouvrir l’horaire",
             systemImageName: "calendar.day.timeline.left")
+    }
+}
+
+// MARK: - Speech
+
+/// Sentences Siri says and VoiceOver reads: « de 8 h 30 à 10 h 30 », never
+/// the dash shown on screen. Also used by the watch app.
+nonisolated enum SpokenOccurrence {
+    static func time(_ date: Date) -> String {
+        date.formatted(date: .omitted, time: .shortened)
+    }
+
+    static func range(_ item: Occurrence) -> String {
+        "de \(time(item.start)) à \(time(item.end))"
+    }
+
+    /// « aujourd’hui », « demain » or the weekday.
+    static func day(_ date: Date, relativeTo now: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDate(date, inSameDayAs: now) { return "aujourd’hui" }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now),
+           calendar.isDate(date, inSameDayAs: tomorrow) {
+            return "demain"
+        }
+        return date.formatted(.dateTime.weekday(.wide))
+    }
+
+    /// The answer to « Quel est mon prochain cours ? ».
+    static func sentence(for item: Occurrence, isNow: Bool, now: Date) -> String {
+        let place = item.place.isEmpty ? "" : ", \(item.place)"
+        if isNow {
+            return "\(item.title) est en cours\(place), jusqu’à \(time(item.end))."
+        }
+        return "Prochain\u{00A0}: \(item.title), \(day(item.start, relativeTo: now)) à \(time(item.start))\(place)."
+    }
+
+    /// One VoiceOver element per item in a list.
+    static func label(for item: Occurrence, isNow: Bool, now: Date) -> String {
+        var parts = [item.title]
+        if isNow {
+            parts.append("en cours, jusqu’à \(time(item.end))")
+        } else {
+            parts.append("\(day(item.start, relativeTo: now)) \(range(item))")
+        }
+        if !item.place.isEmpty { parts.append(item.place) }
+        return parts.joined(separator: ", ")
+    }
+}
+
+// MARK: - Snippet
+
+/// Shown under Siri's answer and in Shortcuts: the items, one per row.
+struct ScheduleSnippet: View {
+    let items: [Occurrence]
+    let now: Date
+    let palette: Palette
+
+    private static let limit = 6
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if items.isEmpty {
+                Label("Rien de prévu", systemImage: "calendar")
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(items.prefix(Self.limit)) { item in
+                SnippetRow(
+                    item: item,
+                    isNow: item.start <= now && item.end > now,
+                    now: now,
+                    color: palette.color(for: item.tint))
+            }
+            if items.count > Self.limit {
+                Text("Et \(items.count - Self.limit) autres")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+    }
+}
+
+private struct SnippetRow: View {
+    let item: Occurrence
+    let isNow: Bool
+    let now: Date
+    let color: Color
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            // The course colour is a cue, never the only one: the title says it all.
+            Capsule()
+                .fill(color)
+                .frame(width: 4)
+            VStack(alignment: .leading, spacing: 2) {
+                if isNow {
+                    // A red dot and words: "now" never depends on colour alone.
+                    HStack(spacing: 4) {
+                        Circle()
+                            .fill(.red)
+                            .frame(width: 7, height: 7)
+                        Text("En cours")
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                }
+                Text(item.title)
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(item.timeRange)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                if !item.place.isEmpty {
+                    Label(item.place, systemImage: "mappin.and.ellipse")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(SpokenOccurrence.label(for: item, isNow: isNow, now: now))
     }
 }

@@ -2,25 +2,42 @@ import SwiftUI
 import OptiKit
 
 /// A real week of the personal agenda: dated columns, events at the minute,
-/// and overlaps the user hasn't settled outlined in red.
+/// and overlaps the user hasn't settled marked with a warning sign and a
+/// red outline (never the color alone).
+///
+/// Accessibility mirrors `WeekGrid`: one VoiceOver container per day, read
+/// heading first then events in time order; a "Jours" rotor and a "Conflits"
+/// rotor; times read in words; actions from `actions(_:)` in the Actions
+/// rotor and the context menu; the hour height follows Dynamic Type and
+/// `.automatic` falls back to a list per day when columns get too narrow.
 public struct AgendaGrid: View {
     public var events: [AgendaEvent]
     public var weekStart: Date
     public var conflicting: Set<UUID>
     public var hourHeight: CGFloat
+    public var layout: ScheduleLayout
     public var onSelect: ((AgendaEvent) -> Void)?
+    private var actionProvider: ((AgendaEvent) -> [ScheduleAction])?
+
+    @ScaledMetric(relativeTo: .caption2) private var typeScale: CGFloat = 1
+    @ScaledMetric(relativeTo: .caption2) private var minimumColumnWidth: CGFloat = 56
+    @ScaledMetric(relativeTo: .caption2) private var labelInset: CGFloat = 7
+    @Namespace private var dayRotor
+    @Namespace private var conflictRotor
 
     public init(
         events: [AgendaEvent],
         weekStart: Date,
         conflicting: Set<UUID> = [],
         hourHeight: CGFloat = AgendaGrid.defaultHourHeight,
+        layout: ScheduleLayout = .automatic,
         onSelect: ((AgendaEvent) -> Void)? = nil
     ) {
         self.events = events
         self.weekStart = weekStart
         self.conflicting = conflicting
         self.hourHeight = hourHeight
+        self.layout = layout
         self.onSelect = onSelect
     }
 
@@ -32,6 +49,13 @@ public struct AgendaGrid: View {
         #else
         52
         #endif
+    }
+
+    /// Adds actions to every event (context menu and VoiceOver actions).
+    public func actions(_ provider: @escaping (AgendaEvent) -> [ScheduleAction]) -> AgendaGrid {
+        var copy = self
+        copy.actionProvider = provider
+        return copy
     }
 
     /// Weekends appear only when something happens on them.
@@ -46,73 +70,138 @@ public struct AgendaGrid: View {
         return min(first, 8)...max(last, 18)
     }
 
-    private var gutterWidth: CGFloat { hourHeight * 0.9 }
-
-    public var body: some View {
-        let hours = hours
-        VStack(spacing: 0) {
-            header
-            HStack(alignment: .top, spacing: 0) {
-                hourLabels(hours)
-                ForEach(days, id: \.self) { day in
-                    AgendaDayColumn(
-                        date: date(of: day),
-                        events: events.filter { $0.day == day },
-                        conflicting: conflicting,
-                        hours: hours,
-                        hourHeight: hourHeight,
-                        onSelect: onSelect)
-                }
-            }
-        }
+    private var scaledHourHeight: CGFloat {
+        hourHeight * min(max(typeScale, 0.85), 2.5)
     }
 
     private func date(of day: Int) -> Date {
         Calendar.current.date(byAdding: .day, value: day, to: weekStart) ?? weekStart
     }
 
-    private var header: some View {
-        TimelineView(.everyMinute) { context in
-            HStack(spacing: 0) {
-                Color.clear.frame(width: gutterWidth, height: 1)
-                ForEach(days, id: \.self) { day in
-                    let date = date(of: day)
-                    let isToday = Calendar.current.isDate(date, inSameDayAs: context.date)
-                    VStack(spacing: 2) {
-                        Text(Agenda.shortDayNames[day])
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(.secondary)
-                        Text(date, format: .dateTime.day())
-                            .font(.title3.weight(isToday ? .bold : .regular).monospacedDigit())
-                            .foregroundStyle(isToday ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
-                            .frame(minWidth: 30, minHeight: 30)
-                            .background {
-                                if isToday { Circle().fill(.tint) }
-                            }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                    .accessibilityAddTraits(.isHeader)
-                }
+    private func sortedEvents(on day: Int) -> [AgendaEvent] {
+        events
+            .filter { $0.day == day }
+            .sorted { ($0.startMinute, $0.endMinute, $0.title) < ($1.startMinute, $1.endMinute, $1.title) }
+    }
+
+    public var body: some View {
+        let days = days
+        let conflicts = events
+            .filter { conflicting.contains($0.id) }
+            .sorted { ($0.day, $0.startMinute) < ($1.day, $1.startMinute) }
+        AdaptiveSchedule(layout: layout, minimumGridWidth: minimumColumnWidth * CGFloat(days.count) + 40) {
+            grid(days: days)
+        } list: {
+            AgendaDayList(
+                days: days.map { AgendaListDay(day: $0, date: date(of: $0), events: sortedEvents(on: $0)) },
+                conflicting: conflicting,
+                dayRotor: dayRotor,
+                conflictRotor: conflictRotor,
+                onSelect: onSelect,
+                actions: actionProvider)
+        }
+        .accessibilityRotor(Text("Jours")) {
+            ForEach(days, id: \.self) { day in
+                AccessibilityRotorEntry(Text(Agenda.dayNames[day]), id: day, in: dayRotor)
             }
-            .padding(.bottom, 8)
+        }
+        .accessibilityRotor(Text("Conflits")) {
+            ForEach(conflicts, id: \.id) { event in
+                AccessibilityRotorEntry(Text(event.title), id: event.id, in: conflictRotor)
+            }
         }
     }
 
-    private func hourLabels(_ hours: ClosedRange<Int>) -> some View {
-        VStack(alignment: .trailing, spacing: 0) {
-            ForEach(Array(hours.dropLast()), id: \.self) { hour in
-                Text(Agenda.clock(hour * 60))
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .frame(height: hourHeight, alignment: .top)
-                    .offset(y: -6)
+    private func grid(days: [Int]) -> some View {
+        let hours = hours
+        let hourHeight = scaledHourHeight
+        return HStack(alignment: .top, spacing: 0) {
+            hourLabels(hours, hourHeight: hourHeight)
+            ForEach(days, id: \.self) { day in
+                VStack(spacing: 0) {
+                    AgendaDayHeader(day: day, date: date(of: day))
+                        .accessibilityRotorEntry(id: day, in: dayRotor)
+                    Color.clear.frame(height: labelInset)
+                    AgendaDayColumn(
+                        date: date(of: day),
+                        events: sortedEvents(on: day),
+                        conflicting: conflicting,
+                        hours: hours,
+                        hourHeight: hourHeight,
+                        conflictRotor: conflictRotor,
+                        onSelect: onSelect,
+                        actions: actionProvider)
+                }
+                .accessibilityElement(children: .contain)
             }
         }
-        .frame(width: gutterWidth, alignment: .trailing)
+    }
+
+    private func hourLabels(_ hours: ClosedRange<Int>, hourHeight: CGFloat) -> some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            // Same height as the day headings, so the hours line up.
+            AgendaDayHeader.sizer
+            Color.clear.frame(width: 1, height: labelInset)
+            ForEach(Array(hours.dropLast()), id: \.self) { hour in
+                Text(SpokenTime.clock(hour * 60))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(Palette.secondaryStyle)
+                    .fixedSize()
+                    .alignmentGuide(.top) { $0[VerticalAlignment.center] }
+                    .frame(height: hourHeight, alignment: .top)
+            }
+        }
         .padding(.trailing, 6)
         .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Grid pieces
+
+/// Weekday above the date, today's date on an ink disc.
+private struct AgendaDayHeader: View {
+    let day: Int
+    let date: Date
+
+    static var sizer: some View {
+        AgendaDayHeaderContent(day: 0, date: .now, isToday: true).hidden()
+    }
+
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            let isToday = Calendar.current.isDate(date, inSameDayAs: context.date)
+            let spoken = date.formatted(.dateTime.weekday(.wide).day().month(.wide))
+            AgendaDayHeaderContent(day: day, date: date, isToday: isToday)
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(isToday ? "Aujourd’hui, \(spoken)" : spoken)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+}
+
+private struct AgendaDayHeaderContent: View {
+    let day: Int
+    let date: Date
+    let isToday: Bool
+
+    @ScaledMetric(relativeTo: .title3) private var disc: CGFloat = 30
+
+    var body: some View {
+        VStack(spacing: 2) {
+            DayName(full: Agenda.dayNames[day], short: Agenda.shortDayNames[day])
+                .font(.caption.weight(.medium))
+                .foregroundStyle(Palette.secondaryStyle)
+            Text(date, format: .dateTime.day())
+                .font(.title3.weight(isToday ? .bold : .regular).monospacedDigit())
+                .lineLimit(1)
+                .foregroundStyle(isToday ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
+                .frame(minWidth: disc, minHeight: disc)
+                .background {
+                    if isToday { Circle().fill(.tint) }
+                }
+        }
+        .padding(.bottom, 8)
     }
 }
 
@@ -122,7 +211,9 @@ private struct AgendaDayColumn: View {
     let conflicting: Set<UUID>
     let hours: ClosedRange<Int>
     let hourHeight: CGFloat
+    let conflictRotor: Namespace.ID
     let onSelect: ((AgendaEvent) -> Void)?
+    let actions: ((AgendaEvent) -> [ScheduleAction])?
 
     private var perMinute: CGFloat { hourHeight / 60 }
     private var origin: Int { hours.lowerBound * 60 }
@@ -132,15 +223,21 @@ private struct AgendaDayColumn: View {
         GeometryReader { proxy in
             let width = proxy.size.width
             ZStack(alignment: .topLeading) {
-                gridLines
+                GridLines(rows: hours.count - 1)
                 ForEach(events) { event in
                     let lane = lanes.position(of: event.id.uuidString)
                     let laneWidth = width / CGFloat(lane.count)
                     let height = max(CGFloat(event.duration) * perMinute, 18)
-                    EventBlock(event: event, isConflicting: conflicting.contains(event.id), compact: lane.count > 1 || height < 36)
-                        .frame(width: laneWidth - 2, height: height - 2)
-                        .offset(x: CGFloat(lane.index) * laneWidth + 1, y: CGFloat(event.startMinute - origin) * perMinute + 1)
-                        .onTapGesture { onSelect?(event) }
+                    GridEntry(action: bound(onSelect, event), actions: actions?(event) ?? []) {
+                        EventBlock(
+                            event: event,
+                            isConflicting: conflicting.contains(event.id),
+                            compact: lane.count > 1 || height < 36,
+                            date: date)
+                    }
+                    .accessibilityRotorEntry(id: event.id, in: conflictRotor)
+                    .frame(width: max(laneWidth - 2, 0), height: max(height - 2, 0))
+                    .offset(x: CGFloat(lane.index) * laneWidth + 1, y: CGFloat(event.startMinute - origin) * perMinute + 1)
                 }
                 AgendaNowLine(date: date, origin: origin, span: hours.count - 1, perMinute: perMinute)
             }
@@ -148,46 +245,65 @@ private struct AgendaDayColumn: View {
         .frame(height: CGFloat(hours.count - 1) * hourHeight)
         .frame(maxWidth: .infinity)
     }
+}
 
-    private var gridLines: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(hours.dropLast()), id: \.self) { _ in
-                Rectangle()
-                    .fill(.separator.opacity(0.8))
-                    .frame(height: 0.5)
-                    .frame(maxHeight: .infinity, alignment: .top)
+extension AgendaEvent {
+    /// Everything VoiceOver needs about an event, in reading order:
+    /// "Soccer, mardi 9 décembre, de 18 h à 19 h 30, Parc Jarry,
+    /// calendrier Sports, en conflit".
+    public func spokenDescription(isConflicting: Bool = false, on date: Date? = nil, includesDay: Bool = true) -> String {
+        var parts = [title]
+        if includesDay {
+            if let when = date ?? self.date {
+                parts.append(when.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+            } else {
+                parts.append("\(SpokenTime.day(day)) chaque semaine")
             }
         }
-        .overlay(alignment: .leading) {
-            Rectangle().fill(.separator.opacity(0.6)).frame(width: 0.5)
+        parts.append(SpokenTime.range(startMinute, endMinute))
+        if !location.isEmpty { parts.append(location) }
+        if !calendar.isEmpty { parts.append("calendrier \(calendar)") }
+        if isConflicting {
+            parts.append("en conflit")
+        } else if allowsOverlap {
+            parts.append("chevauchement permis")
         }
+        return parts.joined(separator: ", ")
     }
 }
 
-/// One agenda event: the calendar's colour, and a red outline while it
-/// overlaps something unresolved.
+/// One agenda event: the calendar's color, and, while it overlaps something
+/// unresolved, a warning sign and a red outline.
 public struct EventBlock: View {
     public var event: AgendaEvent
     public var isConflicting: Bool
     public var compact: Bool
+    /// The day the block stands for, read by VoiceOver.
+    public var date: Date?
 
-    public init(event: AgendaEvent, isConflicting: Bool = false, compact: Bool = false) {
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    public init(event: AgendaEvent, isConflicting: Bool = false, compact: Bool = false, date: Date? = nil) {
         self.event = event
         self.isConflicting = isConflicting
         self.compact = compact
+        self.date = date
     }
 
     public var body: some View {
         let color = Palette.calendarColor(event.colorIndex)
         let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        let high = contrast == .increased
         HStack(spacing: 0) {
-            color.frame(width: 3)
+            color.frame(width: high ? 4 : 3)
             VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
                     if isConflicting {
                         Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.red)
+                            .foregroundStyle(Palette.signal)
                             .imageScale(.small)
+                    } else {
+                        ColorGlyph(color: color, symbol: Palette.calendarSymbol(event.colorIndex))
                     }
                     Text(event.title)
                         .font(.caption2.weight(.semibold))
@@ -196,7 +312,7 @@ public struct EventBlock: View {
                 if !compact {
                     Text(event.location.isEmpty ? event.timeRange : event.location)
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.secondaryStyle)
                         .lineLimit(1)
                 }
             }
@@ -204,26 +320,23 @@ public struct EventBlock: View {
             .padding(.vertical, 3)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .background(color.opacity(event.allowsOverlap ? 0.1 : 0.2))
+        .foregroundStyle(.primary)
+        .background {
+            BlockBackground(color: color, opacity: event.allowsOverlap ? 0.1 : (high ? 0.24 : 0.18))
+        }
         .clipShape(shape)
         .overlay {
             if isConflicting {
-                shape.strokeBorder(.red, lineWidth: 1.5)
+                shape.strokeBorder(Palette.signal, lineWidth: high ? 2.5 : 2)
             } else if event.allowsOverlap {
-                shape.strokeBorder(color.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                shape.strokeBorder(color.opacity(high ? 1 : 0.7), style: StrokeStyle(lineWidth: high ? 1.5 : 1, dash: [3, 3]))
+            } else if high {
+                shape.strokeBorder(color, lineWidth: 1)
             }
         }
         .contentShape(shape)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText)
-        .accessibilityAddTraits(.isButton)
-    }
-
-    private var accessibilityText: String {
-        var parts = [event.title, Agenda.dayNames[event.day], event.timeRange]
-        if !event.location.isEmpty { parts.append(event.location) }
-        if isConflicting { parts.append("en conflit") }
-        return parts.joined(separator: ", ")
+        .accessibilityLabel(event.spokenDescription(isConflicting: isConflicting, on: date))
     }
 }
 
@@ -237,15 +350,65 @@ private struct AgendaNowLine: View {
         TimelineView(.everyMinute) { context in
             let minute = Agenda.minuteOfDay(context.date) - origin
             if Calendar.current.isDate(date, inSameDayAs: context.date), (0..<(span * 60)).contains(minute) {
-                HStack(spacing: 0) {
-                    Circle().fill(.red).frame(width: 7, height: 7)
-                    Rectangle().fill(.red).frame(height: 1.5)
-                }
-                .offset(x: -3.5, y: CGFloat(minute) * perMinute - 3.5)
-                .accessibilityHidden(true)
+                NowMarker(minute: minute, y: CGFloat(minute) * perMinute)
             }
         }
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - List fallback
+
+private struct AgendaListDay: Identifiable {
+    let day: Int
+    let date: Date
+    let events: [AgendaEvent]
+    var id: Int { day }
+}
+
+private struct AgendaDayList: View {
+    let days: [AgendaListDay]
+    let conflicting: Set<UUID>
+    let dayRotor: Namespace.ID
+    let conflictRotor: Namespace.ID
+    let onSelect: ((AgendaEvent) -> Void)?
+    let actions: ((AgendaEvent) -> [ScheduleAction])?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            ForEach(days) { entry in
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(entry.date.formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalizedSentence)
+                        .font(.title3.weight(.semibold))
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityRotorEntry(id: entry.day, in: dayRotor)
+                    if entry.events.isEmpty {
+                        Text("Rien ce jour-là")
+                            .font(.subheadline)
+                            .foregroundStyle(Palette.secondaryStyle)
+                    }
+                    ForEach(entry.events) { event in
+                        GridEntry(action: bound(onSelect, event), actions: actions?(event) ?? []) {
+                            EventRow(event: event, isConflicting: conflicting.contains(event.id))
+                                .frame(maxWidth: .infinity, minHeight: Metrics.minimumHitTarget, alignment: .leading)
+                                .padding(12)
+                                .background { CardBackground() }
+                        }
+                        .accessibilityRotorEntry(id: event.id, in: conflictRotor)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+}
+
+private extension String {
+    /// "mardi 9 décembre" → "Mardi 9 décembre".
+    var capitalizedSentence: String {
+        guard let first else { return self }
+        return first.uppercased() + dropFirst()
     }
 }
 
@@ -253,28 +416,44 @@ private struct AgendaNowLine: View {
 public struct EventRow: View {
     public var event: AgendaEvent
     public var showsDay: Bool
+    /// Adds a "Conflit" badge (icon and word) and says so to VoiceOver.
+    public var isConflicting: Bool
 
-    public init(event: AgendaEvent, showsDay: Bool = false) {
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var barWidth: CGFloat = 4
+
+    public init(event: AgendaEvent, showsDay: Bool = false, isConflicting: Bool = false) {
         self.event = event
         self.showsDay = showsDay
+        self.isConflicting = isConflicting
     }
 
     public var body: some View {
+        let color = Palette.calendarColor(event.colorIndex)
         HStack(spacing: 10) {
             RoundedRectangle(cornerRadius: 2, style: .continuous)
-                .fill(Palette.calendarColor(event.colorIndex))
-                .frame(width: 4)
+                .fill(color)
+                .frame(width: contrast == .increased ? barWidth * 1.5 : barWidth)
             VStack(alignment: .leading, spacing: 2) {
-                Text(event.title)
-                    .font(.body.weight(.medium))
-                    .lineLimit(2)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    ColorGlyph(color: color, symbol: Palette.calendarSymbol(event.colorIndex))
+                    Text(event.title)
+                        .font(.body.weight(.medium))
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                }
                 Text(subtitle)
                     .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .foregroundStyle(Palette.secondaryStyle)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                if isConflicting {
+                    StatusBadge("Conflit", systemImage: "exclamationmark.triangle.fill")
+                }
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(event.spokenDescription(isConflicting: isConflicting, includesDay: showsDay))
     }
 
     private var subtitle: String {

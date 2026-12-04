@@ -12,8 +12,43 @@ struct GenerateView: View {
     @AppStorage("searchLimit") private var searchLimit = 100_000
     @State private var usesFixedSeed = false
     @State private var seedText = ""
-    @State private var finished = 0
-    @State private var succeeded = false
+    @State private var successes = 0
+    @State private var failures = 0
+    @State private var offer: UpgradeReason?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(Entitlements.self) private var entitlements
+
+    /// Which of the three screens is up, for the cross-fade between them.
+    private enum Phase: Equatable {
+        case settings, running, outcome
+    }
+
+    private var phase: Phase {
+        switch store.generation {
+        case .idle: .settings
+        case .running: .running
+        case .finished: .outcome
+        }
+    }
+
+    private var seed: UInt64? {
+        UInt64(seedText.trimmingCharacters(in: .whitespaces))
+    }
+
+    private var seedIsInvalid: Bool {
+        usesFixedSeed && seed == nil
+    }
+
+    /// Au-delà de la limite de cours du niveau (par exemple après l’import
+    /// d’un fichier de la version de bureau) : les données restent
+    /// entières, seule la génération demande le niveau qui suffit.
+    private var exceedsCourseLimit: Bool {
+        !entitlements.canGenerate(courseCount: store.dataset.courses.count)
+    }
+
+    private var generationReason: UpgradeReason {
+        .generate(courses: store.dataset.courses.count)
+    }
 
     var body: some View {
         NavigationStack {
@@ -21,8 +56,10 @@ struct GenerateView: View {
                 switch store.generation {
                 case .idle:
                     settings
+                        .transition(.opacity)
                 case .running(let progress):
                     RunningView(progress: progress) { store.cancelGeneration() }
+                        .transition(.opacity)
                 case .finished(let outcome):
                     OutcomeView(outcome: outcome) {
                         store.acknowledgeGeneration()
@@ -30,12 +67,17 @@ struct GenerateView: View {
                         store.acknowledgeGeneration()
                         dismiss()
                     }
+                    .transition(.opacity)
                 }
             }
+            // A short cross-fade: the screen changes state in place, nothing
+            // travels, so the same motion suits Reduce Motion.
+            .animation(.easeOut(duration: reduceMotion ? 0.15 : 0.25), value: phase)
             .navigationTitle("Générer l’horaire")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
+            .upgradeOffer($offer)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(store.generation.isRunning ? "Arrêter" : "Fermer") {
@@ -47,15 +89,25 @@ struct GenerateView: View {
             }
         }
         .interactiveDismissDisabled(store.generation.isRunning)
-        .haptic(succeeded ? .success : .warning, trigger: finished)
+        // Haptics only for the outcome that matters; stopping on purpose is silent.
+        .haptic(.success, trigger: successes)
+        .haptic(.error, trigger: failures)
         .onChange(of: store.generation.isRunning) { wasRunning, isRunning in
-            guard wasRunning, !isRunning else { return }
-            if case .finished(.scheduled) = store.generation {
-                succeeded = true
-            } else {
-                succeeded = false
+            if isRunning, !wasRunning {
+                AccessibilityNotification.Announcement("Génération en cours").post()
             }
-            finished += 1
+            guard wasRunning, !isRunning, case .finished(let outcome) = store.generation else { return }
+            switch outcome {
+            case .scheduled(let schedule):
+                successes += 1
+                AccessibilityNotification.Announcement("Horaire prêt. \(OutcomeView.summary(of: schedule))").post()
+            case .failed(let reasons, _):
+                failures += 1
+                AccessibilityNotification.Announcement(
+                    "Aucun horaire trouvé. \(PlanningSpeech.count(reasons.count, "raison", "raisons")) dans la liste.").post()
+            case .cancelled:
+                AccessibilityNotification.Announcement("Génération arrêtée").post()
+            }
         }
         #if os(macOS)
         .frame(minWidth: 460, minHeight: 520)
@@ -64,6 +116,14 @@ struct GenerateView: View {
 
     private var settings: some View {
         Form {
+            if exceedsCourseLimit {
+                Section {
+                    PlusNotice(reason: generationReason) {
+                        offer = generationReason
+                    }
+                }
+            }
+
             Section {
                 Picker("Priorité", selection: $priority) {
                     ForEach(Priority.allCases, id: \.self) { priority in
@@ -95,30 +155,40 @@ struct GenerateView: View {
                     LabeledContent("Placements examinés au plus",
                                    value: searchLimit.formatted(.number.locale(Locale(identifier: "fr_CA"))))
                 }
-                Toggle("Tirage reproductible", isOn: $usesFixedSeed.animation())
+                Toggle("Tirage reproductible", isOn: $usesFixedSeed.animation(reduceMotion ? nil : .default))
                 if usesFixedSeed {
                     TextField("Graine", text: $seedText, prompt: Text("Par exemple 42"))
                         #if os(iOS)
                         .keyboardType(.numberPad)
                         #endif
+                    if seedIsInvalid, !seedText.isEmpty {
+                        FormError(message: "La graine est un nombre entier positif.")
+                    }
                 }
             }
         }
         .formStyle(.grouped)
         .safeAreaInset(edge: .bottom) {
             Button {
+                guard !exceedsCourseLimit else {
+                    offer = generationReason
+                    return
+                }
                 store.generate(with: GenerationOptions(
                     priority: priority,
                     schedulesToCompare: schedulesToCompare,
                     searchLimit: searchLimit,
-                    seed: usesFixedSeed ? UInt64(seedText) : nil))
+                    seed: usesFixedSeed ? seed : nil))
             } label: {
-                Text("Générer")
+                Text(exceedsCourseLimit ? "Générer avec \(generationReason.requiredTier.title)" : "Générer")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .keyboardShortcut(.defaultAction)
+            .disabled(seedIsInvalid)
+            .accessibilityInputLabels(["Générer", "Générer l’horaire", "Lancer"])
+            .accessibilityHint(exceedsCourseLimit ? "Ouvre l’offre d’\(generationReason.requiredTier.title)." : "")
             .padding()
             .background(.bar)
         }
@@ -129,30 +199,62 @@ private struct RunningView: View {
     let progress: GenerationProgress?
     let cancel: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var fraction: Double { progress?.fraction ?? 0 }
+
+    private var percent: String {
+        fraction.formatted(.percent.precision(.fractionLength(0)).locale(PlanningSpeech.locale))
+    }
+
     var body: some View {
+        let compared = progress?.statistics.schedulesCompared ?? 0
+        let examined = progress?.statistics.placementsExamined ?? 0
+        // Centred when it fits; scrolls at the largest text sizes.
+        ViewThatFits(in: .vertical) {
+            content(compared: compared, examined: examined)
+                .frame(maxHeight: .infinity)
+            ScrollView {
+                content(compared: compared, examined: examined)
+            }
+        }
+    }
+
+    private func content(compared: Int, examined: Int) -> some View {
         VStack(spacing: 28) {
-            Spacer()
-            ProgressView(value: progress?.fraction ?? 0)
-                .progressViewStyle(.linear)
-                .frame(maxWidth: 320)
+            // A determinate bar: VoiceOver reads its percentage as the value.
+            ProgressView(value: fraction) {
+                Text("Génération de l’horaire")
+                    .font(.headline)
+            } currentValueLabel: {
+                Text(percent)
+                    .monospacedDigit()
+            }
+            .progressViewStyle(.linear)
+            .frame(maxWidth: 320)
+            .accessibilityValue(percent)
+
             VStack(spacing: 6) {
-                Text("\(progress?.statistics.schedulesCompared ?? 0) horaire(s) comparé(s)")
+                Text(PlanningSpeech.count(compared, "horaire comparé", "horaires comparés"))
                     .font(.title3.weight(.semibold).monospacedDigit())
-                    .contentTransition(.numericText())
-                Text("\(progress?.statistics.placementsExamined ?? 0) placements examinés")
+                    .contentTransition(reduceMotion ? .identity : .numericText(value: Double(compared)))
+                Text(PlanningSpeech.count(examined, "placement examiné", "placements examinés"))
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
-                    .contentTransition(.numericText())
+                    .contentTransition(reduceMotion ? .identity : .numericText(value: Double(examined)))
                 if let score = progress?.bestScore {
-                    Text("Meilleur score : \(score)")
+                    Text("Meilleur score\u{00A0}: \(score)")
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
             }
-            .animation(.snappy, value: progress?.statistics.placementsExamined)
+            .multilineTextAlignment(.center)
+            .accessibilityElement(children: .combine)
+            // Digits roll only when motion is welcome; otherwise they just change.
+            .animation(reduceMotion ? nil : .snappy, value: examined)
+
             Button("Arrêter", role: .cancel, action: cancel)
                 .buttonStyle(.bordered)
-            Spacer()
         }
         .padding()
         .frame(maxWidth: .infinity)
@@ -168,13 +270,18 @@ private struct OutcomeView: View {
         switch outcome {
         case .scheduled(let schedule):
             ContentUnavailableView {
-                Label("Horaire prêt", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
+                Label {
+                    Text("Horaire prêt")
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                }
             } description: {
-                Text(summary(of: schedule))
+                Text(Self.summary(of: schedule))
             } actions: {
                 Button("Voir l’horaire", action: close)
                     .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
             }
         case .failed(let reasons, _):
             List {
@@ -183,10 +290,16 @@ private struct OutcomeView: View {
                         Text(reason)
                     }
                 } header: {
-                    Label("Aucun horaire trouvé", systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
-                        .font(.headline)
-                        .textCase(nil)
+                    Label {
+                        Text("Aucun horaire trouvé")
+                            .foregroundStyle(.primary)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    }
+                    .font(.headline)
+                    .textCase(nil)
+                    .accessibilityAddTraits(.isHeader)
                 }
                 Section {
                     Button("Modifier les réglages", action: adjust)
@@ -197,9 +310,9 @@ private struct OutcomeView: View {
         }
     }
 
-    private func summary(of schedule: Schedule) -> String {
+    static func summary(of schedule: Schedule) -> String {
         let stats = schedule.statistics
-        var text = "\(stats.schedulesCompared) horaire(s) comparé(s); "
+        var text = "\(PlanningSpeech.count(stats.schedulesCompared, "horaire comparé", "horaires comparés"))\u{00A0}; "
             + "\(Week.duration(minutes: schedule.evaluation.gaps * Week.minutesPerSlot)) d’attente cumulée."
         if !stats.isExhaustive {
             text += " Le meilleur du lot exploré a été retenu."

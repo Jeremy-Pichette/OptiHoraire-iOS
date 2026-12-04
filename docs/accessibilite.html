@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accessibilité — OptiHoraire</title>
+<meta name="description" content="Fonctions d’accessibilité d’OptiHoraire par appareil, limites connues et contact.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2efe8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="site">
+  <a class="brand" href="index.html"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect class="i" x="0" y="14.64" width="16.57" height="70.71"/><rect class="i" x="20.86" y="0" width="16.57" height="22.86"/><rect class="i" x="20.86" y="77.14" width="16.57" height="22.86"/><rect class="i" x="41.72" y="0" width="16.57" height="22.86"/><rect class="i" x="41.72" y="77.14" width="16.57" height="22.86"/><rect class="i" x="62.57" y="0" width="16.57" height="22.86"/><rect class="i" x="62.57" y="77.14" width="16.57" height="22.86"/><rect class="i" x="83.43" y="14.64" width="16.57" height="45.71"/><rect class="r" x="83.43" y="64.64" width="16.57" height="20.71"/></svg>OptiHoraire</a>
+  <nav class="site" aria-label="Pages">
+    <ul>
+      <li><a href="index.html">Présentation et aide</a></li>
+      <li><a href="confidentialite.html">Confidentialité</a></li>
+      <li><a href="accessibilite.html" aria-current="page">Accessibilité</a></li>
+      <li><a href="index.html#english" lang="en">English</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="contenu">
+  <span class="accent" aria-hidden="true"></span>
+  <h1>Accessibilité</h1>
+  <p class="lead">OptiHoraire est construit avec les composants standard d’Apple pour suivre les réglages d’accessibilité de chaque appareil. Cette page dit ce qui est pris en charge, où, et ce qui ne l’est pas encore.</p>
+  <p class="muted">Dernière mise à jour : <time datetime="2026-12-04">4 décembre 2026</time>, version 1.0.</p>
+
+  <h2>Ce que l’app fait</h2>
+
+  <h3>VoiceOver</h3>
+  <ul>
+    <li>Chaque cours de la grille de la semaine est lu comme un tout : nom du cours, jour, heures, local.</li>
+    <li>Les jours de la semaine sont des en-têtes, pour passer de l’un à l’autre avec le rotor.</li>
+    <li>Dans l’emploi du temps, un rotor « Chevauchements » mène directement aux événements en conflit.</li>
+    <li>La grille des disponibilités se règle sans glisser le doigt, avec des actions VoiceOver.</li>
+    <li>Siri répond à voix haute à « Prochain cours dans OptiHoraire » et « Cours d’aujourd’hui dans OptiHoraire », sans ouvrir l’app.</li>
+  </ul>
+
+  <h3>Contrôle vocal</h3>
+  <p>Les boutons principaux portent des noms courts à prononcer, par exemple « Générer », « Ajouter », « Semaine suivante ».</p>
+
+  <h3>Taille du texte</h3>
+  <p>Le texte suit le réglage Taille du texte, y compris les tailles d’accessibilité. Quand le texte est très grand, certaines rangées passent à la verticale pour éviter de couper l’information.</p>
+
+  <h3>Mode sombre</h3>
+  <p>Toute l’interface, l’icône et les widgets ont une apparence sombre.</p>
+
+  <h3>Couleur et contraste</h3>
+  <p>Chaque cours garde la même couleur partout, mais la couleur n’est jamais le seul repère : le nom du cours est toujours écrit. Avec « Différencier sans couleur » ou « Augmenter le contraste », la grille des disponibilités ajoute des contours.</p>
+
+  <h3>Réduire les animations</h3>
+  <p>Avec ce réglage, les déplacements animés sont remplacés par des fondus brefs.</p>
+
+  <h3>Clavier</h3>
+  <p>Sur Mac et sur iPad avec clavier : <kbd>⌘</kbd> <kbd>N</kbd> pour ajouter, <kbd>⌘</kbd> <kbd>G</kbd> pour générer, <kbd>Retour</kbd> pour confirmer l’action principale.</p>
+
+  <h2>Par appareil</h2>
+  <div class="table-wrap">
+  <table>
+    <caption>Réglages visés, par appareil</caption>
+    <thead>
+      <tr><th scope="col">Appareil</th><th scope="col">Réglages visés (en vérification)</th><th scope="col">Remarques</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">iPhone, iPad</th><td>VoiceOver, Contrôle vocal, Taille du texte, Mode sombre, Différencier sans couleur, Contraste, Réduire les animations</td><td>Widget « Prochain cours » compris.</td></tr>
+      <tr><th scope="row">Mac</th><td>VoiceOver, Contrôle vocal, Mode sombre, Différencier sans couleur, Contraste, Réduire les animations, clavier</td><td>Taille du texte : selon la taille définie dans Réglages Système.</td></tr>
+      <tr><th scope="row">Apple Vision Pro</th><td>VoiceOver, Contrôle vocal, Taille du texte, Différencier sans couleur, Contraste, Réduire les animations</td><td>L’apparence suit visionOS.</td></tr>
+      <tr><th scope="row">Apple Watch</th><td>VoiceOver, Taille du texte, Mode sombre</td><td>Consultation seulement.</td></tr>
+      <tr><th scope="row">Apple TV</th><td>VoiceOver, Mode sombre, navigation à la télécommande</td><td>Consultation et génération.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted">Ces déclarations seront reprises dans les étiquettes d’accessibilité de l’App Store seulement après vérification sur chaque appareil.</p>
+
+  <h2>Limites connues</h2>
+  <ul>
+    <li>L’interface est en français seulement.</li>
+    <li>Le PDF exporté reproduit la grille de la semaine à une taille fixe ; il n’est pas balisé pour les lecteurs d’écran.</li>
+    <li>OptiHoraire ne contient ni vidéo ni audio : les sous-titres et l’audiodescription ne s’appliquent pas.</li>
+  </ul>
+
+  <h2>Signaler un obstacle</h2>
+  <p>Si une tâche est difficile ou impossible avec une aide technique, écrivez à <span class="replace">À REMPLACER : adresse courriel d’assistance</span>. Indiquez l’appareil, la version du système, le réglage utilisé et l’écran concerné.</p>
+</main>
+
+<footer class="site">
+  <p>© 2026 Jérémy Pichette · <a href="index.html">Accueil</a> · <a href="confidentialite.html">Confidentialité</a></p>
+</footer>
+</div>
+</body>
+</html>

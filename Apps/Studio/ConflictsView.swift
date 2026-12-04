@@ -3,10 +3,12 @@ import OptiKit
 import OptiInterface
 
 /// Every overlap still waiting for a decision: keep both, or drop one.
+/// Dropping an event asks first; keeping both does not.
 struct ConflictsView: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @State private var resolved = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var eventToRemove: AgendaEvent?
 
     var body: some View {
         let conflicts = store.agenda.conflicts
@@ -21,23 +23,25 @@ struct ConflictsView: View {
                     List {
                         ForEach(conflicts) { conflict in
                             Section {
-                                EventRow(event: conflict.first, showsDay: true)
-                                EventRow(event: conflict.second, showsDay: true)
+                                eventRow(conflict.first)
+                                eventRow(conflict.second)
                                 Button("Garder les deux", systemImage: "square.on.square") {
                                     resolve { $0.accept(conflict) }
                                 }
                                 Button("Retirer « \(conflict.first.title) »", systemImage: "minus.circle", role: .destructive) {
-                                    resolve { $0.remove(conflict.first.id) }
+                                    eventToRemove = conflict.first
                                 }
                                 Button("Retirer « \(conflict.second.title) »", systemImage: "minus.circle", role: .destructive) {
-                                    resolve { $0.remove(conflict.second.id) }
+                                    eventToRemove = conflict.second
                                 }
                             } header: {
                                 Text(heading(for: conflict))
+                                    .accessibilityLabel(spokenHeading(for: conflict))
+                                    .accessibilityAddTraits(.isHeader)
                             }
                         }
                     }
-                    .animation(.snappy, value: conflicts.map(\.id))
+                    .animation(reduceMotion ? .linear(duration: 0.15) : .snappy, value: conflicts.map(\.id))
                 }
             }
             .navigationTitle("Chevauchements")
@@ -49,24 +53,61 @@ struct ConflictsView: View {
                     Button("OK") { dismiss() }
                 }
             }
-            .haptic(.success, trigger: resolved)
+            // Once, when the last overlap is settled.
+            .haptic(.success, trigger: conflicts.count) { old, new in old > 0 && new == 0 }
+            .confirmationDialog(
+                "Retirer « \(eventToRemove?.title ?? "") » ?",
+                isPresented: Binding(get: { eventToRemove != nil }, set: { if !$0 { eventToRemove = nil } }),
+                titleVisibility: .visible,
+                presenting: eventToRemove
+            ) { event in
+                Button("Retirer", role: .destructive) {
+                    resolve { $0.remove(event.id) }
+                }
+            } message: { event in
+                Text(event.isWeekly
+                     ? "Il revient chaque semaine : il disparaîtra de toutes les semaines."
+                     : "L’événement quitte votre emploi du temps.")
+            }
         }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 460)
         #endif
     }
 
+    private func eventRow(_ event: AgendaEvent) -> some View {
+        EventRow(event: event, showsDay: true)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Spoken.event(event, showsDay: true))
+    }
+
     private func resolve(_ change: (inout AgendaBook) -> Void) {
         store.updateAgenda(change)
-        resolved += 1
+        let left = store.agenda.conflicts.count
+        let message: String = switch left {
+        case 0: "Tous les chevauchements sont réglés."
+        case 1: "Chevauchement réglé. Il en reste 1."
+        default: "Chevauchement réglé. Il en reste \(left)."
+        }
+        Spoken.announce(message)
+    }
+
+    private func overlap(of conflict: AgendaConflict) -> (start: Int, end: Int, day: String) {
+        let start = max(conflict.first.startMinute, conflict.second.startMinute)
+        let end = min(conflict.first.endMinute, conflict.second.endMinute)
+        let date = conflict.first.date ?? conflict.second.date
+        let day = date.map { $0.formatted(.dateTime.weekday(.wide).day().month(.wide)) }
+            ?? "\(Agenda.dayNames[conflict.first.day]) (chaque semaine)"
+        return (start, end, day)
     }
 
     private func heading(for conflict: AgendaConflict) -> String {
-        let start = max(conflict.first.startMinute, conflict.second.startMinute)
-        let end = min(conflict.first.endMinute, conflict.second.endMinute)
-        let day = conflict.first.date ?? conflict.second.date
-        let dayText = day.map { $0.formatted(.dateTime.weekday(.wide).day().month(.wide)) }
-            ?? "\(Agenda.dayNames[conflict.first.day]) (chaque semaine)"
-        return "\(dayText), \(Agenda.clock(start))–\(Agenda.clock(end))"
+        let span = overlap(of: conflict)
+        return "\(span.day), \(Agenda.clock(span.start))–\(Agenda.clock(span.end))"
+    }
+
+    private func spokenHeading(for conflict: AgendaConflict) -> String {
+        let span = overlap(of: conflict)
+        return "Chevauchement \(span.day), \(Spoken.range(span.start, span.end))"
     }
 }

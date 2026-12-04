@@ -1,0 +1,20 @@
+Offres de reconquête — OptiHoraire Pro (planificateurs saisonniers)
+
+1) Nom de référence / identifiant : pro-monthly-winback-50-<saison> (non modifiables)
+   Abonnement : ca.jeremypichette.optihoraire.pro.monthly
+   Type : Paiement à l’utilisation, 1 mois, environ 50 % du prix mensuel
+   Durée payée minimale : 1 mois
+   Temps depuis le dernier abonnement : 2 à 12 mois
+   Délai entre deux offres : 6 mois
+   Dates : 1er août – 30 septembre ; 1er décembre – 31 janvier (au moins 3 jours, début au plus tôt le lendemain)
+   Priorité : élevée
+   Mise en avant sur l’App Store : oui (image d’abonnement approuvée, différente de l’icône et des captures)
+
+2) pro-yearly-winback-<saison>
+   Abonnement : ca.jeremypichette.optihoraire.pro.yearly
+   Type : Paiement initial, 1 an, environ 30 % de rabais
+   Durée payée minimale : 1 an
+   Temps depuis le dernier abonnement : 2 à 12 mois
+   Délai entre deux offres : 12 mois
+   Dates : 1er août – 30 septembre
+   Priorité : normale
