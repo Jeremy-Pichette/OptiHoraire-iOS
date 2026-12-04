@@ -177,7 +177,7 @@ def tv_assets(folder):
         write_json(stack, {"info": INFO, "layers": [{"filename": "Front.imagestacklayer"}, {"filename": "Back.imagestacklayer"}]})
         layer_set(stack, "Back", [(s, background(*px)) for s, px in scales])
         layer_set(stack, "Front", [(s, mark_layer(*px, 0.66)) for s, px in scales])
-        entries.append({"filename": f"{name}.imagestack", "idiom": "tv-marketing" if "Store" in name else "tv", "role": role, "size": size})
+        entries.append({"filename": f"{name}.imagestack", "idiom": "tv", "role": role, "size": size})
 
     for name, size, scales in (
         ("Top Shelf Image", "1920x720", [(1, (1920, 720)), (2, (3840, 1440))]),
