@@ -33,7 +33,7 @@ Commun à toutes les plateformes.
 
 | Champ | Quoi saisir |
 | --- | --- |
-| Nom | `metadata/<langue>/name.txt` — « OptiHoraire » |
+| Nom | `metadata/<langue>/name.txt` — « OptiHoraire » (fr-CA, fr-FR) ; en anglais « OptiHoraire: School Timetables », car « OptiHoraire » seul y est déjà pris. Les noms sont uniques dans tout l’App Store : si un autre nom est refusé, garder « OptiHoraire » et ajouter un descripteur. |
 | Sous-titre | `subtitle.txt` — « Horaires scolaires et agenda » / « School timetables and agenda » |
 | Catégorie principale | **Éducation** (correspond à `LSApplicationCategoryType = public.app-category.education` du Mac, exigé pour macOS) |
 | Catégorie secondaire | **Productivité** |
