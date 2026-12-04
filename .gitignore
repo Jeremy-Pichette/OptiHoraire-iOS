@@ -12,3 +12,6 @@ DerivedData/
 
 .DS_Store
 xcuserdata/
+
+# Captures d’écran produites par Tools/captures_locales.sh
+Captures App Store/
