@@ -89,6 +89,22 @@ Au premier envoi, Xcode enregistre au besoin les identifiants (app, extension
 de widgets, montre), l’App Group et le conteneur iCloud. Installez ensuite
 l’app avec TestFlight sur chaque appareil.
 
+### Envoi de l’app Mac
+
+Pour le Mac, l’export d’Xcode écrit une règle de signature qui nomme le
+certificat par son nom complet, accentué. App Store Connect la refuse
+(ITMS-90238), même si la vérification passe sur le Mac. On re-signe donc l’app
+exportée avec une règle qui nomme l’équipe :
+
+1. Une fois : *Xcode › Réglages › Comptes › Gérer les certificats*, ajoutez
+   **Apple Distribution** et **Mac Installer Distribution**. Installez
+   Transporter depuis le Mac App Store.
+2. Augmentez `CURRENT_PROJECT_VERSION` dans `project.yml`, régénérez le projet,
+   archivez **OptiHoraireMac** (Any Mac), puis *Distribute App › Custom ›
+   App Store Connect › Export*.
+3. `Tools/resign_mac.sh chemin/vers/OptiHoraire.pkg`
+4. Glissez `resigned/OptiHoraire.pkg` dans Transporter, puis *Livrer*.
+
 ## Compatibilité
 
 - iOS et iPadOS 18, macOS 15, watchOS 11, tvOS 18 et visionOS 2 au minimum.
