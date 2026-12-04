@@ -64,7 +64,8 @@ nonisolated struct TodayIntent: AppIntent {
 }
 
 /// « Quand est mon prochain cours de chimie ? » — one course, its next session.
-nonisolated struct NextCourseSessionIntent: AppIntent {
+// Main-actor isolated: `nonisolated` cannot carry the mutable @Parameter.
+struct NextCourseSessionIntent: AppIntent {
     static let title: LocalizedStringResource = "Prochaine séance d’un cours"
     static let description = IntentDescription("Indique quand a lieu la prochaine séance du cours choisi, et où.")
 
