@@ -42,14 +42,21 @@ SOUS_TITRE = (110, 110, 115)
 
 
 def police(gras: bool, taille: int) -> ImageFont.FreeTypeFont:
-    racine = pathlib.Path("/usr/share/fonts")
-    motifs = ["Inter*Bold.*", "Inter*SemiBold.*", "DejaVuSans-Bold.ttf"] if gras else ["Inter-Regular.*", "Inter*Regular.*", "DejaVuSans.ttf"]
-    for motif in motifs:
-        for chemin in sorted(racine.rglob(motif)):
-            try:
-                return ImageFont.truetype(str(chemin), taille)
-            except OSError:
-                continue
+    # SF Pro Display sur un Mac qui l’a installée, sinon Inter, sinon DejaVu (Linux).
+    recherches = [
+        (pathlib.Path("/Library/Fonts"), ["SF-Pro-Display-Bold.otf"] if gras else ["SF-Pro-Display-Regular.otf"]),
+        (pathlib.Path("/usr/share/fonts"),
+         ["Inter*Bold.*", "Inter*SemiBold.*", "DejaVuSans-Bold.ttf"] if gras else ["Inter-Regular.*", "Inter*Regular.*", "DejaVuSans.ttf"]),
+    ]
+    for racine, motifs in recherches:
+        if not racine.is_dir():
+            continue
+        for motif in motifs:
+            for chemin in sorted(racine.rglob(motif)):
+                try:
+                    return ImageFont.truetype(str(chemin), taille)
+                except OSError:
+                    continue
     return ImageFont.load_default(taille)
 
 

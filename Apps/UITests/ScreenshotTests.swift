@@ -206,6 +206,11 @@ final class ScreenshotTests: XCTestCase {
         if let tab {
             arguments += [ScreenshotArgument.destination, tab]
         }
+        #if os(macOS)
+        // Sans cela, macOS restaure la dernière fenêtre et son onglet, qui
+        // remplacent l’onglet demandé.
+        arguments += ["-ApplePersistenceIgnoreState", "YES"]
+        #endif
         arguments += extra
         app.launchArguments = arguments
         app.launchEnvironment["TZ"] = "America/Toronto"
