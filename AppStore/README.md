@@ -99,6 +99,30 @@ Montrez l’app réelle (règle 2.3.3). Suggestion d’ordre : 1) horaire géné
 en semaine, 2) emploi du temps avec chevauchements, 3) génération et
 priorités, 4) saisie des cours, 5) Apple Watch / widget.
 
+**Production automatique.** Le flux GitHub « Captures App Store »
+(`.github/workflows/screenshots.yml`, lancement manuel) produit tout le jeu
+**deux fois** : en français (`fr-CA`, `-testLanguage fr -testRegion CA`) et en
+anglais américain (`en-US`, `-testLanguage en -testRegion US`). Dans chaque
+langue, l’interface suit les String Catalogs et les données d’exemple suivent
+la langue de l’app : cégep québécois en français, *college* nord-américain en
+anglais (`Dataset.localizedSample()` dans `OptiKit/Sources/OptiKit/SampleData.swift`,
+emploi du temps personnel dans `Apps/Studio/ScreenshotSupport.swift`).
+L’Apple TV et l’Apple Watch reçoivent la bibliothèque d’exemple produite sur
+iPhone dans la même langue. Résultat : l’artifact `captures-app-store`, un
+dossier par langue puis par appareil, déjà aux tailles du tableau :
+
+```
+captures-app-store/
+  fr-CA/iPhone 6,9 po/  iPhone 6,3 po/  iPad 13 po/  Apple Vision Pro/  Apple TV/  Apple Watch/  Mac/
+  en-US/iPhone 6,9 po/  …
+```
+
+Téléverser `fr-CA/…` dans la fiche fr-CA (et fr-FR, qui reprend les captures
+françaises) et `en-US/…` dans la fiche en-US. Les tests UI
+(`Apps/UITests/ScreenshotTests.swift`) trouvent les boutons par leurs
+identifiants d’accessibilité (`ScreenshotID`, jamais traduits), donc
+fonctionnent dans les deux langues.
+
 ## 3. Classification par âge (*Informations sur l’app › Classification par âge*)
 
 Questionnaire 2025 et suivants. Réponses, dans l’ordre des écrans :

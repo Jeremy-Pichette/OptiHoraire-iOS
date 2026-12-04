@@ -793,7 +793,8 @@ def inspect_version(client: Client, platform: str, version_id: str, localization
         summary.todo(f"Captures d’écran {platform}",
                      f"App Store Connect › Apps › OptiHoraire › {platform} › 1.0 › Aperçus et captures d’écran "
                      f"({primary_locale})",
-                     "Glisser les images de l’artifact « captures-app-store » du flux « Captures App Store » "
+                     "Glisser les images de l’artifact « captures-app-store » du flux « Captures App Store », "
+                     "dossier de la langue (fr-CA/… ou en-US/…, puis un dossier par appareil) "
                      "(tailles : AppStore/README.md, section 2).")
 
 

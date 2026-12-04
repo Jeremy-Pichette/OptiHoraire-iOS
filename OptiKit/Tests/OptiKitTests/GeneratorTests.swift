@@ -48,6 +48,21 @@ import Testing
         #expect(Verifier.problems(in: result.placements, for: dataset).isEmpty)
     }
 
+    @Test func `the English sample college gets a complete, valid schedule`() throws {
+        let dataset = Dataset.englishSample
+        let result = try schedule(dataset, seed: 2026)
+        let expected = dataset.courses.reduce(0) { $0 + $1.sessions.count }
+        #expect(result.placements.count == expected)
+        #expect(Verifier.problems(in: result.placements, for: dataset).isEmpty)
+    }
+
+    @Test func `the sample follows the language, French by default`() {
+        #expect(Dataset.localizedSample(languageCode: "en-US") == Dataset.englishSample)
+        #expect(Dataset.localizedSample(languageCode: "en") == Dataset.englishSample)
+        #expect(Dataset.localizedSample(languageCode: "fr-CA") == Dataset.sample)
+        #expect(Dataset.localizedSample(languageCode: nil) == Dataset.sample)
+    }
+
     @Test func `a fixed seed reproduces the same schedule`() throws {
         let first = try schedule(.sample, seed: 7)
         let second = try schedule(.sample, seed: 7)

@@ -12,6 +12,12 @@ import XCTest
 /// Les tests s’exécutent dans l’ordre alphabétique : le dernier laisse un
 /// horaire généré sur le disque, que le workflow réutilise pour Apple TV et
 /// Apple Watch.
+///
+/// Langue : celle du lanceur de tests (`-testLanguage` / `-testRegion` de
+/// xcodebuild), transmise à l’app. Les requêtes passent par les
+/// identifiants de `ScreenshotID`, jamais par des libellés traduits ; seule
+/// la barre d’onglets de l’Apple TV (sans identifiants) est lue par libellé,
+/// dans les deux langues, avec un repli par position.
 final class ScreenshotTests: XCTestCase {
 
     #if os(tvOS)
@@ -20,35 +26,68 @@ final class ScreenshotTests: XCTestCase {
 
     @MainActor func test01Semaine() {
         let app = launch()
-        focusTab("Semaine", in: app)
+        focusTab(.week, in: app)
         capture("01-semaine", app: app)
     }
 
     @MainActor func test02EmploiDuTemps() {
         let app = launch()
-        focusTab("Emploi du temps", in: app)
+        focusTab(.timetable, in: app)
         capture("02-emploi-du-temps", app: app)
     }
 
     @MainActor func test03ParJour() {
         let app = launch()
-        focusTab("Par jour", in: app)
+        focusTab(.byDay, in: app)
         capture("03-par-jour", app: app)
     }
 
     @MainActor func test04Generer() {
         let app = launch()
-        focusTab("Générer", in: app)
+        focusTab(.generate, in: app)
         capture("04-generer", app: app)
+    }
+
+    /// Les onglets de TVRootView (Apps/tvOS/OptiHoraireTVApp.swift).
+    /// `Tab` n’y porte pas d’identifiant : on les reconnaît à leur libellé
+    /// français ou anglais (Resources/Localizable.xcstrings).
+    private enum TVTab {
+        case timetable, week, byDay, generate
+
+        var labels: [String] {
+            switch self {
+            case .timetable: ["Emploi du temps", "Timetable"]
+            case .week: ["Semaine", "Week"]
+            case .byDay: ["Par jour", "By Day"]
+            case .generate: ["Générer", "Generate"]
+            }
+        }
+
+        /// Repli : la position avec les données d’exemple (Emploi du temps,
+        /// Semaine, Par jour, Générer ; pas d’onglet « À remettre »).
+        var position: Int {
+            switch self {
+            case .timetable: 0
+            case .week: 1
+            case .byDay: 2
+            case .generate: 3
+            }
+        }
     }
 
     /// Monte jusqu’à la barre d’onglets, puis avance jusqu’à l’onglet voulu ;
     /// sur tvOS, l’onglet qui a le focus est affiché.
-    @MainActor private func focusTab(_ label: String, in app: XCUIApplication) {
+    @MainActor private func focusTab(_ wanted: TVTab, in app: XCUIApplication) {
         let remote = XCUIRemote.shared
         for _ in 0..<4 { remote.press(.up) }
-        let tab = app.tabBars.buttons[label]
-        guard tab.waitForExistence(timeout: 10) else { return }
+        let buttons = app.tabBars.buttons
+        guard buttons.firstMatch.waitForExistence(timeout: 10) else { return }
+        var tab = buttons.matching(NSPredicate(format: "label IN %@", wanted.labels as NSArray)).firstMatch
+        if !tab.exists {
+            let count = buttons.count
+            guard count > 0 else { return }
+            tab = buttons.element(boundBy: min(wanted.position, count - 1))
+        }
         for _ in 0..<4 where !tab.hasFocus { remote.press(.left) }
         for _ in 0..<6 where !tab.hasFocus { remote.press(.right) }
         pause(2)
@@ -60,7 +99,7 @@ final class ScreenshotTests: XCTestCase {
 
     @MainActor func test01Accueil() {
         let app = launch(extra: [ScreenshotArgument.welcome])
-        _ = element(ScreenshotID.modeContinue, label: "Continuer", in: app).waitForExistence(timeout: 20)
+        _ = element(ScreenshotID.modeContinue, in: app).waitForExistence(timeout: 20)
         capture("01-accueil", app: app)
     }
 
@@ -74,14 +113,14 @@ final class ScreenshotTests: XCTestCase {
 
     @MainActor func test03Agenda() {
         let app = launch(tab: "agenda")
-        _ = element(ScreenshotID.conflictBanner, label: nil, in: app).waitForExistence(timeout: 20)
+        _ = element(ScreenshotID.conflictBanner, in: app).waitForExistence(timeout: 20)
         pause(1)
         capture("03-agenda-chevauchement", app: app)
     }
 
     @MainActor func test04Cours() {
         let app = launch(tab: "courses")
-        _ = app.staticTexts["Programmation"].firstMatch.waitForExistence(timeout: 20)
+        _ = element(ScreenshotID.courseRow, in: app).waitForExistence(timeout: 20)
         pause(1)
         capture("04-cours", app: app)
     }
@@ -92,27 +131,27 @@ final class ScreenshotTests: XCTestCase {
         waitForSchedule(in: app)
         pause(1)
 
-        let open = element(ScreenshotID.generateToolbar, label: "Générer", in: app)
+        let open = element(ScreenshotID.generateToolbar, in: app)
         guard open.waitForExistence(timeout: 20) else {
             XCTFail("Bouton Générer introuvable")
             return
         }
         open.tap()
 
-        let start = startButton(in: app)
+        let start = element(ScreenshotID.generateStart, in: app)
         guard start.waitForExistence(timeout: 10) else {
             XCTFail("Bouton de lancement introuvable")
             return
         }
         start.tap()
 
-        let running = element(ScreenshotID.generationRunning, label: "Arrêter", in: app)
+        let running = element(ScreenshotID.generationRunning, in: app)
         if running.waitForExistence(timeout: 3) {
             pause(1.5)
             capture("05-generation-en-cours", app: app)
         }
 
-        let done = element(ScreenshotID.showSchedule, label: "Voir l’horaire", in: app)
+        let done = element(ScreenshotID.showSchedule, in: app)
         if done.waitForExistence(timeout: 240) {
             pause(1)
             capture("06-generation-terminee", app: app)
@@ -123,38 +162,38 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
-    /// La grille par identifiant, ou à défaut une séance de l’étudiante.
+    /// La grille de la semaine (ou la liste par jour sur iPhone), posée
+    /// une fois l’horaire généré.
     @MainActor private func waitForSchedule(in app: XCUIApplication) {
-        let grid = app.descendants(matching: .any)[ScreenshotID.weekGrid]
-        let lesson = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Programmation")).firstMatch
-        let deadline = Date().addingTimeInterval(60)
-        while Date() < deadline, !grid.exists, !lesson.exists {
-            pause(0.5)
-        }
-    }
-
-    /// Le bouton « Générer » de la feuille : l’identifiant s’il est posé,
-    /// sinon le dernier bouton de ce nom (celui de la feuille, au-dessus de
-    /// la barre d’outils).
-    @MainActor private func startButton(in app: XCUIApplication) -> XCUIElement {
-        let byID = app.buttons[ScreenshotID.generateStart]
-        if byID.waitForExistence(timeout: 3) { return byID }
-        let named = app.buttons.matching(NSPredicate(format: "label == %@", "Générer"))
-        let count = named.count
-        return count > 0 ? named.element(boundBy: count - 1) : byID
+        _ = element(ScreenshotID.weekGrid, in: app).waitForExistence(timeout: 60)
     }
 
     #endif
 
     // MARK: Outils communs
 
+    /// La langue et la région du lanceur de tests, que xcodebuild règle avec
+    /// `-testLanguage` et `-testRegion` : « fr-CA » / « fr_CA » par défaut,
+    /// « en-US » / « en_US » pour la fiche anglaise.
+    private static var language: (tag: String, locale: String) {
+        let preferred = Locale.preferredLanguages.first?.lowercased()
+            ?? Locale.current.language.languageCode?.identifier
+            ?? "fr"
+        if preferred.hasPrefix("en") {
+            let region = Locale.current.region?.identifier ?? "US"
+            return ("en-\(region)", "en_\(region)")
+        }
+        return ("fr-CA", "fr_CA")
+    }
+
     @MainActor private func launch(tab: String? = nil, extra: [String] = []) -> XCUIApplication {
         continueAfterFailure = true
         let app = XCUIApplication()
+        let language = Self.language
         var arguments = [
             ScreenshotArgument.enable,
-            "-AppleLanguages", "(fr-CA)",
-            "-AppleLocale", "fr_CA",
+            "-AppleLanguages", "(\(language.tag))",
+            "-AppleLocale", language.locale,
             "-AppleInterfaceStyle", "Light",
         ]
         if let tab {
@@ -168,13 +207,9 @@ final class ScreenshotTests: XCTestCase {
         return app
     }
 
-    /// Par identifiant d’abord ; à défaut, par libellé (pour fonctionner
-    /// avant que les identifiants soient posés partout).
-    @MainActor private func element(_ id: String, label: String?, in app: XCUIApplication) -> XCUIElement {
-        let byID = app.descendants(matching: .any)[id]
-        if byID.exists || label == nil { return byID }
-        let byLabel = app.buttons[label!].firstMatch
-        return byLabel.exists ? byLabel : byID
+    /// Le premier élément, de n’importe quel type, qui porte cet identifiant.
+    @MainActor private func element(_ id: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
     @MainActor private func pause(_ seconds: TimeInterval) {

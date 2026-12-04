@@ -135,9 +135,11 @@ struct ScheduleScreen: View {
                             .frame(maxWidth: .infinity, minHeight: 200)
                     } else if usesList {
                         AgendaList(lessons: lessons, palette: palette, actions: lessonActions) { selected = $0 }
+                            .accessibilityIdentifier(ScreenshotID.weekGrid)
                     } else {
                         WeekGrid(lessons: lessons, palette: palette) { selected = $0 }
                             .actions(lessonActions)
+                            .accessibilityIdentifier(ScreenshotID.weekGrid)
                     }
                 }
                 .padding()
@@ -185,6 +187,7 @@ struct ScheduleScreen: View {
             }
             .help("Générer l’horaire (⌘R)")
             .accessibilityInputLabels([Text("Générer"), Text("Générer l’horaire")])
+            .accessibilityIdentifier(ScreenshotID.generateToolbar)
             .disabled(store.dataset.courses.isEmpty)
 
             ScenarioMenu(coordinator: scenarios)

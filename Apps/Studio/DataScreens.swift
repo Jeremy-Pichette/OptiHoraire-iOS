@@ -41,6 +41,7 @@ struct CoursesScreen: View {
                         .foregroundStyle(.secondary)
                         .accessibilityLabel("\(PlanningSpeech.hours(course.weeklySlots)) par semaine")
                 }
+                .accessibilityIdentifier(ScreenshotID.courseRow)
             },
             editor: { CourseForm(draft: $0) },
             delete: { course in

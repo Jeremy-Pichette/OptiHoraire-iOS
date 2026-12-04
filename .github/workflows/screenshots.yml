@@ -1,12 +1,16 @@
 name: Captures App Store
 
 # Captures d’écran pour App Store Connect, produites par les tests UI
-# (Apps/UITests) dans les simulateurs de l’image macos-26, en français
-# (fr-CA), apparence claire, avec les données d’exemple (argument
-# -screenshots, voir Apps/Studio/ScreenshotSupport.swift).
+# (Apps/UITests) dans les simulateurs de l’image macos-26, en deux langues
+# — français (fr-CA) et anglais américain (en-US) —, apparence claire, avec
+# les données d’exemple dans la langue de l’app (argument -screenshots, voir
+# Apps/Studio/ScreenshotSupport.swift et OptiKit/Sources/OptiKit/SampleData.swift).
+#
+# Chaque job tourne une fois par langue (dimension « langue » de la matrice).
 #
 # Lancement manuel seulement. Résultat : l’artifact « captures-app-store »,
-# un dossier par appareil, aux tailles exigées par App Store Connect
+# un dossier par langue puis par appareil (fr-CA/iPhone 6,9 po/…,
+# en-US/iPhone 6,9 po/…), aux tailles exigées par App Store Connect
 # (developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications).
 
 on:
@@ -31,13 +35,14 @@ jobs:
   # iPhone (6,9 po et 6,3 po), iPad 13 po et Apple Vision Pro : la même app,
   # la même cible de tests UI.
   appareils:
-    name: ${{ matrix.dossier }}
+    name: ${{ matrix.cible.dossier }} (${{ matrix.langue }})
     runs-on: macos-26
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        include:
+        langue: [fr-CA, en-US]
+        cible:
           - dossier: "iPhone 6,9 po"
             partie: iphone-69
             appareil: "iPhone 17 Pro Max"
@@ -56,6 +61,14 @@ jobs:
             appareil: "Apple Vision Pro"
             runtime: xrOS
             plateforme: visionOS
+        # Ajoute aux combinaisons de chaque langue les arguments de xcodebuild.
+        include:
+          - langue: fr-CA
+            testLanguage: fr
+            testRegion: CA
+          - langue: en-US
+            testLanguage: en
+            testRegion: US
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@v1
@@ -64,23 +77,23 @@ jobs:
       - name: Plateformes Xcode
         run: |
           xcodebuild -version
-          if [ -n "${{ matrix.plateforme }}" ] && ! xcodebuild -showsdks | grep -qi "${{ matrix.plateforme }}"; then
-            xcodebuild -downloadPlatform "${{ matrix.plateforme }}"
+          if [ -n "${{ matrix.cible.plateforme }}" ] && ! xcodebuild -showsdks | grep -qi "${{ matrix.cible.plateforme }}"; then
+            xcodebuild -downloadPlatform "${{ matrix.cible.plateforme }}"
           fi
           # L’app iPhone embarque l’app Apple Watch.
-          if [ -z "${{ matrix.plateforme }}" ] && ! xcodebuild -showsdks | grep -qi watchos; then
+          if [ -z "${{ matrix.cible.plateforme }}" ] && ! xcodebuild -showsdks | grep -qi watchos; then
             xcodebuild -downloadPlatform watchOS
           fi
       - name: XcodeGen
         run: brew install xcodegen xcbeautify && xcodegen generate
       - name: Simulateur
         run: |
-          UDID=$(xcrun simctl list devices available -j | jq -r --arg n "${{ matrix.appareil }}" --arg r "SimRuntime.${{ matrix.runtime }}-" \
+          UDID=$(xcrun simctl list devices available -j | jq -r --arg n "${{ matrix.cible.appareil }}" --arg r "SimRuntime.${{ matrix.cible.runtime }}-" \
             '[.devices | to_entries | sort_by(.key)[] | select(.key | contains($r)) | .value[] | select(.name == $n)] | last | .udid // empty')
           if [ -z "$UDID" ]; then
-            UDID=$(xcrun simctl create "${{ matrix.appareil }}" "${{ matrix.appareil }}")
+            UDID=$(xcrun simctl create "${{ matrix.cible.appareil }}" "${{ matrix.cible.appareil }}")
           fi
-          echo "Simulateur : ${{ matrix.appareil }} ($UDID)"
+          echo "Simulateur : ${{ matrix.cible.appareil }} ($UDID)"
           echo "UDID=$UDID" >> "$GITHUB_ENV"
       - name: Compilation des tests
         run: |
@@ -112,15 +125,15 @@ jobs:
       - name: Captures
         run: |
           set -o pipefail
-          mkdir -p "brut/${{ matrix.dossier }}"
-          TEST_RUNNER_CAPTURES_DIR="$GITHUB_WORKSPACE/brut/${{ matrix.dossier }}" \
+          mkdir -p "brut/${{ matrix.langue }}/${{ matrix.cible.dossier }}"
+          TEST_RUNNER_CAPTURES_DIR="$GITHUB_WORKSPACE/brut/${{ matrix.langue }}/${{ matrix.cible.dossier }}" \
           xcodebuild test-without-building \
             -project OptiHoraire.xcodeproj \
             -scheme OptiHoraireCaptures \
             -destination "id=$UDID" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -resultBundlePath "$RUNNER_TEMP/Captures.xcresult" \
-            -testLanguage fr -testRegion CA \
+            -testLanguage "${{ matrix.testLanguage }}" -testRegion "${{ matrix.testRegion }}" \
             OPTI_BUNDLE_ID="$BUNDLE_ID" \
             CODE_SIGNING_ALLOWED=NO \
             | xcbeautify --renderer github-actions \
@@ -134,7 +147,7 @@ jobs:
       - name: Captures jointes au résultat (secours)
         if: always()
         run: |
-          DEST="brut/${{ matrix.dossier }}"
+          DEST="brut/${{ matrix.langue }}/${{ matrix.cible.dossier }}"
           mkdir -p "$DEST"
           if ls "$DEST"/*.png >/dev/null 2>&1; then exit 0; fi
           [ -d "$RUNNER_TEMP/Captures.xcresult" ] || exit 0
@@ -150,36 +163,47 @@ jobs:
                       shutil.copy(exported, dest / (name.split("_")[0] + ".png"))
           PY
           ls -la "$DEST"
-      - name: Bibliothèque d’exemple (pour Apple TV et Apple Watch)
-        if: matrix.bibliotheque
+      - name: Bibliothèque d’exemple de la langue (pour Apple TV et Apple Watch)
+        if: matrix.cible.bibliotheque
         run: |
           mkdir -p "$RUNNER_TEMP/bibliotheque"
           FILE=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$UDID" -name bibliotheque.json -print 2>/dev/null | head -1)
           if [ -n "$FILE" ]; then cp "$FILE" "$RUNNER_TEMP/bibliotheque/"; else echo "::warning::bibliotheque.json introuvable"; fi
       - uses: actions/upload-artifact@v4
-        if: matrix.bibliotheque
+        if: matrix.cible.bibliotheque
         with:
-          name: bibliotheque-exemple
+          name: bibliotheque-exemple-${{ matrix.langue }}
           path: ${{ runner.temp }}/bibliotheque
           if-no-files-found: warn
           retention-days: 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: partie-${{ matrix.partie }}
+          name: partie-${{ matrix.langue }}-${{ matrix.cible.partie }}
           path: brut
           if-no-files-found: error
           retention-days: 1
 
   # Apple TV : l’app tvOS n’a pas le crochet -screenshots (elle ne compile
-  # pas Apps/Studio) ; on dépose la bibliothèque produite sur iPhone dans
-  # son conteneur avant les tests.
+  # pas Apps/Studio) ; on dépose la bibliothèque produite sur iPhone, dans
+  # la même langue, dans son conteneur avant les tests.
   apple-tv:
-    name: Apple TV
+    name: Apple TV (${{ matrix.langue }})
     needs: appareils
     if: always()
     runs-on: macos-26
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        langue: [fr-CA, en-US]
+        include:
+          - langue: fr-CA
+            testLanguage: fr
+            testRegion: CA
+          - langue: en-US
+            testLanguage: en
+            testRegion: US
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@v1
@@ -193,7 +217,7 @@ jobs:
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with:
-          name: bibliotheque-exemple
+          name: bibliotheque-exemple-${{ matrix.langue }}
           path: ${{ runner.temp }}/bibliotheque
       - name: Simulateur
         run: |
@@ -235,14 +259,14 @@ jobs:
       - name: Captures
         run: |
           set -o pipefail
-          mkdir -p "brut/Apple TV"
-          TEST_RUNNER_CAPTURES_DIR="$GITHUB_WORKSPACE/brut/Apple TV" \
+          mkdir -p "brut/${{ matrix.langue }}/Apple TV"
+          TEST_RUNNER_CAPTURES_DIR="$GITHUB_WORKSPACE/brut/${{ matrix.langue }}/Apple TV" \
           xcodebuild test-without-building \
             -project OptiHoraire.xcodeproj \
             -scheme OptiHoraireTVCaptures \
             -destination "id=$UDID" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            -testLanguage fr -testRegion CA \
+            -testLanguage "${{ matrix.testLanguage }}" -testRegion "${{ matrix.testRegion }}" \
             OPTI_BUNDLE_ID="$BUNDLE_ID" \
             CODE_SIGNING_ALLOWED=NO \
             | xcbeautify --renderer github-actions \
@@ -255,7 +279,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: partie-apple-tv
+          name: partie-${{ matrix.langue }}-apple-tv
           path: brut
           if-no-files-found: warn
           retention-days: 1
@@ -263,11 +287,19 @@ jobs:
   # Apple Watch : pas de test UI ; l’app est installée seule dans le
   # simulateur, avec la bibliothèque d’exemple, puis capturée par simctl.
   apple-watch:
-    name: Apple Watch
+    name: Apple Watch (${{ matrix.langue }})
     needs: appareils
     if: always()
     runs-on: macos-26
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - langue: fr-CA
+            locale: fr_CA
+          - langue: en-US
+            locale: en_US
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@v1
@@ -281,7 +313,7 @@ jobs:
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with:
-          name: bibliotheque-exemple
+          name: bibliotheque-exemple-${{ matrix.langue }}
           path: ${{ runner.temp }}/bibliotheque
       - name: Compilation
         run: |
@@ -321,11 +353,11 @@ jobs:
           sudo date -u "$DATE_UTC"
       - name: Captures
         run: |
-          mkdir -p "brut/Apple Watch"
+          mkdir -p "brut/${{ matrix.langue }}/Apple Watch"
           SIMCTL_CHILD_TZ=America/Toronto xcrun simctl launch "$UDID" "$WATCH_ID" \
-            -AppleLanguages "(fr-CA)" -AppleLocale fr_CA
+            -AppleLanguages "(${{ matrix.langue }})" -AppleLocale "${{ matrix.locale }}"
           sleep 12
-          xcrun simctl io "$UDID" screenshot "brut/Apple Watch/01-a-venir.png"
+          xcrun simctl io "$UDID" screenshot "brut/${{ matrix.langue }}/Apple Watch/01-a-venir.png"
       - name: Horloge rétablie
         if: always() && inputs.figer_horloge
         run: |
@@ -334,7 +366,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: partie-apple-watch
+          name: partie-${{ matrix.langue }}-apple-watch
           path: brut
           if-no-files-found: warn
           retention-days: 1
@@ -343,10 +375,21 @@ jobs:
   # une équipe. Au mieux : l’automatisation de l’interface peut être
   # refusée sur la machine de la CI.
   mac:
-    name: Mac
+    name: Mac (${{ matrix.langue }})
     runs-on: macos-26
     timeout-minutes: 60
     continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        langue: [fr-CA, en-US]
+        include:
+          - langue: fr-CA
+            testLanguage: fr
+            testRegion: CA
+          - langue: en-US
+            testLanguage: en
+            testRegion: US
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@v1
@@ -377,14 +420,14 @@ jobs:
       - name: Captures
         run: |
           set -o pipefail
-          mkdir -p "brut/Mac"
-          TEST_RUNNER_CAPTURES_DIR="$GITHUB_WORKSPACE/brut/Mac" \
+          mkdir -p "brut/${{ matrix.langue }}/Mac"
+          TEST_RUNNER_CAPTURES_DIR="$GITHUB_WORKSPACE/brut/${{ matrix.langue }}/Mac" \
           xcodebuild test-without-building \
             -project OptiHoraire.xcodeproj \
             -scheme OptiHoraireMacCaptures \
             -destination "platform=macOS" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            -testLanguage fr -testRegion CA \
+            -testLanguage "${{ matrix.testLanguage }}" -testRegion "${{ matrix.testRegion }}" \
             OPTI_BUNDLE_ID="$BUNDLE_ID" \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
             CODE_SIGN_ENTITLEMENTS= PROVISIONING_PROFILE_SPECIFIER= \
@@ -398,7 +441,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: partie-mac
+          name: partie-${{ matrix.langue }}-mac
           path: brut
           if-no-files-found: warn
           retention-days: 1
@@ -451,21 +494,28 @@ jobs:
             echo "$out : $(sips -g pixelWidth -g pixelHeight "$out" | awk '/pixel/ {printf "%s ", $2}')(source ${w}×${h})"
           }
           mkdir -p captures
-          for dir in brut/*/; do
-            device=$(basename "$dir")
-            W=""; H=""
-            read -r W H < <(size_for "$device") || true
-            [ -n "$W" ] || { echo "::warning::Dossier inconnu : $device"; continue; }
-            mkdir -p "captures/$device"
-            for file in "$dir"*.png; do
-              [ -e "$file" ] || continue
-              fit "$file" "captures/$device/$(basename "$file")" "$W" "$H"
+          # brut/<langue>/<appareil>/*.png → captures/<langue>/<appareil>/*.png
+          for langdir in brut/*/; do
+            lang=$(basename "$langdir")
+            for dir in "$langdir"*/; do
+              [ -d "$dir" ] || continue
+              device=$(basename "$dir")
+              W=""; H=""
+              read -r W H < <(size_for "$device") || true
+              [ -n "$W" ] || { echo "::warning::Dossier inconnu : $lang/$device"; continue; }
+              mkdir -p "captures/$lang/$device"
+              for file in "$dir"*.png; do
+                [ -e "$file" ] || continue
+                fit "$file" "captures/$lang/$device/$(basename "$file")" "$W" "$H"
+              done
             done
           done
-          for device in "iPhone 6,9 po" "iPhone 6,3 po" "iPad 13 po" "Apple Vision Pro" "Apple TV" "Apple Watch" "Mac"; do
-            count=$( (find "captures/$device" -name '*.png' 2>/dev/null || true) | wc -l | tr -d ' ')
-            echo "$device : $count capture(s)"
-            [ "$count" -gt 0 ] || echo "::warning::Aucune capture pour $device"
+          for lang in fr-CA en-US; do
+            for device in "iPhone 6,9 po" "iPhone 6,3 po" "iPad 13 po" "Apple Vision Pro" "Apple TV" "Apple Watch" "Mac"; do
+              count=$( (find "captures/$lang/$device" -name '*.png' 2>/dev/null || true) | wc -l | tr -d ' ')
+              echo "$lang/$device : $count capture(s)"
+              [ "$count" -gt 0 ] || echo "::warning::Aucune capture pour $lang/$device"
+            done
           done
       - uses: actions/upload-artifact@v4
         with:

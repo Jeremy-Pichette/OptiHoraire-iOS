@@ -105,8 +105,9 @@ public final class Store {
         commit()
     }
 
+    /// Loads the sample college in the app's language (English or French).
     public func loadSample() {
-        library = Library(dataset: .sample, agenda: library.agenda, assignments: library.assignments)
+        library = Library(dataset: .localizedSample(), agenda: library.agenda, assignments: library.assignments)
         scope = .everyone
         commit()
     }

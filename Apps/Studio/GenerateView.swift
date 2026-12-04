@@ -248,6 +248,7 @@ struct GenerateView: View {
                     .disabled(seedIsInvalid)
                     .accessibilityInputLabels([Text("Régénérer le reste"), Text("Générer le reste")])
                     .accessibilityHint(regenerateRestHint)
+                    .accessibilityIdentifier(ScreenshotID.generateStart)
 
                     Button {
                         start(keepingLocks: false)
@@ -272,6 +273,7 @@ struct GenerateView: View {
                     .keyboardShortcut(.defaultAction)
                     .disabled(seedIsInvalid)
                     .accessibilityInputLabels([Text("Générer"), Text("Générer l’horaire"), Text("Lancer")])
+                    .accessibilityIdentifier(ScreenshotID.generateStart)
                     .accessibilityHint(exceedsCourseLimit ? String(localized: "Ouvre l’offre d’\(generationReason.requiredTier.title).") : "")
                 }
             }
@@ -319,6 +321,7 @@ private struct RunningView: View {
             .progressViewStyle(.linear)
             .frame(maxWidth: 320)
             .accessibilityValue(percent)
+            .accessibilityIdentifier(ScreenshotID.generationRunning)
 
             VStack(spacing: 6) {
                 Text("\(compared) horaires comparés")
@@ -368,6 +371,7 @@ private struct OutcomeView: View {
                 Button("Voir l’horaire", action: close)
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier(ScreenshotID.showSchedule)
             }
         case .failed(let reasons, _):
             List {

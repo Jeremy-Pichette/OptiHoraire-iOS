@@ -16,6 +16,7 @@ import OptiInterface
 //   identifiants.
 
 /// Identifiants d’accessibilité posés sur les vues et lus par les tests UI.
+/// Jamais traduits : les tests tournent en français et en anglais.
 nonisolated enum ScreenshotID {
     /// ModeChooser : la vue racine (ScrollView).
     static let modeChooser = "choixMode"
@@ -39,6 +40,8 @@ nonisolated enum ScreenshotID {
     static let conflictBanner = "agenda.chevauchements"
     /// CoursesScreen : la liste des cours (RecordList).
     static let courseList = "donnees.cours"
+    /// CoursesScreen : chaque ligne de cours.
+    static let courseRow = "donnees.cours.ligne"
 }
 
 /// Arguments de lancement reconnus par le crochet.
@@ -103,19 +106,31 @@ enum ScreenshotSupport {
         return store
     }
 
-    /// Un emploi du temps personnel crédible : cours au cégep, quarts de
-    /// travail et entraînements, avec un chevauchement le mercredi.
+    /// Les données d’exemple sont-elles en anglais ? Même règle que
+    /// `Dataset.localizedSample()` : la langue préférée de l’app.
+    private static var usesEnglish: Bool {
+        Bundle.main.preferredLocalizations.first?.lowercased().hasPrefix("en") ?? false
+    }
+
+    /// Un emploi du temps personnel crédible : cours au cégep (ou au college
+    /// en anglais), quarts de travail et entraînements, avec un chevauchement
+    /// le mercredi. Les cours sont ceux de l’étudiante 2412345.
     static var sampleAgenda: AgendaBook {
+        usesEnglish ? englishAgenda : frenchAgenda
+    }
+
+    private static func event(_ title: String, _ location: String, day: Int, _ start: (Int, Int), _ end: (Int, Int),
+                              _ calendar: String, color: Int) -> AgendaEvent {
+        AgendaEvent(
+            title: title, location: location,
+            day: day, startMinute: start.0 * 60 + start.1, endMinute: end.0 * 60 + end.1,
+            calendar: calendar, colorIndex: color)
+    }
+
+    private static var frenchAgenda: AgendaBook {
         let cegep = "Cégep — Automne 2026"
         let work = "Travail"
         let sport = "Sport"
-        func event(_ title: String, _ location: String, day: Int, _ start: (Int, Int), _ end: (Int, Int),
-                   _ calendar: String, color: Int) -> AgendaEvent {
-            AgendaEvent(
-                title: title, location: location,
-                day: day, startMinute: start.0 * 60 + start.1, endMinute: end.0 * 60 + end.1,
-                calendar: calendar, colorIndex: color)
-        }
         return AgendaBook(
             events: [
                 event("Écriture et littérature", "Salle A-201", day: 0, (8, 30), (10, 0), cegep, color: 0),
@@ -128,6 +143,26 @@ enum ScreenshotSupport {
                 event("Español I", "Salle A-201", day: 3, (9, 0), (10, 0), cegep, color: 0),
                 event("Entraînement de volleyball", "Gymnase", day: 3, (18, 0), (20, 0), sport, color: 2),
                 event("Quart au café", "Café du Quartier", day: 5, (9, 0), (15, 0), work, color: 1),
+            ],
+            policy: .ask)
+    }
+
+    private static var englishAgenda: AgendaBook {
+        let college = "College — Fall 2026"
+        let work = "Work"
+        let sport = "Sports"
+        return AgendaBook(
+            events: [
+                event("College Writing", "Room A-201", day: 0, (8, 30), (10, 0), college, color: 0),
+                event("Intro to Programming", "Room C-305", day: 0, (13, 0), (15, 0), college, color: 0),
+                event("Public Speaking", "Room A-202", day: 1, (10, 0), (12, 0), college, color: 0),
+                event("Spanish I", "Room A-201", day: 1, (13, 30), (15, 0), college, color: 0),
+                event("College Writing", "Room A-201", day: 2, (8, 30), (10, 0), college, color: 0),
+                event("Intro to Programming (Lab)", "Lab B-110", day: 2, (13, 0), (16, 0), college, color: 0),
+                event("Shift at the Coffee Shop", "Corner Coffee Co.", day: 2, (15, 0), (19, 0), work, color: 1),
+                event("Spanish I", "Room A-201", day: 3, (9, 0), (10, 0), college, color: 0),
+                event("Volleyball Practice", "Gym", day: 3, (18, 0), (20, 0), sport, color: 2),
+                event("Shift at the Coffee Shop", "Corner Coffee Co.", day: 5, (9, 0), (15, 0), work, color: 1),
             ],
             policy: .ask)
     }
