@@ -47,6 +47,9 @@ struct RootView: View {
         }
         // Achats commencés dans l’App Store (achats intégrés mis en avant).
         .storePromotions()
+        // Rappels avant les cours : replanifiés quand la bibliothèque, le
+        // mode, la portée ou les réglages changent, et au premier plan.
+        .lessonReminders()
     }
 
     private func tabs(for mode: AppMode) -> some View {

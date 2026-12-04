@@ -92,6 +92,7 @@ targets:
     entitlements:
       path: Support/iOS/OptiHoraire.entitlements
       properties:
+        com.apple.developer.usernotifications.time-sensitive: true
         com.apple.security.application-groups:
           - $(OPTI_APP_GROUP)
         com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(OPTI_BUNDLE_ID)
@@ -195,6 +196,7 @@ targets:
     entitlements:
       path: Support/macOS/OptiHoraireMac.entitlements
       properties:
+        com.apple.developer.usernotifications.time-sensitive: true
         # TestFlight on macOS requires the app and team identifiers in the
         # signature, matching the provisioning profile.
         com.apple.application-identifier: $(TeamIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)

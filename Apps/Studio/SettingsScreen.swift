@@ -65,6 +65,9 @@ struct SettingsScreen: View {
                         }
                     }
                 }
+
+                // Rappels avant les cours (Reminders/ReminderSettings.swift).
+                ReminderSettingsSection()
             }
             .formStyle(.grouped)
             .navigationTitle("Réglages")
