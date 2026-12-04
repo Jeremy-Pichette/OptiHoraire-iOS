@@ -83,10 +83,27 @@ jobs:
         run: |
           grep -E '\.swift:[0-9]+:[0-9]+: error' xcodebuild.log | sort -u | head -80 || true
 
+  certificates:
+    name: Certificats de développement de la CI
+    if: github.event_name == 'workflow_dispatch' && inputs.release
+    needs: [engine, apps]
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Révoquer ceux des envois précédents
+        run: |
+          pip install --quiet "pyjwt[crypto]"
+          python3 Tools/asc_dev_certificates.py
+
   release:
     name: TestFlight (${{ matrix.name }})
     if: github.event_name == 'workflow_dispatch' && inputs.release
-    needs: [engine, apps]
+    needs: [engine, apps, certificates]
     runs-on: macos-26
     strategy:
       fail-fast: false
@@ -99,13 +116,19 @@ jobs:
             scheme: OptiHoraire
             destination: generic/platform=visionOS
             platform: visionOS
+          # Mac and Apple TV: the export's signature names the accented
+          # certificate and App Store Connect rejects it (ITMS-90238, 90035).
+          # They are exported here and re-signed on a Mac with
+          # Tools/resign_mac.sh or Tools/resign_tv.sh, then sent with Transporter.
           - name: Mac
             scheme: OptiHoraireMac
             destination: generic/platform=macOS
+            delivery: export
           - name: Apple TV
             scheme: OptiHoraireTV
             destination: generic/platform=tvOS
             platform: tvOS
+            delivery: export
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -158,10 +181,10 @@ jobs:
             codesign --verify --deep --strict --verbose=2 "$app" 2>&1 || true
             find "$app" -name "*.dylib" -o -name "*.framework" -maxdepth 3 | head
           done
-      - name: Envoi vers App Store Connect
+      - name: Envoi vers App Store Connect (ou export à re-signer)
         run: |
           /usr/libexec/PlistBuddy -c "Add :method string app-store-connect" \
-                                  -c "Add :destination string upload" \
+                                  -c "Add :destination string ${{ matrix.delivery || 'upload' }}" \
                                   -c "Add :signingStyle string automatic" \
                                   -c "Add :teamID string $TEAM_ID" \
                                   -c "Add :manageAppVersionAndBuildNumber bool false" \
@@ -174,3 +197,10 @@ jobs:
             -authenticationKeyPath "$KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      - name: Export à re-signer
+        if: matrix.delivery == 'export'
+        uses: actions/upload-artifact@v4
+        with:
+          name: OptiHoraire-${{ matrix.scheme }}-${{ github.run_number }}
+          path: ${{ runner.temp }}/export
+          retention-days: 14

@@ -148,8 +148,11 @@ public enum AssignmentPeriod: Int, CaseIterable, Identifiable, Comparable, Hasha
         }
     }
 
-    /// The period of `assignment` at `now`. « Cette semaine » covers the
-    /// seven days starting today, after tomorrow.
+    /// The period of `assignment` at `now`. « Cette semaine » runs from the
+    /// day after tomorrow to the end of the current calendar week, which
+    /// starts on the calendar's first weekday (Sunday in Quebec French,
+    /// Monday in much of Europe); it is empty when tomorrow already ends
+    /// the week. Anything after is « Plus tard ».
     public static func of(_ assignment: Assignment, at now: Date, calendar: Calendar = .current) -> AssignmentPeriod {
         if assignment.isDone { return .done }
         if assignment.due < now { return .overdue }
@@ -159,8 +162,10 @@ public enum AssignmentPeriod: Int, CaseIterable, Identifiable, Comparable, Hasha
         switch days {
         case ...0: return .today
         case 1: return .tomorrow
-        case 2..<7: return .thisWeek
-        default: return .later
+        default:
+            // `end` is the start of next week.
+            guard let week = calendar.dateInterval(of: .weekOfYear, for: now) else { return .later }
+            return assignment.due < week.end ? .thisWeek : .later
         }
     }
 }

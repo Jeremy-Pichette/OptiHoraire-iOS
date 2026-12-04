@@ -218,6 +218,10 @@ public final class Store {
         }
         NSUbiquitousKeyValueStore.default.set(data, forKey: Self.cloudKey)
         NSUbiquitousKeyValueStore.default.synchronize()
+        // iCloud now holds the whole library, in the current format.
+        if library.isFromOlderVersion {
+            library.forgetOlderFormat()
+        }
         refreshCloudStatus()
     }
 
@@ -272,7 +276,12 @@ public final class Store {
         if cloudStatus != .tooLarge { cloudStatus = .active }
     }
 
-    /// Keeps whichever copy was edited last.
+    /// Keeps whichever copy was edited last. A copy saved by an older
+    /// version of the app lacks what that version did not know about
+    /// (scenarios, locks, assignments): it is completed from the other copy
+    /// and sent back to iCloud, so nothing is lost on any device. After a
+    /// change of iCloud account (`force`), the account's copy is taken as
+    /// it is.
     private func adoptCloudCopy(force: Bool = false) {
         if mode == nil,
            let raw = NSUbiquitousKeyValueStore.default.string(forKey: Self.cloudModeKey),
@@ -282,17 +291,38 @@ public final class Store {
             isAdoptingCloudCopy = false
         }
         guard let data = NSUbiquitousKeyValueStore.default.data(forKey: Self.cloudKey),
-              let remote = try? Library.decode(data),
-              force || remote.modifiedAt > library.modifiedAt
+              let remote = try? Library.decode(data)
         else { return }
+        if force {
+            adopt(remote, sendBack: false)
+        } else if remote.modifiedAt > library.modifiedAt {
+            if remote.isFromOlderVersion {
+                adopt(library.merging(olderFormatCopy: remote), sendBack: true)
+            } else {
+                adopt(remote, sendBack: false)
+            }
+        } else if library.isFromOlderVersion, !remote.isFromOlderVersion {
+            // This device's file was saved by an older version, after the
+            // copy on iCloud: keep its changes, and what it left out.
+            adopt(remote.merging(olderFormatCopy: library), sendBack: true)
+        }
+    }
+
+    /// Replaces the library with `copy`; `sendBack` stamps it as a new
+    /// change and pushes it to iCloud too.
+    private func adopt(_ copy: Library, sendBack: Bool) {
         cancelGeneration()
-        library = remote
-        if !scope.exists(in: remote.dataset) {
+        library = copy
+        if !scope.exists(in: copy.dataset) {
             scope = .everyone
         }
-        refreshProblems()
-        try? LibraryStore.save(library)
-        reloadWidgets()
+        if sendBack {
+            commit()
+        } else {
+            refreshProblems()
+            try? LibraryStore.save(library)
+            reloadWidgets()
+        }
     }
 
     private func reloadWidgets() {

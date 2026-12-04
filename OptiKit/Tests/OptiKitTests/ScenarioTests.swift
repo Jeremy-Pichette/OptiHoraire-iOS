@@ -303,3 +303,165 @@ private func failureReasons(_ outcome: GenerationOutcome) -> [String]? {
         #expect(comparison.isBetter(.placed, for: comparison.scenarios[1]) == false)
     }
 }
+
+/// A copy saved by an older version lacks what it did not know about; the
+/// newer version puts it back instead of losing it.
+@Suite struct OlderVersionMergeTests {
+    private let later = fixedDate.addingTimeInterval(3_600)
+
+    /// Two scenarios (the first active, one session locked) and an
+    /// assignment.
+    private func makeLocal() throws -> Library {
+        var library = Library(dataset: .sample, schedule: try generated(seed: 7), modifiedAt: fixedDate)
+        let first = try #require(library.schedule?.placements.first)
+        library.setLocked(true, placementID: first.id)
+        try library.duplicateScenario(named: "Option du soir", activate: false, now: fixedDate)
+        try library.saveAssignment(Assignment(title: "Rapport de labo", due: later))
+        return library
+    }
+
+    /// `library` saved by a version that knew none of `keys`, and wrote no
+    /// locks if it did not know scenarios.
+    private func saved(_ library: Library, without keys: [String]) throws -> Library {
+        var object = try #require(JSONSerialization.jsonObject(with: library.encoded()) as? [String: Any])
+        for key in keys { object.removeValue(forKey: key) }
+        if keys.contains("scenarios"), var schedule = object["schedule"] as? [String: Any] {
+            schedule.removeValue(forKey: "locked")
+            object["schedule"] = schedule
+        }
+        return try Library.decode(JSONSerialization.data(withJSONObject: object))
+    }
+
+    private let oldest = ["scenarios", "activeScenario", "assignments"]
+
+    @Test func `absent fields are told apart from empty ones`() throws {
+        var current = try makeLocal()
+        current.removeAssignments(Set(current.assignments.map(\.id)))
+        let decoded = try Library.decode(current.encoded())
+        #expect(!decoded.isFromOlderVersion)
+
+        let old = try saved(current, without: oldest)
+        #expect(old.decodedWithoutScenarios)
+        #expect(old.decodedWithoutAssignments)
+        // Bookkeeping only: the contents decide equality.
+        var plain = old
+        plain.forgetOlderFormat()
+        #expect(!plain.isFromOlderVersion)
+        #expect(plain == old)
+
+        let noAssignments = try saved(current, without: ["assignments"])
+        #expect(!noAssignments.decodedWithoutScenarios)
+        #expect(noAssignments.decodedWithoutAssignments)
+    }
+
+    @Test func `the oldest copy keeps the other scenarios and the assignments`() throws {
+        let local = try makeLocal()
+        let secondary = try #require(local.scenarios.last)
+        var edited = local
+        edited.schedule = try generated(seed: 99)
+        edited.modifiedAt = later
+        let remote = try saved(edited, without: oldest)
+        #expect(remote.scenarios.count == 1)
+        #expect(remote.assignments.isEmpty)
+
+        let merged = local.merging(olderFormatCopy: remote)
+        #expect(!merged.isFromOlderVersion)
+        #expect(merged.scenarios.map(\.id) == local.scenarios.map(\.id))
+        #expect(merged.scenarios.map(\.name) == ["Scénario A", "Option du soir"])
+        #expect(merged.activeScenarioID == local.activeScenarioID)
+        #expect(merged.schedule?.placements == edited.schedule?.placements)
+        #expect(merged.scenario(secondary.id)?.schedule == secondary.schedule)
+        #expect(merged.assignments == local.assignments)
+        #expect(merged.dataset == remote.dataset)
+        #expect(merged.modifiedAt == later)
+
+        // Saved again, everything is there for the next device.
+        let reopened = try Library.decode(merged.encoded())
+        #expect(reopened == merged)
+        #expect(!reopened.isFromOlderVersion)
+    }
+
+    @Test func `the copy's schedule goes to the scenario that was active`() throws {
+        var local = try makeLocal()
+        let secondary = try #require(local.scenarios.last)
+        try local.activateScenario(secondary.id)
+        let primary = local.scenario(Scenario.primaryID)
+        var edited = local
+        edited.schedule = nil
+        edited.modifiedAt = later
+        let merged = local.merging(olderFormatCopy: try saved(edited, without: oldest))
+        #expect(merged.activeScenarioID == secondary.id)
+        #expect(merged.schedule == nil)
+        #expect(merged.scenario(Scenario.primaryID) == primary)
+    }
+
+    @Test func `locks stay only on sessions still in place`() throws {
+        var local = Library(dataset: .sample, schedule: try generated(seed: 7), modifiedAt: fixedDate)
+        let placements = try #require(local.schedule?.placements)
+        try #require(placements.count >= 3)
+        let kept = placements[0], moved = placements[1], removed = placements[2]
+        for placement in [kept, moved, removed] {
+            local.setLocked(true, placementID: placement.id)
+        }
+
+        var edited = local
+        var schedule = try #require(edited.schedule)
+        schedule.placements[1].day = (moved.day + 1) % Week.days.count
+        schedule.placements.remove(at: 2)
+        schedule.lockedIDs = []
+        edited.schedule = schedule
+        edited.modifiedAt = later
+
+        let merged = local.merging(olderFormatCopy: try saved(edited, without: oldest))
+        #expect(merged.schedule?.lockedIDs == [kept.id])
+        #expect(merged.schedule?.placements == schedule.placements)
+    }
+
+    @Test func `a copy that knew scenarios keeps its own and its locks`() throws {
+        var local = try makeLocal()
+        var edited = local
+        let secondary = try #require(edited.scenarios.last)
+        try edited.renameScenario(secondary.id, to: "Option du matin")
+        edited.unlockAll()
+        edited.modifiedAt = later
+        let remote = try saved(edited, without: ["assignments"])
+        // An assignment added here meanwhile is not lost either.
+        try local.saveAssignment(Assignment(title: "Lecture", kind: .reading, due: later))
+
+        let merged = local.merging(olderFormatCopy: remote)
+        #expect(merged.scenarios.map(\.name) == ["Scénario A", "Option du matin"])
+        #expect(merged.lockedPlacements.isEmpty)
+        #expect(merged.assignments == local.assignments)
+    }
+
+    @Test func `a copy in the current format is taken as it is`() throws {
+        let local = try makeLocal()
+        var edited = local
+        edited.removeAssignments(Set(edited.assignments.map(\.id)))
+        try edited.removeScenario(try #require(edited.scenarios.last).id)
+        edited.modifiedAt = later
+        let remote = try Library.decode(edited.encoded())
+
+        let merged = local.merging(olderFormatCopy: remote)
+        #expect(merged == remote)
+        // Deleted there on purpose: stays deleted.
+        #expect(merged.assignments.isEmpty)
+        #expect(merged.scenarios.count == 1)
+    }
+
+    @Test func `a local file from an older version keeps its changes and what it lacked`() throws {
+        // On iCloud: the full library. On this device, saved later by an
+        // older version: a new schedule, nothing else.
+        let cloud = try makeLocal()
+        var edited = cloud
+        edited.schedule = try generated(seed: 99)
+        edited.modifiedAt = later
+        let file = try saved(edited, without: oldest)
+
+        let merged = cloud.merging(olderFormatCopy: file)
+        #expect(merged.schedule?.placements == edited.schedule?.placements)
+        #expect(merged.scenarios.count == 2)
+        #expect(merged.assignments == cloud.assignments)
+        #expect(merged.modifiedAt == later)
+    }
+}

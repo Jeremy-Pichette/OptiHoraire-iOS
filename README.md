@@ -105,6 +105,12 @@ exportée avec une règle qui nomme l’équipe :
 3. `Tools/resign_mac.sh chemin/vers/OptiHoraire.pkg`
 4. Glissez `resigned/OptiHoraire.pkg` dans Transporter, puis *Livrer*.
 
+Plus simple : lancez le flux **Build** avec « Envoyer sur TestFlight ». Pour le
+Mac et l’Apple TV, il ne fait que l’export : téléchargez l’artefact
+`OptiHoraire-OptiHoraireMac-<n>` ou `OptiHoraire-OptiHoraireTV-<n>` de
+l’exécution, puis passez à l’étape 3 (`Tools/resign_tv.sh chemin/vers/OptiHoraire.ipa`
+pour l’Apple TV, même cause : erreur 90035). Le numéro de build est déjà le bon.
+
 ## Compatibilité
 
 - iOS et iPadOS 18, macOS 15, watchOS 11, tvOS 18 et visionOS 2 au minimum.

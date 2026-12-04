@@ -38,8 +38,12 @@ struct WatchRootView: View {
         let library = store.library
         let items = library.occurrences(from: date, days: 7, scope: store.scope, mode: store.mode)
             .filter { $0.end > date }
+        // Late ones first, then by due date. No subscription check here: the
+        // watch cannot read it, and assignments only exist once a Plus
+        // subscriber has entered them on the iPhone, iPad or Mac.
+        let pending = library.pendingAssignments()
         let palette = Palette(store.dataset)
-        if items.isEmpty {
+        if items.isEmpty, pending.isEmpty {
             ContentUnavailableView(
                 "Rien de prévu",
                 systemImage: "calendar",
@@ -55,6 +59,17 @@ struct WatchRootView: View {
                     } header: {
                         Text(isNow ? "En cours" : "À venir")
                     }
+                } else {
+                    Section {
+                        Text("Aucun cours ni événement d’ici sept jours.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    } header: {
+                        Text("Horaire")
+                    }
+                }
+                if !pending.isEmpty {
+                    WatchPendingSection(pending: pending, palette: palette, now: date)
                 }
                 let days = Dictionary(grouping: items.dropFirst()) { Calendar.current.startOfDay(for: $0.start) }
                 ForEach(days.keys.sorted(), id: \.self) { day in
@@ -66,7 +81,7 @@ struct WatchRootView: View {
                         }
                     }
                 }
-                if !library.usesAgenda(in: store.mode), !store.dataset.isEmpty {
+                if !items.isEmpty, !library.usesAgenda(in: store.mode), !store.dataset.isEmpty {
                     let title = store.scope.title(in: store.dataset)
                     Section {
                         NavigationLink {
@@ -219,6 +234,100 @@ private struct OccurrenceDetail: View {
         .font(.body)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
+    }
+}
+
+// MARK: - À remettre
+
+/// The next few assignments, right after the next class: late ones first.
+/// Read-only on the wrist; « Tout afficher » opens the full list.
+private struct WatchPendingSection: View {
+    let pending: [Assignment]
+    let palette: Palette
+    let now: Date
+
+    private static let shown = 3
+
+    var body: some View {
+        Section {
+            ForEach(pending.prefix(Self.shown)) { assignment in
+                WatchAssignmentLink(assignment: assignment, palette: palette, now: now)
+            }
+            if pending.count > Self.shown {
+                NavigationLink {
+                    WatchAssignmentsList()
+                } label: {
+                    Label("Tout afficher (\(pending.count))", systemImage: "checklist")
+                }
+                .accessibilityLabel("Tout afficher, \(AssignmentWording.count(pending.count)) à remettre")
+                .accessibilityInputLabels([Text("Tout afficher"), Text("Travaux")])
+            }
+        } header: {
+            Label("À remettre", systemImage: "checklist")
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("À remettre, \(AssignmentWording.count(pending.count))")
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+}
+
+/// Every assignment still to do, grouped by due date (« En retard »,
+/// « Aujourd’hui », « Demain »…). Kept current minute by minute, so one due
+/// at noon moves to « En retard » on its own.
+private struct WatchAssignmentsList: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            let now = context.date
+            let sections = store.library.pendingAssignmentSections(at: now)
+            let palette = Palette(store.dataset)
+            if sections.isEmpty {
+                ContentUnavailableView(
+                    "Rien à remettre",
+                    systemImage: "checkmark.circle",
+                    description: Text("Les devoirs et examens se saisissent sur l’iPhone, l’iPad ou le Mac."))
+            } else {
+                List {
+                    ForEach(sections) { section in
+                        Section {
+                            ForEach(section.assignments) { assignment in
+                                WatchAssignmentLink(assignment: assignment, palette: palette, now: now)
+                            }
+                        } header: {
+                            Label(section.period.title, systemImage: section.period.systemImage)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel("\(section.period.title), \(AssignmentWording.count(section.assignments.count))")
+                                .accessibilityAddTraits(.isHeader)
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle("À remettre")
+    }
+}
+
+private struct WatchAssignmentLink: View {
+    let assignment: Assignment
+    let palette: Palette
+    let now: Date
+
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let course = store.library.assignmentCourse(assignment.courseID)
+        NavigationLink {
+            // A ScrollView, so the Digital Crown scrolls long notes.
+            ScrollView {
+                AssignmentFacts(assignment: assignment, course: course, palette: palette, now: now)
+            }
+            .navigationTitle(assignment.kind.label)
+        } label: {
+            PendingAssignmentRow(assignment: assignment, course: course, palette: palette, now: now)
+        }
+        .accessibilityHint("Affiche le détail.")
+        .accessibilityInputLabels([Text(assignment.title)])
     }
 }
 

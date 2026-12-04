@@ -36,6 +36,14 @@ struct TVRootView: View {
             Tab("Par jour", systemImage: "list.bullet.rectangle") {
                 TVDaysScreen()
             }
+            // Only once there is something to show. No subscription check:
+            // the Apple TV cannot read it, and assignments only exist once a
+            // Plus subscriber has entered them on another device.
+            if !store.assignments.isEmpty {
+                Tab("À remettre", systemImage: "checklist") {
+                    TVAssignmentsScreen()
+                }
+            }
             Tab("Générer", systemImage: "wand.and.sparkles") {
                 TVGenerateScreen()
             }
@@ -227,6 +235,89 @@ struct TVAgendaScreen: View {
             .padding(.horizontal, 60)
             .padding(.vertical, 20)
         }
+    }
+}
+
+/// « À remettre », read from across the room: what is still to do, late
+/// ones first, grouped by due date. Read-only: each card opens the details,
+/// nothing here changes an assignment.
+private struct TVAssignmentsScreen: View {
+    @Environment(Store.self) private var store
+    @State private var selected: Assignment?
+
+    var body: some View {
+        NavigationStack {
+            // Refreshed every minute, so one due at noon moves to « En
+            // retard » on its own.
+            TimelineView(.everyMinute) { context in
+                content(at: context.date)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func content(at now: Date) -> some View {
+        let sections = store.library.pendingAssignmentSections(at: now)
+        let palette = Palette(store.dataset)
+        if sections.isEmpty {
+            ContentUnavailableView {
+                Label(store.assignments.isEmpty ? "Rien à remettre" : "Tout est fait", systemImage: "checkmark.circle")
+            } description: {
+                Text("Les devoirs et examens se saisissent sur l’iPhone, l’iPad ou le Mac, avec OptiHoraire Plus.")
+            }
+        } else {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 48) {
+                    ForEach(sections) { section in
+                        sectionView(section, palette: palette, now: now)
+                    }
+                }
+                .padding(.horizontal, 80)
+                .padding(.vertical, 40)
+            }
+            .sheet(item: $selected) { assignment in
+                ScrollView {
+                    AssignmentFacts(
+                        assignment: assignment,
+                        course: store.library.assignmentCourse(assignment.courseID),
+                        palette: palette,
+                        now: now)
+                    .frame(maxWidth: 1200, alignment: .leading)
+                    .padding(60)
+                    // Focusable, so the remote can scroll long notes.
+                    .focusable()
+                }
+            }
+        }
+    }
+
+    private func sectionView(_ section: AssignmentSection, palette: Palette, now: Date) -> some View {
+        VStack(alignment: .leading, spacing: 20) {
+            Label(section.period.title, systemImage: section.period.systemImage)
+                .font(.title3.weight(.semibold))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(section.period.title), \(AssignmentWording.count(section.assignments.count))")
+                .accessibilityAddTraits(.isHeader)
+            ForEach(section.assignments) { assignment in
+                let course = store.library.assignmentCourse(assignment.courseID)
+                Button {
+                    selected = assignment
+                } label: {
+                    PendingAssignmentRow(assignment: assignment, course: course, palette: palette, now: now)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 32)
+                    .padding(.vertical, 20)
+                }
+                .buttonStyle(.card)
+                .frame(maxWidth: 1400, alignment: .leading)
+                .accessibilityLabel(AssignmentWording.spoken(assignment, course: course?.name, now: now))
+                .accessibilityHint("Affiche le détail du travail.")
+                .accessibilityInputLabels([Text(assignment.title)])
+            }
+        }
+        // Swiping down from the last card of a period lands on the next
+        // period, not on whatever sits below.
+        .focusSection()
     }
 }
 

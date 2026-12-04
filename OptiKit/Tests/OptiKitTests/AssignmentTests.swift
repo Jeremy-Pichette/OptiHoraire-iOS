@@ -5,11 +5,19 @@ import Testing
 /// A whole-second date, so ISO 8601 round trips compare equal.
 private let referenceDate = Date(timeIntervalSince1970: 1_800_000_000)
 
-/// A fixed calendar, so « today » and « tomorrow » do not depend on where
-/// the tests run.
+/// A fixed calendar, so « today », « tomorrow » and « this week » do not
+/// depend on where the tests run. Quebec French: weeks start on Sunday.
 private var montreal: Calendar {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(identifier: "America/Toronto")!
+    calendar.locale = Locale(identifier: "fr_CA")
+    return calendar
+}
+
+/// The same, with weeks starting on Monday.
+private var mondayFirst: Calendar {
+    var calendar = montreal
+    calendar.firstWeekday = 2
     return calendar
 }
 
@@ -92,6 +100,7 @@ private func date(day: Int, hour: Int, minute: Int = 0) -> Date {
 }
 
 @Suite struct AssignmentOrderTests {
+    /// Friday 15 January 2027 at noon.
     private let now = date(day: 0, hour: 12)
 
     @Test func `sorted soonest first, then by title`() {
@@ -108,9 +117,9 @@ private func date(day: Int, hour: Int, minute: Int = 0) -> Date {
         (0, 18, .today),
         (1, 0, .tomorrow),
         (1, 23, .tomorrow),
-        (2, 9, .thisWeek),
-        (6, 23, .thisWeek),
-        (7, 0, .later),
+        // Tomorrow, Saturday, ends the week: nothing falls in « Cette semaine ».
+        (2, 0, .later),
+        (6, 23, .later),
         (40, 12, .later),
     ])
     func `periods follow the due date`(day: Int, hour: Int, expected: AssignmentPeriod) {
@@ -144,6 +153,73 @@ private func date(day: Int, hour: Int, minute: Int = 0) -> Date {
             Assignment(title: "Un", due: date(day: 1, hour: 9)),
         ]
         #expect(library.pendingAssignments().map(\.title) == ["Un", "Deux"])
+    }
+}
+
+/// « Cette semaine »: from the day after tomorrow to the end of the
+/// calendar week. Day 0 is Friday 15 January 2027.
+@Suite struct AssignmentWeekTests {
+    @Test func `the Quebec French week starts on Sunday`() {
+        #expect(montreal.firstWeekday == 1)
+    }
+
+    @Test(arguments: [
+        (-2, 9, AssignmentPeriod.thisWeek),  // Wednesday
+        (1, 23, .thisWeek),                  // Saturday, the last day
+        (2, 0, .later),                      // Sunday starts the next week
+        (3, 9, .later),
+    ])
+    func `from Monday, a Sunday week runs to Saturday`(day: Int, hour: Int, expected: AssignmentPeriod) {
+        let monday = date(day: -4, hour: 12)
+        let assignment = Assignment(title: "Devoir", due: date(day: day, hour: hour))
+        #expect(AssignmentPeriod.of(assignment, at: monday, calendar: montreal) == expected)
+    }
+
+    @Test(arguments: [
+        (-2, 9, AssignmentPeriod.thisWeek),  // Wednesday
+        (1, 23, .thisWeek),                  // Saturday
+        (2, 23, .thisWeek),                  // Sunday, the last day
+        (3, 0, .later),                      // Monday starts the next week
+    ])
+    func `from Monday, a Monday week runs to Sunday`(day: Int, hour: Int, expected: AssignmentPeriod) {
+        let monday = date(day: -4, hour: 12)
+        let assignment = Assignment(title: "Devoir", due: date(day: day, hour: hour))
+        #expect(AssignmentPeriod.of(assignment, at: monday, calendar: mondayFirst) == expected)
+    }
+
+    @Test(arguments: [
+        (3, 9, AssignmentPeriod.tomorrow),   // Monday
+        (4, 9, .thisWeek),                   // Tuesday
+        (8, 23, .thisWeek),                  // Saturday
+        (9, 0, .later),                      // the Sunday after
+    ])
+    func `on Sunday, a Sunday week has just begun`(day: Int, hour: Int, expected: AssignmentPeriod) {
+        let sunday = date(day: 2, hour: 12)
+        let assignment = Assignment(title: "Devoir", due: date(day: day, hour: hour))
+        #expect(AssignmentPeriod.of(assignment, at: sunday, calendar: montreal) == expected)
+    }
+
+    @Test func `no « Cette semaine » section when tomorrow ends the week`() {
+        let assignments = [
+            Assignment(title: "Samedi", due: date(day: 1, hour: 9)),
+            Assignment(title: "Dimanche", due: date(day: 2, hour: 9)),
+            Assignment(title: "Lundi", due: date(day: 3, hour: 9)),
+        ]
+        // Friday, Sunday week: Saturday is tomorrow and ends the week.
+        let friday = date(day: 0, hour: 12)
+        let sunday = Assignment.sections(assignments, at: friday, calendar: montreal)
+        #expect(sunday.map(\.period) == [.tomorrow, .later])
+        #expect(sunday.last?.assignments.map(\.title) == ["Dimanche", "Lundi"])
+
+        // Saturday, Monday week: Sunday is tomorrow and ends the week.
+        let saturday = date(day: 1, hour: 6)
+        let monday = Assignment.sections(assignments, at: saturday, calendar: mondayFirst)
+        #expect(monday.map(\.period) == [.today, .tomorrow, .later])
+
+        // Friday, Monday week: Sunday is still this week.
+        let mixed = Assignment.sections(assignments, at: friday, calendar: mondayFirst)
+        #expect(mixed.map(\.period) == [.tomorrow, .thisWeek, .later])
+        #expect(mixed[1].assignments.map(\.title) == ["Dimanche"])
     }
 }
 

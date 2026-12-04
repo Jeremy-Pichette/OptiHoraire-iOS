@@ -14,6 +14,10 @@ public struct Library: Codable, Hashable, Sendable {
     /// Homework, exams, readings and projects (`Assignments.swift`), in the
     /// order they were added.
     public var assignments: [Assignment]
+    /// What the JSON this library was read from lacked because an older
+    /// version of the app wrote it (`Library.merging(olderFormatCopy:)`).
+    /// Never written, and ignored by `==` and `hash`.
+    var formatGaps = FormatGaps()
 
     public init(
         dataset: Dataset = Dataset(),
@@ -57,6 +61,11 @@ public struct Library: Codable, Hashable, Sendable {
         // cannot be read is left out rather than losing the whole library.
         let storedAssignments = try? container.decodeIfPresent([FailableAssignment].self, forKey: .assignments)
         assignments = storedAssignments?.compactMap(\.value) ?? []
+        // A missing key, not an empty list: written by a version that knew
+        // nothing of these, and would have dropped them.
+        formatGaps = FormatGaps(
+            lacksScenarios: !container.contains(.scenarios),
+            lacksAssignments: !container.contains(.assignments))
         let active = try container.decodeIfPresent(Schedule.self, forKey: .schedule)
 
         var seen = Set<Scenario.ID>()
@@ -101,6 +110,73 @@ public struct Library: Codable, Hashable, Sendable {
 
     public func encoded() throws -> Data {
         try JSONEncoder.library.encode(self)
+    }
+}
+
+// MARK: - Copies written by older versions
+
+/// The fields a stored library lacked because an older version of the app
+/// wrote it. Bookkeeping only: two libraries with the same contents are
+/// equal whatever format they were read from.
+struct FormatGaps: Hashable, Sendable {
+    /// Written before scenarios (and locked sessions) existed.
+    var lacksScenarios = false
+    /// Written before assignments existed.
+    var lacksAssignments = false
+
+    static func == (lhs: FormatGaps, rhs: FormatGaps) -> Bool { true }
+    func hash(into hasher: inout Hasher) {}
+}
+
+extension Library {
+    /// Read from a copy written by a version without scenarios: the other
+    /// scenarios and every lock were dropped when it was saved.
+    public var decodedWithoutScenarios: Bool { formatGaps.lacksScenarios }
+    /// Read from a copy written by a version without assignments: they were
+    /// dropped when it was saved.
+    public var decodedWithoutAssignments: Bool { formatGaps.lacksAssignments }
+    /// Saved by an older version of the app, which left out data it did not
+    /// know about.
+    public var isFromOlderVersion: Bool { decodedWithoutScenarios || decodedWithoutAssignments }
+
+    /// Once the library has been saved again in the current format, there
+    /// is nothing left to recover from another copy.
+    public mutating func forgetOlderFormat() {
+        formatGaps = FormatGaps()
+    }
+
+    /// `olderFormatCopy`, the more recent copy, completed with what the
+    /// version that saved it could not keep, taken from this library:
+    ///
+    /// - without assignments: this library's assignments;
+    /// - without scenarios: this library's scenarios, the active one taking
+    ///   the copy's schedule (the only one that version could see and
+    ///   change). This library's locks are kept on the sessions that are
+    ///   still in the same place, room included; the others are dropped.
+    ///
+    /// Everything else (data, agenda, date of the change) comes from the
+    /// copy. A copy in the current format is returned as it is.
+    public func merging(olderFormatCopy copy: Library) -> Library {
+        var merged = copy
+        merged.formatGaps = FormatGaps()
+        if copy.decodedWithoutAssignments {
+            merged.assignments = assignments
+        }
+        if copy.decodedWithoutScenarios {
+            var list = scenarios
+            let index = list.firstIndex { $0.id == activeScenarioID } ?? 0
+            var schedule = copy.schedule
+            if var updated = schedule, let previous = list[index].schedule {
+                let placements = Set(updated.placements)
+                let stillInPlace = previous.lockedPlacements.filter { placements.contains($0) }
+                updated.lockedIDs.formUnion(stillInPlace.map(\.id))
+                schedule = updated
+            }
+            list[index].schedule = schedule
+            merged.scenarios = list
+            merged.activeScenarioID = list[index].id
+        }
+        return merged
     }
 }
 
