@@ -535,6 +535,9 @@ jobs:
     permissions:
       actions: read
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Tools
       # Captures d’un flux précédent (facultatif), puis celles de ce flux par-dessus.
       - name: Base (parties du flux repris)
         if: inputs.reprendre_run
@@ -579,6 +582,8 @@ jobs:
           brut, out = pathlib.Path("brut"), pathlib.Path("captures")
           for src in sorted(brut.glob("*/*/*.png")):
               lang, device = src.parent.parent.name, src.parent.name
+              if device.endswith("(cadre)"):
+                  continue  # refait plus bas, à partir des captures sans cadre
               if device not in SIZES:
                   print(f"::warning::Dossier inconnu : {lang}/{device}")
                   continue
@@ -612,6 +617,10 @@ jobs:
                   if not count:
                       print(f"::warning::Aucune capture pour {lang}/{device}")
           PY
+      - name: Cadres d’iPhone et titres
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-inter) >/dev/null 2>&1 || echo "::warning::Police Inter non installée ; police de secours."
+          "$RUNNER_TEMP/venv/bin/python" -I Tools/cadres_captures.py captures
       - uses: actions/upload-artifact@v4
         with:
           name: captures-app-store
