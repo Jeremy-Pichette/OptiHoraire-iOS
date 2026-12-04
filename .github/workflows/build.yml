@@ -77,7 +77,11 @@ jobs:
             -configuration Debug \
             OPTI_BUNDLE_ID="$BUNDLE_ID" \
             CODE_SIGNING_ALLOWED=NO \
-            | xcbeautify --renderer github-actions
+            2>&1 | tee xcodebuild.log | xcbeautify --renderer github-actions
+      - name: Erreurs du compilateur
+        if: failure()
+        run: |
+          grep -E '\.swift:[0-9]+:[0-9]+: error' xcodebuild.log | sort -u | head -80 || true
 
   release:
     name: TestFlight (${{ matrix.name }})
