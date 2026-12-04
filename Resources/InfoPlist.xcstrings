@@ -18,6 +18,23 @@
         }
       }
     },
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OptiHoraire"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OptiHoraire"
+          }
+        }
+      }
+    },
     "NSCalendarsFullAccessUsageDescription" : {
       "comment" : "Demande d’accès aux calendriers (iPhone, iPad, Mac)",
       "localizations" : {

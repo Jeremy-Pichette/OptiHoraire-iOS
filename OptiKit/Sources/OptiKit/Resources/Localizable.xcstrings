@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
+    "%1$@ à %2$@" : {
+      "comment" : "Échéance : jour à une heure",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ at %2$@"
+          }
+        }
+      }
+    },
     "%@ (%@), séance %lld" : {
       "comment" : "Nom d’une séance verrouillée : nom du cours, code, numéro",
       "localizations" : {
@@ -1360,6 +1371,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "today"
+          }
+        }
+      }
+    },
+    "de %1$@ à %2$@" : {
+      "comment" : "Plage horaire lue par VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "from %1$@ to %2$@"
           }
         }
       }

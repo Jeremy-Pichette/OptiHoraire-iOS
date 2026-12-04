@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
+    "%1$@ à %2$@" : {
+      "comment" : "Échéance : jour à une heure",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ at %2$@"
+          }
+        }
+      }
+    },
     "%@ chaque semaine" : {
       "comment" : "Événement hebdomadaire, lu par VoiceOver; %@ est le jour en milieu de phrase (lundi / Monday)",
       "localizations" : {
@@ -8,6 +19,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "every %@"
+          }
+        }
+      }
+    },
+    "%@ de la note" : {
+      "comment" : "Pondération d’un travail; %@ est un pourcentage",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of the grade"
+          }
+        }
+      }
+    },
+    "%lld travaux" : {
+      "comment" : "Nombre de travaux (devoirs, examens…)",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld assignment"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld assignments"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld travail"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld travaux"
+                }
+              }
+            }
           }
         }
       }
@@ -254,6 +317,17 @@
         }
       }
     },
+    "aujourd’hui" : {
+      "comment" : "Échéance d’un travail, en milieu de phrase",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "today"
+          }
+        }
+      }
+    },
     "calendrier %@" : {
       "comment" : "Calendrier d’un événement, lu par VoiceOver",
       "localizations" : {
@@ -276,6 +350,28 @@
         }
       }
     },
+    "de %1$@ à %2$@" : {
+      "comment" : "Plage horaire lue par VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "from %1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "demain" : {
+      "comment" : "Échéance d’un travail, en milieu de phrase",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tomorrow"
+          }
+        }
+      }
+    },
     "en conflit" : {
       "comment" : "État d’un événement, lu par VoiceOver",
       "localizations" : {
@@ -287,6 +383,39 @@
         }
       }
     },
+    "en retard" : {
+      "comment" : "État d’un travail lu par VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "overdue"
+          }
+        }
+      }
+    },
+    "fait" : {
+      "comment" : "État d’un travail lu par VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "done"
+          }
+        }
+      }
+    },
+    "hier" : {
+      "comment" : "Échéance d’un travail, en milieu de phrase",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yesterday"
+          }
+        }
+      }
+    },
     "Élèves" : {
       "comment" : "Sélecteur de portée : en-tête",
       "localizations" : {
@@ -294,6 +423,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Students"
+          }
+        }
+      }
+    },
+    "à remettre %@" : {
+      "comment" : "Échéance d’un devoir, en milieu de phrase; %@ est « demain à 23 h 59 »",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "due %@"
           }
         }
       }

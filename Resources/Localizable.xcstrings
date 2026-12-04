@@ -56,6 +56,39 @@
         }
       }
     },
+    "%@ calendrier importé" : {
+      "comment" : "Limite de la version gratuite (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ imported calendars"
+          }
+        }
+      }
+    },
+    "%@ chevauchements à régler" : {
+      "comment" : "Bannière : nombre de chevauchements à régler (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ overlaps to resolve"
+          }
+        }
+      }
+    },
+    "%@ cours" : {
+      "comment" : "Nombre de cours (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ courses"
+          }
+        }
+      }
+    },
     "%@ de %@ à %@" : {
       "comment" : "VoiceOver, Apple TV : jour de la semaine, début, fin",
       "localizations" : {
@@ -166,6 +199,28 @@
         }
       }
     },
+    "%@ horaires comparés" : {
+      "comment" : "Statistique de génération (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ schedules compared"
+          }
+        }
+      }
+    },
+    "%@ laissés de côté (journées entières, annulés ou passés)." : {
+      "comment" : "Résumé d’import : événements ignorés (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ skipped (all-day, canceled, or past)."
+          }
+        }
+      }
+    },
     "%@ par semaine" : {
       "comment" : "Lecture VoiceOver : durée hebdomadaire d’un cours",
       "localizations" : {
@@ -177,6 +232,28 @@
         }
       }
     },
+    "%@ placements examinés" : {
+      "comment" : "Statistique de génération (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ placements examined"
+          }
+        }
+      }
+    },
+    "%@ places" : {
+      "comment" : "Nombre de places d’un local (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ seats"
+          }
+        }
+      }
+    },
     "%@ pour %@" : {
       "comment" : "Studio (abonnement, Réglages, rappels, Activité en direct, devoirs)",
       "localizations" : {
@@ -184,6 +261,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ for %2$@"
+          }
+        }
+      }
+    },
+    "%@ reviennent chaque semaine." : {
+      "comment" : "Résumé d’import : événements hebdomadaires (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ repeat every week."
+          }
+        }
+      }
+    },
+    "%@ scénarios" : {
+      "comment" : "Nombre de scénarios (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ scenarios"
+          }
+        }
+      }
+    },
+    "%@ sur %@" : {
+      "comment" : "Lecture VoiceOver : séances placées sur le total (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of %@"
+          }
+        }
+      }
+    },
+    "%@ séances" : {
+      "comment" : "Nombre de séances (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sessions"
+          }
+        }
+      }
+    },
+    "%@ séances placées sur %@" : {
+      "comment" : "Lecture VoiceOver : séances placées sur le total (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of %@ sessions placed"
+          }
+        }
+      }
+    },
+    "%@ séances verrouillées" : {
+      "comment" : "Nombre de séances verrouillées (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ locked sessions"
+          }
+        }
+      }
+    },
+    "%@ travaux" : {
+      "comment" : "Nombre de travaux dans une section, lu par VoiceOver (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ assignments"
           }
         }
       }
@@ -261,6 +415,94 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ at %2$@, room %3$@"
+          }
+        }
+      }
+    },
+    "%@ à remettre" : {
+      "comment" : "Widget : nombre de travaux à remettre (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ due"
+          }
+        }
+      }
+    },
+    "%@ à remettre, %@ en retard" : {
+      "comment" : "Widget : nombre de travaux à remettre, puis nombre en retard (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld due, %2$lld overdue"
+          }
+        }
+      }
+    },
+    "%@ éléments supprimés" : {
+      "comment" : "Annonce VoiceOver après suppression (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ items deleted"
+          }
+        }
+      }
+    },
+    "%@ événements" : {
+      "comment" : "Nombre d’événements d’un calendrier (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ events"
+          }
+        }
+      }
+    },
+    "%@ événements ajoutés." : {
+      "comment" : "Annonce VoiceOver après import (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ events added."
+          }
+        }
+      }
+    },
+    "%@ événements en chevauchent d’autres" : {
+      "comment" : "Nombre d’événements importés qui chevauchent (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ events overlap others"
+          }
+        }
+      }
+    },
+    "%@ événements n’ont pas été ajoutés : ils chevauchent d’autres événements." : {
+      "comment" : "Message après import : plusieurs événements refusés (toujours 2 ou plus) (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ events weren’t added because they overlap other events."
+          }
+        }
+      }
+    },
+    "%@ événements." : {
+      "comment" : "Résumé d’import : nombre d’événements (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ events."
           }
         }
       }
@@ -371,6 +613,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@; %2$@ of total waiting time."
+          }
+        }
+      }
+    },
+    "%@ ans" : {
+      "comment" : "Durée d’une offre StoreKit (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ years"
+          }
+        }
+      }
+    },
+    "%@ jours" : {
+      "comment" : "Durée d’une offre StoreKit (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ days"
+          }
+        }
+      }
+    },
+    "%@ minutes avant" : {
+      "comment" : "Choix du délai des rappels (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ minutes before"
+          }
+        }
+      }
+    },
+    "%@ mois" : {
+      "comment" : "Durée d’une offre StoreKit (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ months"
+          }
+        }
+      }
+    },
+    "%@ scénarios au plus" : {
+      "comment" : "Bulle d’aide : limite du nombre de scénarios (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to %@ scenarios"
+          }
+        }
+      }
+    },
+    "%@ scénarios au plus : supprimez-en un pour en créer un autre." : {
+      "comment" : "Limite du nombre de scénarios (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to %@ scenarios. Delete one to create another."
+          }
+        }
+      }
+    },
+    "%@ semaines" : {
+      "comment" : "Durée d’une offre StoreKit (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ weeks"
           }
         }
       }
@@ -1684,6 +2003,17 @@
         }
       }
     },
+    "Ajoute %@ événements." : {
+      "comment" : "Indice VoiceOver du bouton Ajouter (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds %@ events."
+          }
+        }
+      }
+    },
     "Ajoute %lld événements." : {
       "comment" : "Indice VoiceOver du bouton Ajouter",
       "localizations" : {
@@ -2022,6 +2352,17 @@
         }
       }
     },
+    "Aucun horaire trouvé. %@ raisons dans la liste." : {
+      "comment" : "Annonce VoiceOver après un échec (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No schedule found. %@ reasons in the list."
+          }
+        }
+      }
+    },
     "Aucun horaire trouvé. %lld raisons dans la liste." : {
       "comment" : "Annonce VoiceOver après un échec",
       "localizations" : {
@@ -2081,6 +2422,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No Events"
+          }
+        }
+      }
+    },
+    "Aucun événement à l’horaire dans les %@ prochaines semaines. Choisissez d’autres calendriers." : {
+      "comment" : "Avis : rien à importer (nombre de semaines, 10) (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No events scheduled in the next %@ weeks. Choose other calendars."
           }
         }
       }
@@ -2294,6 +2646,17 @@
         }
       }
     },
+    "Cet événement en chevauche %@ autres" : {
+      "comment" : "Titre de confirmation de chevauchement (toujours 2 ou plus) (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Event Overlaps %@ Others"
+          }
+        }
+      }
+    },
     "Cet événement en chevauche %lld autres" : {
       "comment" : "Titre de confirmation de chevauchement (toujours 2 ou plus)",
       "localizations" : {
@@ -2477,6 +2840,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Overlap %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "Chevauchement réglé. Il en reste %@." : {
+      "comment" : "Annonce VoiceOver (nombre restant) (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overlap resolved. %@ left."
           }
         }
       }
@@ -2782,6 +3156,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "College"
+          }
+        }
+      }
+    },
+    "Dans %@ minutes" : {
+      "comment" : "Titre de la notification de rappel de cours (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@ minutes"
           }
         }
       }
@@ -3157,6 +3542,28 @@
         }
       }
     },
+    "Emploi du temps de la semaine, %@ événements" : {
+      "comment" : "VoiceOver, Apple TV : nombre d’événements de la semaine (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This week’s timetable, %@ events"
+          }
+        }
+      }
+    },
+    "Emploi du temps de la semaine, %@ événements, dont des chevauchements à régler" : {
+      "comment" : "VoiceOver, Apple TV : nombre d’événements de la semaine, avec chevauchements (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This week’s timetable, %@ events, including overlaps to resolve"
+          }
+        }
+      }
+    },
     "Emploi du temps de la semaine, %lld événements" : {
       "comment" : "VoiceOver, Apple TV : nombre d’événements de la semaine",
       "localizations" : {
@@ -3389,6 +3796,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next: %1$@%2$@, at %3$@"
+          }
+        }
+      }
+    },
+    "Et %@ autres" : {
+      "comment" : "Nombre d’éléments non affichés (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "And %@ more"
+          }
+        }
+      }
+    },
+    "Et %@ autres problèmes." : {
+      "comment" : "Dernière ligne de la liste des problèmes (nombre restant) (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "And %@ other problems."
           }
         }
       }
@@ -3706,6 +4135,17 @@
         }
       }
     },
+    "Garde en place %@ séances verrouillées." : {
+      "comment" : "Indice VoiceOver du bouton Régénérer le reste (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeps %@ locked sessions in place."
+          }
+        }
+      }
+    },
     "Garde en place %lld séances verrouillées." : {
       "comment" : "Indice VoiceOver du bouton Régénérer le reste",
       "localizations" : {
@@ -3824,6 +4264,28 @@
         }
       }
     },
+    "Gratuit jusqu’à %@ cours et un calendrier importé ; Plus complète l’emploi du temps et va jusqu’à %@ cours, Pro planifie sans limite." : {
+      "comment" : "Studio (abonnement, Réglages, rappels, Activité en direct, devoirs) (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free up to %1$lld courses and one imported calendar; Plus completes the agenda and goes up to %2$lld courses, Pro plans without limits."
+          }
+        }
+      }
+    },
+    "Gratuit jusqu’à %@ cours ; %@ cours avec OptiHoraire Plus, sans limite avec OptiHoraire Pro." : {
+      "comment" : "Studio (abonnement, Réglages, rappels, Activité en direct, devoirs) (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free up to %1$lld courses; %2$lld courses with OptiHoraire Plus, unlimited with OptiHoraire Pro."
+          }
+        }
+      }
+    },
     "Gratuit jusqu’à %lld cours et un calendrier importé ; Plus complète l’emploi du temps et va jusqu’à %lld cours, Pro planifie sans limite." : {
       "comment" : "Studio (abonnement, Réglages, rappels, Activité en direct, devoirs)",
       "localizations" : {
@@ -3846,6 +4308,17 @@
         }
       }
     },
+    "Gratuit pour tous : consulter l’horaire, les widgets, la montre, l’Apple TV, Siri, la synchronisation iCloud, l’emploi du temps avec un calendrier importé et la planification jusqu’à %@ cours. Plus : l’emploi du temps complet, les devoirs et examens, et jusqu’à %@ cours. Pro : la planification sans limite." : {
+      "comment" : "Studio (abonnement, Réglages, rappels, Activité en direct, devoirs) (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free for everyone: viewing your schedule, widgets, Apple Watch, Apple TV, Siri, iCloud sync, an agenda with one imported calendar, and planning up to %1$lld courses. Plus: the full agenda, assignments and exams, and up to %2$lld courses. Pro: unlimited planning."
+          }
+        }
+      }
+    },
     "Gratuit pour tous : consulter l’horaire, les widgets, la montre, l’Apple TV, Siri, la synchronisation iCloud, l’emploi du temps avec un calendrier importé et la planification jusqu’à %lld cours. Plus : l’emploi du temps complet, les devoirs et examens, et jusqu’à %lld cours. Pro : la planification sans limite." : {
       "comment" : "Studio (abonnement, Réglages, rappels, Activité en direct, devoirs)",
       "localizations" : {
@@ -3853,6 +4326,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Free for everyone: viewing your schedule, widgets, Apple Watch, Apple TV, Siri, iCloud sync, an agenda with one imported calendar, and planning up to %1$lld courses. Plus: the full agenda, assignments and exams, and up to %2$lld courses. Pro: unlimited planning."
+          }
+        }
+      }
+    },
+    "Grille de la semaine, %@ séances, %@" : {
+      "comment" : "VoiceOver, Apple TV : nombre de séances (≥ 2), puis les jours occupés (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Week grid, %1$lld sessions, %2$@"
           }
         }
       }
@@ -4847,6 +5331,17 @@
         }
       }
     },
+    "Local de la séance %@" : {
+      "comment" : "Sélecteur : type de local pour la séance n (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room for Session %@"
+          }
+        }
+      }
+    },
     "Local de la séance %lld" : {
       "comment" : "Sélecteur : type de local pour la séance n",
       "localizations" : {
@@ -5085,6 +5580,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Best"
+          }
+        }
+      }
+    },
+    "Meilleur score : %@" : {
+      "comment" : "Statistique de génération (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best score: %@"
           }
         }
       }
@@ -5448,6 +5954,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OptiHoraire doesn’t have access to Calendar. Allow it in your device’s Settings."
+          }
+        }
+      }
+    },
+    "OptiHoraire · %@ · page %@ sur %@" : {
+      "comment" : "Pied de page PDF (date d’impression, numéro de page, nombre de pages) (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OptiHoraire · %1$@ · Page %2$lld of %3$lld"
           }
         }
       }
@@ -5969,6 +6486,17 @@
         }
       }
     },
+    "Pour chaque travail non fait des %@ prochains jours. Les rappels de cours et de devoirs partagent la limite de notifications du système : les plus proches passent d’abord." : {
+      "comment" : "Studio (abonnement, Réglages, rappels, Activité en direct, devoirs) (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For each unfinished assignment in the next %@ days. Course and assignment reminders share the system’s notification limit: the soonest come first."
+          }
+        }
+      }
+    },
     "Pour chaque travail non fait des %lld prochains jours. Les rappels de cours et de devoirs partagent la limite de notifications du système : les plus proches passent d’abord." : {
       "comment" : "Studio (abonnement, Réglages, rappels, Activité en direct, devoirs)",
       "localizations" : {
@@ -6218,6 +6746,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reminders"
+          }
+        }
+      }
+    },
+    "Rappels activés, %@ minutes avant chaque séance." : {
+      "comment" : "Studio (abonnement, Réglages, rappels, Activité en direct, devoirs) (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminders turned on, %@ minutes before each session."
           }
         }
       }
@@ -6772,6 +7311,17 @@
         }
       }
     },
+    "Score %@, priorité %@" : {
+      "comment" : "Lecture VoiceOver : score et priorité (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Score %@, priority: %@"
+          }
+        }
+      }
+    },
     "Score %lld, priorité %@" : {
       "comment" : "Lecture VoiceOver : score et priorité",
       "localizations" : {
@@ -7014,6 +7564,28 @@
         }
       }
     },
+    "Supprimer %@ éléments" : {
+      "comment" : "Menu contextuel : supprimer plusieurs éléments (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %@ Items"
+          }
+        }
+      }
+    },
+    "Supprimer %@ éléments ?" : {
+      "comment" : "Confirmation de suppression multiple (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %@ Items?"
+          }
+        }
+      }
+    },
     "Supprimer %lld éléments" : {
       "comment" : "Menu contextuel : supprimer plusieurs éléments",
       "localizations" : {
@@ -7169,6 +7741,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete…"
+          }
+        }
+      }
+    },
+    "Séance %@" : {
+      "comment" : "Libellé : numéro de séance (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session %@"
           }
         }
       }
@@ -7356,6 +7939,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show All"
+          }
+        }
+      }
+    },
+    "Tout afficher (%@)" : {
+      "comment" : "Montre : bouton vers la liste complète des travaux (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show All (%@)"
           }
         }
       }
@@ -7598,6 +8192,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "One section per course."
+          }
+        }
+      }
+    },
+    "Une notification %@ minutes avant chaque séance des %@ prochains jours : l’emploi du temps ou l’horaire généré, selon l’utilisation choisie. Tout reste sur l’appareil." : {
+      "comment" : "Studio (abonnement, Réglages, rappels, Activité en direct, devoirs) (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A notification %1$lld minutes before each session in the next %2$lld days, from your agenda or the generated schedule depending on how you use the app. Everything stays on this device."
           }
         }
       }
@@ -7982,6 +8587,17 @@
         }
       }
     },
+    "et %@ autres" : {
+      "comment" : "Suite de « Chevauche « … » » : nombre d’autres événements (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "and %@ others"
+          }
+        }
+      }
+    },
     "et %lld autres" : {
       "comment" : "Suite de « Chevauche « … » » : nombre d’autres événements",
       "localizations" : {
@@ -8052,6 +8668,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "generated %@"
+          }
+        }
+      }
+    },
+    "jusqu’à %@ cours" : {
+      "comment" : "Limite de planification d’un niveau (nombre déjà mis en forme)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "up to %@ courses"
           }
         }
       }
