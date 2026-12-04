@@ -34,7 +34,7 @@ public final class Store {
     public private(set) var generation: GenerationState = .idle
     public var scope: Scope {
         didSet {
-            LibraryStore.scope = scope
+            if !isEphemeral { LibraryStore.scope = scope }
             reloadWidgets()
         }
     }
@@ -42,6 +42,7 @@ public final class Store {
     /// Which half of the app is in use; `nil` until the user picks.
     public var mode: AppMode? {
         didSet {
+            guard !isEphemeral else { return }
             LibraryStore.mode = mode
             if let mode, !isAdoptingCloudCopy {
                 NSUbiquitousKeyValueStore.default.set(mode.rawValue, forKey: Self.cloudModeKey)
@@ -56,6 +57,10 @@ public final class Store {
     @ObservationIgnored private var cloudObserver: (any NSObjectProtocol)?
 
     @ObservationIgnored private var isAdoptingCloudCopy = false
+
+    /// Previews and App Store screenshots on a real device: changes stay in
+    /// memory, never on disk or in iCloud, so the user's data is untouched.
+    @ObservationIgnored private var isEphemeral = false
 
     private static let cloudKey = "bibliotheque"
     private static let cloudModeKey = "mode"
@@ -77,6 +82,7 @@ public final class Store {
 
     /// A store that never touches disk or iCloud, for previews.
     public init(previewing library: Library) {
+        isEphemeral = true
         self.library = library
         scope = .everyone
         mode = .both
@@ -206,6 +212,7 @@ public final class Store {
     private func commit() {
         library.modifiedAt = .now
         refreshProblems()
+        guard !isEphemeral else { return }
         try? LibraryStore.save(library)
         pushToCloud()
         reloadWidgets()
@@ -321,6 +328,7 @@ public final class Store {
             commit()
         } else {
             refreshProblems()
+            guard !isEphemeral else { return }
             try? LibraryStore.save(library)
             reloadWidgets()
         }

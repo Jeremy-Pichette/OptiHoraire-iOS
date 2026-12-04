@@ -81,8 +81,16 @@ enum ScreenshotSupport {
 
     /// Le magasin de l’app ; prérempli en mode captures.
     static func makeStore() -> Store {
+        guard isActive else { return Store() }
+        #if targetEnvironment(simulator)
+        // Simulateur : les données d’exemple sont enregistrées, pour que le
+        // workflow les reprenne sur l’Apple TV et l’Apple Watch.
         let store = Store()
-        guard isActive else { return store }
+        #else
+        // Vrai appareil ou Mac : rien sur le disque ni dans iCloud, pour ne
+        // jamais remplacer les données de l’utilisateur.
+        let store = Store(previewing: Library(modifiedAt: .distantPast))
+        #endif
 
         store.loadSample()
         store.updateAgenda { $0 = sampleAgenda }
