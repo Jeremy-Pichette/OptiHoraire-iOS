@@ -427,6 +427,7 @@ jobs:
             -scheme OptiHoraireMacCaptures \
             -destination "platform=macOS" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -resultBundlePath "$RUNNER_TEMP/Captures.xcresult" \
             -testLanguage "${{ matrix.testLanguage }}" -testRegion "${{ matrix.testRegion }}" \
             OPTI_BUNDLE_ID="$BUNDLE_ID" \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
@@ -438,6 +439,25 @@ jobs:
         run: |
           sudo sntp -sS time.apple.com || true
           sudo systemsetup -setusingnetworktime on || true
+      - name: Captures jointes au résultat (secours)
+        if: always()
+        run: |
+          DEST="brut/${{ matrix.langue }}/Mac"
+          mkdir -p "$DEST"
+          if ls "$DEST"/*.png >/dev/null 2>&1; then exit 0; fi
+          [ -d "$RUNNER_TEMP/Captures.xcresult" ] || exit 0
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Captures.xcresult" --output-path "$RUNNER_TEMP/jointes" || exit 0
+          python3 -I - "$RUNNER_TEMP/jointes" "$DEST" <<'PY'
+          import json, shutil, sys, pathlib
+          source, dest = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          for test in json.loads((source / "manifest.json").read_text()):
+              for item in test.get("attachments", []):
+                  name = item.get("suggestedHumanReadableName", "")
+                  exported = source / item.get("exportedFileName", "")
+                  if exported.suffix.lower() == ".png" and name[:2].isdigit():
+                      shutil.copy(exported, dest / (name.split("_")[0] + ".png"))
+          PY
+          ls -la "$DEST"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

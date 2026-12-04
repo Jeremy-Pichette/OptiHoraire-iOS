@@ -132,11 +132,18 @@ final class ScreenshotTests: XCTestCase {
         pause(1)
 
         let open = element(ScreenshotID.generateToolbar, in: app)
-        guard open.waitForExistence(timeout: 20) else {
+        if open.waitForExistence(timeout: 20) {
+            open.tap()
+        } else {
+            #if os(macOS)
+            // Sur Mac, le bouton de la barre d’outils n’est pas toujours
+            // exposé à l’automatisation : ⌘R (menu Horaire) fait la même chose.
+            app.typeKey("r", modifierFlags: .command)
+            #else
             XCTFail("Bouton Générer introuvable")
             return
+            #endif
         }
-        open.tap()
 
         let start = element(ScreenshotID.generateStart, in: app)
         guard start.waitForExistence(timeout: 10) else {
