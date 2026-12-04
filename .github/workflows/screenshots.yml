@@ -20,18 +20,21 @@ on:
         description: "Régler l’horloge de la machine au mercredi 9 décembre 2026, 10 h (heure de l’Est)"
         type: boolean
         default: true
-      refaire:
-        description: "Appareils à capturer dans ce flux"
-        type: choice
-        options: [tout, vision-pro-et-mac, rien]
+      appareils:
+        description: "Appareils à capturer : tout, rien, ou une liste parmi iphone-69, iphone-63, ipad-13, vision-pro, apple-tv, apple-watch, mac, iphone-duo"
+        type: string
         default: tout
+      langues:
+        description: "Langues : fr-CA, en-US, ou les deux séparées par une virgule"
+        type: string
+        default: "fr-CA,en-US"
       reprendre_run:
-        description: "Numéro d’un flux précédent dont les captures complètent celles-ci (facultatif)"
+        description: "Numéros de flux précédents (séparés par une virgule) dont les captures complètent celles-ci (facultatif)"
         type: string
         default: ""
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.appareils }}-${{ inputs.langues }}
   cancel-in-progress: true
 
 env:
@@ -41,34 +44,41 @@ env:
   DATE_UTC: "120915002026.00"
 
 jobs:
-  # Liste des appareils (simulateurs) à capturer, selon « refaire ».
+  # Ce que ce flux capture, selon les entrées « appareils » et « langues ».
   plan:
     runs-on: ubuntu-latest
     outputs:
       cibles: ${{ steps.liste.outputs.cibles }}
+      langues: ${{ steps.liste.outputs.langues }}
+      tv: ${{ steps.liste.outputs.tv }}
+      watch: ${{ steps.liste.outputs.watch }}
+      mac: ${{ steps.liste.outputs.mac }}
+      duo: ${{ steps.liste.outputs.duo }}
     steps:
       - id: liste
         env:
-          REFAIRE: ${{ inputs.refaire || 'tout' }}
+          APPAREILS: ${{ inputs.appareils || 'tout' }}
+          LANGUES: ${{ inputs.langues || 'fr-CA,en-US' }}
         run: |
           python3 -I - >> "$GITHUB_OUTPUT" <<'PY'
-          import json, os
+          import json, os, re
           cibles = [
               {"dossier": "iPhone 6,9 po", "partie": "iphone-69", "appareil": "iPhone 17 Pro Max", "runtime": "iOS", "bibliotheque": True},
               {"dossier": "iPhone 6,3 po", "partie": "iphone-63", "appareil": "iPhone 17 Pro", "runtime": "iOS"},
               {"dossier": "iPad 13 po", "partie": "ipad-13", "appareil": "iPad Pro 13-inch (M5)", "runtime": "iOS"},
               {"dossier": "Apple Vision Pro", "partie": "vision-pro", "appareil": "Apple Vision Pro", "runtime": "xrOS", "plateforme": "visionOS"},
           ]
-          refaire = os.environ["REFAIRE"]
-          if refaire == "rien":
-              cibles = []
-          elif refaire == "vision-pro-et-mac":
-              cibles = [c for c in cibles if c["partie"] == "vision-pro"]
-          print("cibles=" + json.dumps(cibles, ensure_ascii=False))
+          demande = {a for a in re.split(r"[,\s]+", os.environ["APPAREILS"].strip().lower()) if a}
+          tout = "tout" in demande
+          voulu = lambda nom: tout or nom in demande
+          langues = [l for l in re.split(r"[,\s]+", os.environ["LANGUES"].strip()) if l in ("fr-CA", "en-US")] or ["fr-CA", "en-US"]
+          print("cibles=" + json.dumps([c for c in cibles if voulu(c["partie"])], ensure_ascii=False))
+          print("langues=" + json.dumps(langues))
+          for nom, cle in (("apple-tv", "tv"), ("apple-watch", "watch"), ("mac", "mac"), ("iphone-duo", "duo")):
+              print(f"{cle}={'oui' if voulu(nom) else 'non'}")
           PY
+          cat "$GITHUB_OUTPUT"
 
-  # iPhone (6,9 po et 6,3 po), iPad 13 po et Apple Vision Pro : la même app,
-  # la même cible de tests UI.
   appareils:
     needs: plan
     if: ${{ needs.plan.outputs.cibles != '[]' }}
@@ -78,16 +88,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        langue: [fr-CA, en-US]
+        langue: ${{ fromJSON(needs.plan.outputs.langues) }}
         cible: ${{ fromJSON(needs.plan.outputs.cibles) }}
-        # Ajoute aux combinaisons de chaque langue les arguments de xcodebuild.
-        include:
-          - langue: fr-CA
-            testLanguage: fr
-            testRegion: CA
-          - langue: en-US
-            testLanguage: en
-            testRegion: US
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@v1
@@ -164,6 +166,9 @@ jobs:
             ) &
             echo "VEILLEUR=$!" >> "$GITHUB_ENV"
           fi
+          # Le changement d’horloge peut arrêter le simulateur : on le relance au besoin.
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b
           TEST_RUNNER_CAPTURES_DIR="$DIR" \
           xcodebuild test-without-building \
             -project OptiHoraire.xcodeproj \
@@ -171,7 +176,7 @@ jobs:
             -destination "id=$UDID" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -resultBundlePath "$RUNNER_TEMP/Captures.xcresult" \
-            -testLanguage "${{ matrix.testLanguage }}" -testRegion "${{ matrix.testRegion }}" \
+            -testLanguage "${{ startsWith(matrix.langue, 'fr') && 'fr' || 'en' }}" -testRegion "${{ startsWith(matrix.langue, 'fr') && 'CA' || 'US' }}" \
             OPTI_BUNDLE_ID="$BUNDLE_ID" \
             CODE_SIGNING_ALLOWED=NO \
             | xcbeautify --renderer github-actions \
@@ -231,21 +236,14 @@ jobs:
   # la même langue, dans son conteneur avant les tests.
   apple-tv:
     name: Apple TV (${{ matrix.langue }})
-    needs: appareils
-    if: ${{ always() && (inputs.refaire || 'tout') == 'tout' }}
+    needs: [plan, appareils]
+    if: ${{ always() && needs.plan.outputs.tv == 'oui' }}
     runs-on: macos-26
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        langue: [fr-CA, en-US]
-        include:
-          - langue: fr-CA
-            testLanguage: fr
-            testRegion: CA
-          - langue: en-US
-            testLanguage: en
-            testRegion: US
+        langue: ${{ fromJSON(needs.plan.outputs.langues) }}
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@v1
@@ -308,7 +306,7 @@ jobs:
             -scheme OptiHoraireTVCaptures \
             -destination "id=$UDID" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            -testLanguage "${{ matrix.testLanguage }}" -testRegion "${{ matrix.testRegion }}" \
+            -testLanguage "${{ startsWith(matrix.langue, 'fr') && 'fr' || 'en' }}" -testRegion "${{ startsWith(matrix.langue, 'fr') && 'CA' || 'US' }}" \
             OPTI_BUNDLE_ID="$BUNDLE_ID" \
             CODE_SIGNING_ALLOWED=NO \
             | xcbeautify --renderer github-actions \
@@ -330,18 +328,14 @@ jobs:
   # simulateur, avec la bibliothèque d’exemple, puis capturée par simctl.
   apple-watch:
     name: Apple Watch (${{ matrix.langue }})
-    needs: appareils
-    if: ${{ always() && (inputs.refaire || 'tout') == 'tout' }}
+    needs: [plan, appareils]
+    if: ${{ always() && needs.plan.outputs.watch == 'oui' }}
     runs-on: macos-26
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - langue: fr-CA
-            locale: fr_CA
-          - langue: en-US
-            locale: en_US
+        langue: ${{ fromJSON(needs.plan.outputs.langues) }}
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@v1
@@ -397,7 +391,7 @@ jobs:
         run: |
           mkdir -p "brut/${{ matrix.langue }}/Apple Watch"
           SIMCTL_CHILD_TZ=America/Toronto xcrun simctl launch "$UDID" "$WATCH_ID" \
-            -AppleLanguages "(${{ matrix.langue }})" -AppleLocale "${{ matrix.locale }}"
+            -AppleLanguages "(${{ matrix.langue }})" -AppleLocale "${{ startsWith(matrix.langue, 'fr') && 'fr_CA' || 'en_US' }}"
           sleep 12
           xcrun simctl io "$UDID" screenshot "brut/${{ matrix.langue }}/Apple Watch/01-a-venir.png"
       - name: Horloge rétablie
@@ -417,7 +411,8 @@ jobs:
   # une équipe. Au mieux : l’automatisation de l’interface peut être
   # refusée sur la machine de la CI.
   mac:
-    if: ${{ (inputs.refaire || 'tout') != 'rien' }}
+    needs: plan
+    if: ${{ needs.plan.outputs.mac == 'oui' }}
     name: Mac (${{ matrix.langue }})
     runs-on: macos-26
     timeout-minutes: 60
@@ -425,14 +420,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        langue: [fr-CA, en-US]
-        include:
-          - langue: fr-CA
-            testLanguage: fr
-            testRegion: CA
-          - langue: en-US
-            testLanguage: en
-            testRegion: US
+        langue: ${{ fromJSON(needs.plan.outputs.langues) }}
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@v1
@@ -488,7 +476,7 @@ jobs:
             -destination "platform=macOS" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -resultBundlePath "$RUNNER_TEMP/Captures.xcresult" \
-            -testLanguage "${{ matrix.testLanguage }}" -testRegion "${{ matrix.testRegion }}" \
+            -testLanguage "${{ startsWith(matrix.langue, 'fr') && 'fr' || 'en' }}" -testRegion "${{ startsWith(matrix.langue, 'fr') && 'CA' || 'US' }}" \
             OPTI_BUNDLE_ID="$BUNDLE_ID" \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
             CODE_SIGN_ENTITLEMENTS= PROVISIONING_PROFILE_SPECIFIER= \
@@ -526,35 +514,219 @@ jobs:
           if-no-files-found: warn
           retention-days: 1
 
+  # iPhone Duo (pliable) : simulateur d’Xcode 27.1 ou plus récent. Aucune
+  # commande officielle ne plie ou déplie le simulateur : on capture l’état
+  # dans lequel il démarre, en portrait puis en paysage, on essaie de le
+  # plier/déplier par le menu du Simulateur, et on classe chaque image par sa
+  # taille exacte (écran extérieur 1398 × 2034, intérieur 2007 × 2853 ou
+  # 2853 × 2007 en paysage).
+  iphone-duo:
+    name: iPhone Duo (${{ matrix.langue }})
+    needs: plan
+    if: ${{ needs.plan.outputs.duo == 'oui' }}
+    runs-on: macos-26
+    timeout-minutes: 150
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        langue: ${{ fromJSON(needs.plan.outputs.langues) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode 27 et simulateur iPhone Duo
+        run: |
+          ls -d /Applications/Xcode*.app
+          XCODE=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XCODE" ]; then
+            echo "::warning::Aucun Xcode 27 sur la machine : pas de simulateur iPhone Duo."
+            echo "SANS_DUO=1" >> "$GITHUB_ENV"; exit 0
+          fi
+          echo "DEVELOPER_DIR=$XCODE/Contents/Developer" >> "$GITHUB_ENV"
+          export DEVELOPER_DIR="$XCODE/Contents/Developer"
+          xcodebuild -version
+          type_duo() { xcrun simctl list devicetypes -j | jq -r '[.devicetypes[] | select(.name | test("Duo"; "i"))] | last | .identifier // empty'; }
+          runtime_ios() { xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable)] | sort_by(.version) | last | .identifier // empty'; }
+          TYPE=$(type_duo)
+          echo "Type : ${TYPE:-aucun}"
+          if [ -z "$TYPE" ]; then
+            echo "::warning::Ce Xcode n’a pas de simulateur iPhone Duo."
+            echo "SANS_DUO=1" >> "$GITHUB_ENV"; exit 0
+          fi
+          UDID=$(xcrun simctl create "iPhone Duo" "$TYPE" "$(runtime_ios)" 2>/dev/null || true)
+          if [ -z "$UDID" ]; then
+            xcodebuild -downloadPlatform iOS
+            UDID=$(xcrun simctl create "iPhone Duo" "$TYPE" "$(runtime_ios)")
+          fi
+          echo "Simulateur : $TYPE, $(runtime_ios) ($UDID)"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+      - name: XcodeGen
+        if: env.SANS_DUO != '1'
+        run: brew install xcodegen xcbeautify && xcodegen generate
+      - name: Compilation des tests
+        if: env.SANS_DUO != '1'
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project OptiHoraire.xcodeproj \
+            -scheme OptiHoraireCaptures \
+            -destination "id=$UDID" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            OPTI_BUNDLE_ID="$BUNDLE_ID" \
+            CODE_SIGNING_ALLOWED=NO \
+            | xcbeautify --renderer github-actions
+      - name: Horloge figée
+        if: env.SANS_DUO != '1' && inputs.figer_horloge
+        run: |
+          sudo systemsetup -setusingnetworktime off || true
+          sudo date -u "$DATE_UTC"
+      - name: Captures (chaque état atteignable)
+        if: env.SANS_DUO != '1'
+        run: |
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl ui "$UDID" appearance light || true
+          xcrun simctl status_bar "$UDID" override --time "10:00" \
+            --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 \
+            --batteryState charged --batteryLevel 100 || true
+          open -a Simulator --args -CurrentDeviceUDID "$UDID" || true
+          sleep 15
+          taille() {
+            xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/etat.png" >/dev/null 2>&1 || { echo "?"; return; }
+            sips -g pixelWidth -g pixelHeight "$RUNNER_TEMP/etat.png" | awk '/pixel/ {printf "%s ", $2}'
+          }
+          passe() { # $1 : nom du passage, $2 : portrait ou paysage
+            DIR="$GITHUB_WORKSPACE/duo/$1"
+            mkdir -p "$DIR"
+            xcrun simctl boot "$UDID" 2>/dev/null || true
+            xcrun simctl bootstatus "$UDID" -b
+            echo "== Passage $1 ($2), écran : $(taille)"
+            TEST_RUNNER_CAPTURES_DIR="$DIR" TEST_RUNNER_ORIENTATION="$2" \
+            xcodebuild test-without-building \
+              -project OptiHoraire.xcodeproj \
+              -scheme OptiHoraireCaptures \
+              -destination "id=$UDID" \
+              -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+              -testLanguage "${{ startsWith(matrix.langue, 'fr') && 'fr' || 'en' }}" -testRegion "${{ startsWith(matrix.langue, 'fr') && 'CA' || 'US' }}" \
+              OPTI_BUNDLE_ID="$BUNDLE_ID" CODE_SIGNING_ALLOWED=NO \
+              | xcbeautify --renderer github-actions \
+              || echo "::warning::Passage $1 : certains tests ont échoué."
+            ls -la "$DIR"
+          }
+          plier() { # Essaie le menu du Simulateur (plier / déplier) ; journalise ce qui existe.
+            osascript <<'OSA' || true
+          tell application "Simulator" to activate
+          delay 1
+          tell application "System Events" to tell process "Simulator"
+            set journal to ""
+            repeat with nomMenu in {"Device", "Appareil", "Features", "Fonctionnalités"}
+              try
+                repeat with article in (menu items of menu 1 of menu bar item (nomMenu as text) of menu bar 1)
+                  set titre to name of article
+                  if titre is not missing value then
+                    set journal to journal & (nomMenu as text) & " › " & titre & linefeed
+                    ignoring case
+                      if (titre contains "fold" or titre contains "plier" or titre contains "hinge" or titre contains "charnière") then
+                        click article
+                        log "Cliqué : " & titre
+                        return journal
+                      end if
+                    end ignoring
+                  end if
+                end repeat
+              end try
+            end repeat
+            log journal
+          end tell
+          OSA
+            sleep 8
+          }
+          AVANT=$(taille)
+          passe etat1 portrait
+          passe etat1-paysage paysage
+          plier
+          APRES=$(taille)
+          echo "Écran avant : $AVANT ; après la tentative de pliage : $APRES"
+          if [ "$APRES" != "$AVANT" ] && [ "$APRES" != "?" ]; then
+            passe etat2 portrait
+            passe etat2-paysage paysage
+          else
+            echo "::warning::Le simulateur n’a pas pu être plié ou déplié par script : un seul état capturé."
+          fi
+      - name: Horloge rétablie
+        if: always() && env.SANS_DUO != '1' && inputs.figer_horloge
+        run: |
+          sudo sntp -sS time.apple.com || true
+          sudo systemsetup -setusingnetworktime on || true
+      - name: Classement par taille d’écran
+        if: always() && env.SANS_DUO != '1'
+        run: |
+          python3 -I - "$GITHUB_WORKSPACE/duo" "brut/${{ matrix.langue }}" <<'PY'
+          import pathlib, shutil, struct, sys
+          source, dest = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          dossiers = {
+              (1398, 2034): "iPhone Duo extérieur",
+              (2034, 1398): "iPhone Duo extérieur paysage",
+              (2007, 2853): "iPhone Duo intérieur portrait",
+              (2853, 2007): "iPhone Duo intérieur paysage",
+          }
+          for png in sorted(source.glob("*/*.png")):
+              with png.open("rb") as f:
+                  f.seek(16)
+                  taille = struct.unpack(">II", f.read(8))
+              nom = dossiers.get(taille)
+              if nom is None:
+                  print(f"::warning::{png.parent.name}/{png.name} : taille {taille[0]} × {taille[1]} inattendue")
+                  continue
+              cible = dest / nom / png.name
+              if cible.exists():
+                  continue
+              cible.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy(png, cible)
+              print(f"{cible} ({taille[0]} × {taille[1]})")
+          PY
+          mkdir -p brut
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: partie-${{ matrix.langue }}-iphone-duo
+          path: brut
+          if-no-files-found: warn
+          retention-days: 1
+
   # Redimensionne au format App Store Connect et publie un seul artifact.
   assemblage:
     name: Assemblage
-    needs: [appareils, apple-tv, apple-watch, mac]
+    needs: [appareils, apple-tv, apple-watch, mac, iphone-duo]
     if: always()
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       actions: read
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Tools
       # Captures d’un flux précédent (facultatif), puis celles de ce flux par-dessus.
-      - name: Base (parties du flux repris)
+      # Captures de flux précédents (facultatif, du plus ancien au plus récent),
+      # puis celles de ce flux par-dessus.
+      - name: Base (flux repris)
         if: inputs.reprendre_run
-        continue-on-error: true
-        uses: actions/download-artifact@v4
-        with:
-          run-id: ${{ inputs.reprendre_run }}
-          github-token: ${{ github.token }}
-          pattern: partie-*
-          merge-multiple: true
-          path: brut
-      - name: Base (paquet final du flux repris)
-        if: inputs.reprendre_run
-        continue-on-error: true
-        uses: actions/download-artifact@v4
-        with:
-          run-id: ${{ inputs.reprendre_run }}
-          github-token: ${{ github.token }}
-          name: captures-app-store
-          path: brut
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FLUX: ${{ inputs.reprendre_run }}
+        run: |
+          mkdir -p brut
+          for id in $(echo "$FLUX" | tr ',' ' '); do
+            rm -rf "base/$id"
+            gh run download "$id" -R "$GITHUB_REPOSITORY" -p "partie-*" -p "captures-app-store" -D "base/$id" \
+              || echo "::warning::Flux $id : rien à télécharger."
+            # Le paquet final d’abord, puis les parties brutes du même flux.
+            for artefact in "base/$id/captures-app-store" base/"$id"/partie-*; do
+              [ -d "$artefact" ] && cp -R "$artefact"/. brut/
+            done
+          done
+          find brut -name "*.png" | sed 's|/[^/]*$||' | sort | uniq -c
       - name: Parties de ce flux
         continue-on-error: true
         uses: actions/download-artifact@v4
@@ -574,11 +746,15 @@ jobs:
               "iPhone 6,9 po": (1320, 2868), "iPhone 6,3 po": (1206, 2622),
               "iPad 13 po": (2064, 2752), "Apple Vision Pro": (3840, 2160),
               "Apple TV": (3840, 2160), "Apple Watch": (416, 496), "Mac": (2880, 1800),
+              "iPhone Duo extérieur": (1398, 2034), "iPhone Duo extérieur paysage": (2034, 1398),
+              "iPhone Duo intérieur portrait": (2007, 2853), "iPhone Duo intérieur paysage": (2853, 2007),
           }
           MAC_SIZES = [(2880, 1800), (2560, 1600), (1440, 900), (1280, 800)]
           brut, out = pathlib.Path("brut"), pathlib.Path("captures")
           for src in sorted(brut.glob("*/*/*.png")):
               lang, device = src.parent.parent.name, src.parent.name
+              if "(" in device:
+                  continue  # dossier dérivé (mise en page), refait plus bas
               if device not in SIZES:
                   print(f"::warning::Dossier inconnu : {lang}/{device}")
                   continue
@@ -612,6 +788,10 @@ jobs:
                   if not count:
                       print(f"::warning::Aucune capture pour {lang}/{device}")
           PY
+      - name: Mise en page Mac (titre et sous-titre)
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-inter) >/dev/null 2>&1 || echo "::warning::Police Inter non installée ; police de secours."
+          "$RUNNER_TEMP/venv/bin/python" -I Tools/mise_en_page_mac.py captures
       - uses: actions/upload-artifact@v4
         with:
           name: captures-app-store

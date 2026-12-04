@@ -210,6 +210,13 @@ final class ScreenshotTests: XCTestCase {
         app.launchArguments = arguments
         app.launchEnvironment["TZ"] = "America/Toronto"
         app.launch()
+        #if os(iOS)
+        // iPhone Duo, écran intérieur : deuxième passage en paysage
+        // (ORIENTATION=paysage, TEST_RUNNER_ORIENTATION côté xcodebuild).
+        if ProcessInfo.processInfo.environment["ORIENTATION"] == "paysage" {
+            XCUIDevice.shared.orientation = .landscapeLeft
+        }
+        #endif
         pause(3)
         return app
     }
