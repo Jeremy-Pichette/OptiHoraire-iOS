@@ -50,6 +50,7 @@ struct RootView: View {
         // Rappels avant les cours : replanifiés quand la bibliothèque, le
         // mode, la portée ou les réglages changent, et au premier plan.
         .lessonReminders()
+        .lessonLiveActivity()
     }
 
     private func tabs(for mode: AppMode) -> some View {

@@ -44,6 +44,7 @@ targets:
       - Apps/Studio
       - Apps/Intents
       - Apps/iOS
+      - Apps/Shared
       # The Control Center control's intent must also live in the app.
       - Apps/Widgets/OpenScheduleFromControlIntent.swift
       - path: Resources/iOS.xcassets
@@ -70,6 +71,7 @@ targets:
     info:
       path: Support/iOS/Info.plist
       properties:
+        NSSupportsLiveActivities: true
         NSCalendarsFullAccessUsageDescription: OptiHoraire lit les calendriers que vous choisissez pour les ajouter à votre emploi du temps. Rien n’est modifié ni envoyé ailleurs.
         CFBundleDisplayName: OptiHoraire
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -103,6 +105,7 @@ targets:
     platform: iOS
     sources:
       - Apps/Widgets
+      - Apps/Shared
       - path: Resources/Widgets.xcassets
     dependencies:
       - package: OptiKit

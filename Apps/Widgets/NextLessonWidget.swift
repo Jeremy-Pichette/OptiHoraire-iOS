@@ -17,6 +17,10 @@ struct OptiHoraireWidgets: WidgetBundle {
         #if os(iOS)
         OpenScheduleControl()
         #endif
+        #if os(iOS) && canImport(ActivityKit)
+        // Activité en direct pendant les cours (LessonActivity.swift).
+        LessonActivity()
+        #endif
     }
 }
 

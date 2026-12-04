@@ -68,6 +68,7 @@ struct SettingsScreen: View {
 
                 // Rappels avant les cours (Reminders/ReminderSettings.swift).
                 ReminderSettingsSection()
+                LiveActivitySettingsSection(offer: $offer)
             }
             .formStyle(.grouped)
             .navigationTitle("Réglages")
