@@ -217,6 +217,17 @@ final class ScreenshotTests: XCTestCase {
             XCUIDevice.shared.orientation = .landscapeLeft
         }
         #endif
+        #if os(macOS)
+        // Sur Mac, l’app peut démarrer sans fenêtre (état restauré, lancement
+        // en arrière-plan) : on la met au premier plan, puis ⌘N au besoin.
+        if !app.windows.firstMatch.waitForExistence(timeout: 8) {
+            app.activate()
+            if !app.windows.firstMatch.waitForExistence(timeout: 4) {
+                app.typeKey("n", modifierFlags: .command)
+                _ = app.windows.firstMatch.waitForExistence(timeout: 8)
+            }
+        }
+        #endif
         pause(3)
         return app
     }
