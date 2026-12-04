@@ -26,11 +26,16 @@ settings:
     DEVELOPMENT_TEAM: ${OPTI_TEAM_ID}
     OPTI_APP_GROUP: group.$(OPTI_BUNDLE_ID)
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "13"
+    CURRENT_PROJECT_VERSION: "14"
     SWIFT_VERSION: "6.0"
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     CODE_SIGN_STYLE: Automatic
+    # The designated requirement names the team rather than one certificate,
+    # so it still holds after Xcode re-signs a development-signed archive for
+    # distribution (otherwise App Store Connect rejects it: ITMS-90238).
+    OTHER_CODE_SIGN_FLAGS: >-
+      '-r=designated => identifier "$(PRODUCT_BUNDLE_IDENTIFIER)" and anchor apple generic and certificate leaf[subject.OU] = "$(DEVELOPMENT_TEAM)"'
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
