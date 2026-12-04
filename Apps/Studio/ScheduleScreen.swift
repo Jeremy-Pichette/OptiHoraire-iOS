@@ -7,8 +7,10 @@ struct ScheduleScreen: View {
     @Environment(Store.self) private var store
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(Entitlements.self) private var entitlements
 
     @AppStorage("presentation") private var presentation = Presentation.week
+    @State private var scenarios = ScenarioCoordinator()
     @State private var isGenerating = false
     @State private var selected: Lesson?
     @State private var transfer: Transfer?
@@ -68,6 +70,7 @@ struct ScheduleScreen: View {
         } message: {
             Text(alert ?? "")
         }
+        .scenarioPresentations(scenarios)
     }
 
     /// What the Fichier and Horaire menus do while this screen is in front.
@@ -75,6 +78,16 @@ struct ScheduleScreen: View {
         let exportDesktop: @MainActor @Sendable () -> Void = { self.exportDesktop() }
         let importDesktop: @MainActor @Sendable () -> Void = { self.isImporting = true }
         var commands = PlanningCommands(generate: nil, exportPDF: nil, exportDesktop: exportDesktop, importDesktop: importDesktop)
+        let compareScenarios: @MainActor @Sendable () -> Void = {
+            self.scenarios.compare(entitlements: self.entitlements)
+        }
+        commands.compareScenarios = compareScenarios
+        if store.canAddScenario {
+            let newScenario: @MainActor @Sendable () -> Void = {
+                self.scenarios.newFromCurrent(store: self.store, entitlements: self.entitlements)
+            }
+            commands.newScenario = newScenario
+        }
         if !store.dataset.courses.isEmpty {
             let generate: @MainActor @Sendable () -> Void = { self.isGenerating = true }
             commands.generate = generate
@@ -99,22 +112,32 @@ struct ScheduleScreen: View {
         } else {
             let lessons = store.lessons()
             let palette = Palette(store.dataset)
+            let locked = store.lessons(for: .everyone).filter(\.isLocked)
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    if store.scenarios.count > 1 {
+                        ActiveScenarioLine(name: store.activeScenario.name, count: store.scenarios.count) {
+                            scenarios.compare(entitlements: entitlements)
+                        }
+                    }
                     if store.isScheduleStale {
                         StaleNotice(problems: store.scheduleProblems) { isGenerating = true }
                     }
                     if let schedule = store.schedule {
                         ScheduleSummary(schedule: schedule, dataset: store.dataset)
                     }
+                    if !locked.isEmpty {
+                        LockedLessonsCard(lessons: locked)
+                    }
                     if lessons.isEmpty {
                         Text("Aucune séance pour cette sélection.")
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, minHeight: 200)
                     } else if usesList {
-                        AgendaList(lessons: lessons, palette: palette) { selected = $0 }
+                        AgendaList(lessons: lessons, palette: palette, actions: lessonActions) { selected = $0 }
                     } else {
                         WeekGrid(lessons: lessons, palette: palette) { selected = $0 }
+                            .actions(lessonActions)
                     }
                 }
                 .padding()
@@ -127,6 +150,15 @@ struct ScheduleScreen: View {
 
     private var usesList: Bool {
         sizeClass == .compact && presentation == .list
+    }
+
+    /// Verrouiller / Déverrouiller, in each lesson's context menu and
+    /// VoiceOver actions.
+    private func lessonActions(_ lesson: Lesson) -> [ScheduleAction] {
+        let coordinator = scenarios
+        return [SessionLock.action(for: lesson, store: store, entitlements: entitlements) { reason in
+            coordinator.offer = reason
+        }]
     }
 
     @ToolbarContentBuilder
@@ -154,6 +186,8 @@ struct ScheduleScreen: View {
             .help("Générer l’horaire (⌘R)")
             .accessibilityInputLabels(["Générer", "Générer l’horaire"])
             .disabled(store.dataset.courses.isEmpty)
+
+            ScenarioMenu(coordinator: scenarios)
 
             Menu {
                 Section {
@@ -319,16 +353,58 @@ private struct ScheduleSummary: View {
     }
 }
 
+/// The scenario on display, when there are several.
+private struct ActiveScenarioLine: View {
+    let name: String
+    let count: Int
+    let compare: () -> Void
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                label
+                Spacer(minLength: 0)
+                button
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                label
+                button
+            }
+        }
+    }
+
+    private var label: some View {
+        Label {
+            Text("\(name) · \(PlanningSpeech.count(count, "scénario", "scénarios"))")
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "square.stack.3d.up")
+        }
+        .font(.subheadline.weight(.medium))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Scénario affiché\u{00A0}: \(name), sur \(PlanningSpeech.count(count, "scénario", "scénarios"))")
+    }
+
+    private var button: some View {
+        Button("Comparer", systemImage: "tablecells", action: compare)
+            .buttonStyle(.bordered)
+            .accessibilityLabel("Comparer les scénarios")
+            .accessibilityInputLabels(["Comparer", "Comparer les scénarios"])
+    }
+}
+
 /// The week as a list, one section per day: easier to read on a narrow screen.
 private struct AgendaList: View {
     let lessons: [Lesson]
     let palette: Palette
+    let actions: (Lesson) -> [ScheduleAction]
     let onSelect: (Lesson) -> Void
 
-    /// « Programmation, de 8 h à 9 h 30, B-110, M. Tremblay ».
+    /// « Programmation, de 8 h à 9 h 30, B-110, M. Tremblay, verrouillée ».
     private func spokenLabel(for lesson: Lesson) -> String {
         "\(lesson.courseName), \(PlanningSpeech.range(minutes: lesson.startMinute, to: lesson.endMinute)), "
             + "\(lesson.roomName), \(lesson.teacherName)"
+            + (lesson.isLocked ? ", verrouillée" : "")
     }
 
     var body: some View {
@@ -342,15 +418,21 @@ private struct AgendaList: View {
                             .accessibilityAddTraits(.isHeader)
                         ForEach(todays) { lesson in
                             Button { onSelect(lesson) } label: {
-                                LessonRow(lesson: lesson, color: palette.color(for: lesson.courseName))
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(12)
-                                    .background(.fill.quinary, in: .rect(cornerRadius: 12, style: .continuous))
-                                    .contentShape(.rect(cornerRadius: 12, style: .continuous))
+                                VStack(alignment: .leading, spacing: 8) {
+                                    LessonRow(lesson: lesson, color: palette.color(for: lesson.courseName))
+                                    if lesson.isLocked {
+                                        LockBadge()
+                                    }
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(12)
+                                .background(.fill.quinary, in: .rect(cornerRadius: 12, style: .continuous))
+                                .contentShape(.rect(cornerRadius: 12, style: .continuous))
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(spokenLabel(for: lesson))
                             .accessibilityHint("Affiche le détail de la séance.")
+                            .scheduleActions(actions(lesson))
                         }
                     }
                 }
@@ -363,13 +445,18 @@ private struct LessonSheet: View {
     let lesson: Lesson
     let color: Color
     @Environment(\.dismiss) private var dismiss
+    @State private var offer: UpgradeReason?
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                LessonDetail(lesson: lesson, color: color)
-                    .padding()
+                VStack(alignment: .leading, spacing: 20) {
+                    LessonDetail(lesson: lesson, color: color)
+                    LessonLockSection(lesson: lesson) { offer = $0 }
+                }
+                .padding()
             }
+            .upgradeOffer($offer)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("OK") { dismiss() }
@@ -408,6 +495,8 @@ nonisolated struct PlanningCommands: Sendable {
     var exportPDF: (@MainActor @Sendable () -> Void)?
     var exportDesktop: @MainActor @Sendable () -> Void
     var importDesktop: @MainActor @Sendable () -> Void
+    var newScenario: (@MainActor @Sendable () -> Void)? = nil
+    var compareScenarios: (@MainActor @Sendable () -> Void)? = nil
 }
 
 nonisolated struct PlanningCommandsKey: FocusedValueKey {
@@ -462,6 +551,17 @@ struct PlanningMenuCommands: Commands {
             }
             .keyboardShortcut("r", modifiers: .command)
             .disabled(planning?.generate == nil)
+            Divider()
+            Button("Nouveau scénario depuis l’actuel") {
+                planning?.newScenario?()
+            }
+            .keyboardShortcut("n", modifiers: [.command, .option])
+            .disabled(planning?.newScenario == nil)
+            Button("Comparer les scénarios…") {
+                planning?.compareScenarios?()
+            }
+            .keyboardShortcut("k", modifiers: [.command, .option])
+            .disabled(planning?.compareScenarios == nil)
         }
     }
 }

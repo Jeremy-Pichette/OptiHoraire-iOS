@@ -49,20 +49,33 @@ public enum Generator {
     public static func generate(
         _ dataset: Dataset,
         options: GenerationOptions = .init(),
+        locked: [Placement] = [],
         progress: (@Sendable (GenerationProgress) -> Void)? = nil
     ) async -> GenerationOutcome {
-        run(dataset, options: options, progress: progress)
+        run(dataset, options: options, locked: locked, progress: progress)
     }
 
     /// Checks the preconditions, then explores complete schedules by
     /// backtracking and keeps the best-scoring one.
+    ///
+    /// `locked` placements are hard constraints: each keeps its day, start
+    /// and room, and everything else is placed around them. Locks that
+    /// cannot hold (a removed course, an unavailable teacher, two locks
+    /// that clash…) fail at once, with the reason.
     public static func run(
         _ dataset: Dataset,
         options: GenerationOptions = .init(),
+        locked: [Placement] = [],
         progress: (@Sendable (GenerationProgress) -> Void)? = nil
     ) -> GenerationOutcome {
         if let blocking = preconditionFailures(in: dataset) {
             return .failed(reasons: blocking, statistics: nil)
+        }
+        let lockFailures = lockProblems(locked, in: dataset)
+        if !lockFailures.isEmpty {
+            return .failed(
+                reasons: lockFailures + ["Déverrouillez ou corrigez ces séances, puis relancez la génération."],
+                statistics: nil)
         }
         if !Diagnostics.capacity(of: dataset).isEmpty {
             return .failed(reasons: Diagnostics.explainFailure(of: dataset), statistics: nil)
@@ -73,7 +86,7 @@ public enum Generator {
         options.searchLimit = max(1, options.searchLimit)
         let seed = options.seed ?? UInt64.random(in: 0..<(1 << 53))
 
-        let problem = Problem(dataset)
+        let problem = Problem(dataset, locked: locked)
         var search = Search(problem: problem, options: options, seed: seed, progress: progress)
         search.run()
 
@@ -82,6 +95,14 @@ public enum Generator {
         }
         guard let best = search.best else {
             var reasons = Diagnostics.explainFailure(of: dataset)
+            if !locked.isEmpty {
+                let pinned = locked.count == 1
+                    ? "la séance verrouillée\u{00A0}: déverrouillez-la"
+                    : "les \(locked.count) séances verrouillées\u{00A0}: déverrouillez-en"
+                reasons.insert(
+                    "Aucun horaire complet ne respecte \(pinned) pour laisser plus de place au reste.",
+                    at: 0)
+            }
             if search.statistics.hitSearchLimit {
                 reasons.insert(
                     "La limite de placements examinés a été atteinte; l’absence de solution n’est pas confirmée.",
@@ -93,7 +114,92 @@ public enum Generator {
             placements: problem.placements(for: best.choices),
             evaluation: best.evaluation,
             statistics: search.statistics,
-            seed: seed))
+            seed: seed,
+            lockedIDs: Set(locked.map(\.id))))
+    }
+
+    /// Why the locks cannot all hold, or an empty array when they can.
+    /// Each lock is checked against the data, then against the others.
+    public static func lockProblems(_ locked: [Placement], in dataset: Dataset) -> [String] {
+        struct Pinned {
+            var placement: Placement
+            var course: Course
+            var span: WeekMask
+            var name: String
+        }
+        var problems: [String] = []
+        var seen = Set<String>()
+        var pinned: [Pinned] = []
+
+        for placement in locked {
+            guard let course = dataset.course(placement.courseID) else {
+                problems.append("Séance verrouillée \(placement.id)\u{00A0}: le cours \(placement.courseID) n’existe plus.")
+                continue
+            }
+            let name = "\(course.name) (\(course.id)), séance \(placement.session)"
+            guard seen.insert(placement.id).inserted else {
+                problems.append("\(name) est verrouillée deux fois.")
+                continue
+            }
+            guard course.sessions.indices.contains(placement.session - 1) else {
+                problems.append("\(name)\u{00A0}: ce cours ne compte plus que \(course.sessions.count) séance(s).")
+                continue
+            }
+            let session = course.sessions[placement.session - 1]
+            guard Week.days.contains(placement.day),
+                  placement.start >= 0,
+                  session.slots > 0,
+                  placement.start + session.slots <= Week.slotsPerDay
+            else {
+                problems.append("\(name)\u{00A0}: avec sa durée actuelle, elle dépasse la journée.")
+                continue
+            }
+            guard let room = dataset.room(placement.roomID) else {
+                problems.append("\(name)\u{00A0}: le local \(placement.roomID) n’existe plus.")
+                continue
+            }
+            let when = "le \(Week.dayNames[placement.day].lowercased()) \(Week.timeRange(start: placement.start, length: session.slots))"
+            let span = WeekMask.span(day: placement.day, start: placement.start, length: session.slots)
+            var holds = true
+            if !room.accepts(course, session: session) {
+                problems.append("\(name)\u{00A0}: \(room.name) ne convient plus (type de local ou capacité).")
+                holds = false
+            }
+            if !room.availability.contains(span) {
+                problems.append("\(name)\u{00A0}: \(room.name) n’est pas disponible \(when).")
+                holds = false
+            }
+            if let teacher = dataset.teacher(course.teacherID), !teacher.availability.contains(span) {
+                problems.append("\(name)\u{00A0}: \(teacher.name) n’est pas disponible \(when).")
+                holds = false
+            }
+            if holds {
+                pinned.append(Pinned(placement: placement, course: course, span: span, name: name))
+            }
+        }
+
+        let participants = dataset.participants
+        for (index, a) in pinned.enumerated() {
+            for b in pinned[(index + 1)...] where a.span.intersects(b.span) {
+                var shared: [String] = []
+                if a.course.id == b.course.id {
+                    shared.append("le même cours")
+                } else {
+                    if a.course.teacherID == b.course.teacherID { shared.append("le même enseignant") }
+                    if !Set(a.course.groups).isDisjoint(with: b.course.groups) { shared.append("un groupe") }
+                    if !participants[a.course.id, default: []].isDisjoint(with: participants[b.course.id, default: []]) {
+                        shared.append("des élèves")
+                    }
+                }
+                if a.placement.roomID == b.placement.roomID { shared.append("le même local") }
+                if !shared.isEmpty {
+                    problems.append(
+                        "\(a.name) et \(b.name) sont verrouillées au même moment alors qu’elles partagent "
+                            + shared.joined(separator: ", ") + ".")
+                }
+            }
+        }
+        return problems
     }
 
     /// Problems that make a search pointless, or `nil` when there are none.
@@ -150,8 +256,12 @@ struct Problem {
     /// scored once and weighted by their number.
     let profiles: [(courses: [Int], students: Int)]
 
-    init(_ dataset: Dataset) {
+    /// `locked` must already have passed `Generator.lockProblems`: each
+    /// locked session gets its pinned placement as its only candidate.
+    init(_ dataset: Dataset, locked: [Placement] = []) {
         self.dataset = dataset
+        let pins = Dictionary(locked.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let roomIndex = Dictionary(dataset.rooms.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
         let teacherIndex = Dictionary(uniqueKeysWithValues: dataset.teachers.enumerated().map { ($1.id, $0) })
         let courseIndex = Dictionary(uniqueKeysWithValues: dataset.courses.enumerated().map { ($1.id, $0) })
 
@@ -183,10 +293,19 @@ struct Problem {
         let teacherOfCourse = dataset.courses.map { teacherIndex[$0.teacherID]! }
         courseTeacher = teacherOfCourse
 
+        var pinnedUnits: [Unit] = []
         var units: [Unit] = []
         for (c, course) in dataset.courses.enumerated() {
             let teacher = dataset.teachers[teacherOfCourse[c]]
             for (offset, session) in course.sessions.enumerated() {
+                let id = Placement(courseID: course.id, session: offset + 1, day: 0, start: 0, roomID: "").id
+                if let pin = pins[id], let room = roomIndex[pin.roomID] {
+                    let span = WeekMask.span(day: pin.day, start: pin.start, length: session.slots)
+                    pinnedUnits.append(Unit(
+                        course: c, session: offset + 1,
+                        candidates: [Candidate(day: pin.day, start: pin.start, room: room, span: span)]))
+                    continue
+                }
                 var candidates: [Candidate] = []
                 for day in Week.days {
                     for start in 0...(Week.slotsPerDay - session.slots) {
@@ -201,19 +320,24 @@ struct Problem {
                 units.append(Unit(course: c, session: offset + 1, candidates: candidates))
             }
         }
-        self.units = units
+        // Pinned sessions first: they claim their slots before anything
+        // else is tried around them.
+        self.units = pinnedUnits + units
     }
 
+    /// In course order, then session order, whatever order the search used.
     func placements(for choices: [Int]) -> [Placement] {
-        zip(units, choices).map { unit, choice in
-            let candidate = unit.candidates[choice]
-            return Placement(
-                courseID: dataset.courses[unit.course].id,
-                session: unit.session,
-                day: candidate.day,
-                start: candidate.start,
-                roomID: dataset.rooms[candidate.room].id)
-        }
+        zip(units, choices)
+            .sorted { ($0.0.course, $0.0.session) < ($1.0.course, $1.0.session) }
+            .map { unit, choice in
+                let candidate = unit.candidates[choice]
+                return Placement(
+                    courseID: dataset.courses[unit.course].id,
+                    session: unit.session,
+                    day: candidate.day,
+                    start: candidate.start,
+                    roomID: dataset.rooms[candidate.room].id)
+            }
     }
 }
 

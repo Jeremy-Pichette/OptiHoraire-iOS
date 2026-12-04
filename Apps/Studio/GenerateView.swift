@@ -50,6 +50,45 @@ struct GenerateView: View {
         .generate(courses: store.dataset.courses.count)
     }
 
+    /// Sessions pinned in the scenario on display.
+    private var lockedCount: Int { store.lockedPlacements.count }
+
+    private var regenerateRestHint: String {
+        if exceedsCourseLimit {
+            return "Ouvre l’offre d’\(generationReason.requiredTier.title)."
+        }
+        if !entitlements.allows(.scenarios) {
+            return "Fait partie d’OptiHoraire Pro\u{00A0}: ouvre l’offre."
+        }
+        return "Garde en place \(PlanningSpeech.count(lockedCount, "séance verrouillée", "séances verrouillées"))."
+    }
+
+    private var options: GenerationOptions {
+        GenerationOptions(
+            priority: priority,
+            schedulesToCompare: schedulesToCompare,
+            searchLimit: searchLimit,
+            seed: usesFixedSeed ? seed : nil)
+    }
+
+    /// « Régénérer le reste » keeps the locked sessions in place (OptiHoraire
+    /// Pro); otherwise everything is generated anew and the locks go.
+    private func start(keepingLocks: Bool) {
+        guard !exceedsCourseLimit else {
+            offer = generationReason
+            return
+        }
+        if keepingLocks {
+            guard entitlements.allows(.scenarios) else {
+                offer = .capability(.scenarios)
+                return
+            }
+            store.regenerateRest(with: options)
+        } else {
+            store.generate(with: options)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -124,6 +163,32 @@ struct GenerateView: View {
                 }
             }
 
+            if lockedCount > 0 {
+                Section {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(PlanningSpeech.count(lockedCount, "séance verrouillée", "séances verrouillées"))
+                                .font(.headline)
+                            Text("«\u{00A0}Régénérer le reste\u{00A0}» les garde à leur jour, leur heure et leur local, et place tout le reste autour. «\u{00A0}Tout régénérer\u{00A0}» les libère.")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    } icon: {
+                        Image(systemName: "lock.fill")
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+
+            if store.scenarios.count > 1 {
+                Section {
+                    LabeledContent("Scénario", value: store.activeScenario.name)
+                } footer: {
+                    Text("L’horaire obtenu remplace celui de ce scénario\u{00A0}; les autres ne changent pas.")
+                }
+            }
+
             Section {
                 Picker("Priorité", selection: $priority) {
                     ForEach(Priority.allCases, id: \.self) { priority in
@@ -169,26 +234,47 @@ struct GenerateView: View {
         }
         .formStyle(.grouped)
         .safeAreaInset(edge: .bottom) {
-            Button {
-                guard !exceedsCourseLimit else {
-                    offer = generationReason
-                    return
+            VStack(spacing: 10) {
+                if lockedCount > 0 {
+                    Button {
+                        start(keepingLocks: true)
+                    } label: {
+                        Label("Régénérer le reste", systemImage: "arrow.triangle.2.circlepath")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(seedIsInvalid)
+                    .accessibilityInputLabels(["Régénérer le reste", "Générer le reste"])
+                    .accessibilityHint(regenerateRestHint)
+
+                    Button {
+                        start(keepingLocks: false)
+                    } label: {
+                        Text("Tout régénérer")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .disabled(seedIsInvalid)
+                    .accessibilityInputLabels(["Tout régénérer"])
+                    .accessibilityHint("Libère les séances verrouillées et génère tout l’horaire.")
+                } else {
+                    Button {
+                        start(keepingLocks: false)
+                    } label: {
+                        Text(exceedsCourseLimit ? "Générer avec \(generationReason.requiredTier.title)" : "Générer")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(seedIsInvalid)
+                    .accessibilityInputLabels(["Générer", "Générer l’horaire", "Lancer"])
+                    .accessibilityHint(exceedsCourseLimit ? "Ouvre l’offre d’\(generationReason.requiredTier.title)." : "")
                 }
-                store.generate(with: GenerationOptions(
-                    priority: priority,
-                    schedulesToCompare: schedulesToCompare,
-                    searchLimit: searchLimit,
-                    seed: usesFixedSeed ? seed : nil))
-            } label: {
-                Text(exceedsCourseLimit ? "Générer avec \(generationReason.requiredTier.title)" : "Générer")
-                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .keyboardShortcut(.defaultAction)
-            .disabled(seedIsInvalid)
-            .accessibilityInputLabels(["Générer", "Générer l’horaire", "Lancer"])
-            .accessibilityHint(exceedsCourseLimit ? "Ouvre l’offre d’\(generationReason.requiredTier.title)." : "")
             .padding()
             .background(.bar)
         }

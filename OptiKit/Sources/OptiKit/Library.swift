@@ -1,31 +1,82 @@
 import Foundation
 
-/// Everything the user keeps: the planning data, the last schedule built
-/// from it, and the personal agenda.
+/// Everything the user keeps: the planning data, the schedules built from
+/// it (one per scenario, one of them active) and the personal agenda.
 public struct Library: Codable, Hashable, Sendable {
     public var dataset: Dataset
-    public var schedule: Schedule?
     public var agenda: AgendaBook
     public var modifiedAt: Date
+    /// Every scenario, in the order they were created. Never empty.
+    public internal(set) var scenarios: [Scenario]
+    /// The scenario shown everywhere (schedule screen, widgets, watch, Siri)
+    /// and exported to the desktop version.
+    public internal(set) var activeScenarioID: Scenario.ID
 
     public init(dataset: Dataset = Dataset(), schedule: Schedule? = nil, agenda: AgendaBook = AgendaBook(), modifiedAt: Date = .now) {
         self.dataset = dataset
-        self.schedule = schedule
         self.agenda = agenda
         self.modifiedAt = modifiedAt
+        scenarios = [Scenario.primary(schedule: schedule)]
+        activeScenarioID = Scenario.primaryID
+    }
+
+    /// The active scenario's schedule.
+    public var schedule: Schedule? {
+        get { scenarios.first { $0.id == activeScenarioID }?.schedule }
+        set {
+            if let index = scenarios.firstIndex(where: { $0.id == activeScenarioID }) {
+                scenarios[index].schedule = newValue
+            }
+        }
     }
 
     private enum CodingKeys: String, CodingKey {
         case dataset, schedule, agenda, modifiedAt
+        case scenarios, activeScenarioID = "activeScenario"
     }
 
-    /// Libraries saved before the agenda existed still open.
+    /// Libraries saved before the agenda or the scenarios existed still
+    /// open: their schedule becomes the first scenario.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         dataset = try container.decode(Dataset.self, forKey: .dataset)
-        schedule = try container.decodeIfPresent(Schedule.self, forKey: .schedule)
         agenda = try container.decodeIfPresent(AgendaBook.self, forKey: .agenda) ?? AgendaBook()
         modifiedAt = try container.decode(Date.self, forKey: .modifiedAt)
+        let active = try container.decodeIfPresent(Schedule.self, forKey: .schedule)
+
+        var seen = Set<Scenario.ID>()
+        let stored = (try container.decodeIfPresent([Scenario].self, forKey: .scenarios) ?? [])
+            .filter { seen.insert($0.id).inserted }
+        guard !stored.isEmpty else {
+            scenarios = [Scenario.primary(schedule: active)]
+            activeScenarioID = Scenario.primaryID
+            return
+        }
+        let wanted = try container.decodeIfPresent(String.self, forKey: .activeScenarioID)
+        let index = stored.firstIndex { $0.id == wanted } ?? 0
+        var list = stored
+        // The active schedule lives under `schedule`, where older versions
+        // look for it, and only there.
+        list[index].schedule = active
+        scenarios = list
+        activeScenarioID = list[index].id
+    }
+
+    /// The active schedule is written once, under `schedule`; the other
+    /// scenarios keep theirs.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(dataset, forKey: .dataset)
+        try container.encodeIfPresent(schedule, forKey: .schedule)
+        try container.encode(agenda, forKey: .agenda)
+        try container.encode(modifiedAt, forKey: .modifiedAt)
+        let stored = scenarios.map { scenario in
+            var copy = scenario
+            if copy.id == activeScenarioID { copy.schedule = nil }
+            return copy
+        }
+        try container.encode(stored, forKey: .scenarios)
+        try container.encode(activeScenarioID, forKey: .activeScenarioID)
     }
 
     public static func decode(_ data: Data) throws -> Library {
@@ -91,6 +142,8 @@ public struct Lesson: Identifiable, Hashable, Sendable {
     public var groups: [String]
     public var sessionCount: Int
     public var length: Int
+    /// Pinned by the user: kept in place when the rest is generated again.
+    public var isLocked: Bool = false
 
     public var id: String { placement.id }
     public var day: Int { placement.day }
@@ -118,7 +171,8 @@ extension Library {
                 roomName: dataset.room(placement.roomID)?.name ?? placement.roomID,
                 groups: course.groups,
                 sessionCount: course.sessions.count,
-                length: session.slots)
+                length: session.slots,
+                isLocked: schedule.isLocked(placement.id))
         }
         .sorted { ($0.day, $0.start, $0.courseName) < ($1.day, $1.start, $1.courseName) }
     }

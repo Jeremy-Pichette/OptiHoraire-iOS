@@ -301,3 +301,106 @@ public final class Store {
         #endif
     }
 }
+
+// MARK: - Scenarios and locked sessions
+
+extension Store {
+    /// Every scenario, in creation order; one of them is active.
+    public var scenarios: [Scenario] { library.scenarios }
+    public var activeScenario: Scenario { library.activeScenario }
+    public var scenarioComparison: ScenarioComparison { library.scenarioComparison }
+    public var canAddScenario: Bool { library.canAddScenario }
+
+    /// A copy of the active scenario (or of `id`), made active unless
+    /// `activate` is `false`. Refused past `Library.maximumScenarios`, or
+    /// when the library would no longer fit in iCloud key-value storage.
+    @discardableResult
+    public func duplicateScenario(_ id: Scenario.ID? = nil, activate: Bool = true) throws -> Scenario {
+        var candidate = library
+        let copy = try candidate.duplicateScenario(id, activate: activate)
+        if let data = try? candidate.encoded(), data.count >= Self.cloudLimit {
+            throw ScenarioError.tooLarge
+        }
+        if candidate.activeScenarioID != library.activeScenarioID {
+            cancelGeneration()
+        }
+        library = candidate
+        commit()
+        return copy
+    }
+
+    public func renameScenario(_ id: Scenario.ID, to name: String) throws {
+        var candidate = library
+        try candidate.renameScenario(id, to: name)
+        library = candidate
+        commit()
+    }
+
+    public func removeScenario(_ id: Scenario.ID) throws {
+        var candidate = library
+        try candidate.removeScenario(id)
+        if candidate.activeScenarioID != library.activeScenarioID {
+            cancelGeneration()
+        }
+        library = candidate
+        commit()
+    }
+
+    /// Shows another scenario everywhere (widgets, watch, Siri, export).
+    public func activateScenario(_ id: Scenario.ID) throws {
+        guard id != library.activeScenarioID else { return }
+        var candidate = library
+        try candidate.activateScenario(id)
+        // A run under way belongs to the scenario that was active.
+        cancelGeneration()
+        library = candidate
+        commit()
+    }
+
+    // MARK: Locks
+
+    public var lockedPlacements: [Placement] { library.lockedPlacements }
+
+    public func isLocked(_ placementID: String) -> Bool {
+        library.isLocked(placementID)
+    }
+
+    public func setLocked(_ locked: Bool, placementID: String) {
+        guard library.isLocked(placementID) != locked else { return }
+        library.setLocked(locked, placementID: placementID)
+        commit()
+    }
+
+    public func unlockAll() {
+        guard !library.lockedPlacements.isEmpty else { return }
+        library.unlockAll()
+        commit()
+    }
+
+    /// Generates everything again except the locked sessions, which keep
+    /// their day, time and room. The result replaces the active scenario's
+    /// schedule, locks included.
+    public func regenerateRest(with options: GenerationOptions) {
+        cancelGeneration()
+        generation = .running(nil)
+        let dataset = library.dataset
+        let locked = library.lockedPlacements
+        let scenarioID = library.activeScenarioID
+        generationTask = Task {
+            let outcome = await Generator.generate(dataset, options: options, locked: locked) { progress in
+                Task { @MainActor [weak self] in
+                    guard let self, self.generation.isRunning else { return }
+                    self.generation = .running(progress)
+                }
+            }
+            guard !Task.isCancelled else { return }
+            if case .scheduled(let schedule) = outcome,
+               dataset == self.library.dataset,
+               scenarioID == self.library.activeScenarioID {
+                self.library.schedule = schedule
+                self.commit()
+            }
+            self.generation = .finished(outcome)
+        }
+    }
+}

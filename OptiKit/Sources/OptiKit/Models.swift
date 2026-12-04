@@ -228,18 +228,63 @@ public struct Schedule: Codable, Hashable, Sendable {
     public var statistics: SearchStatistics
     public var seed: UInt64
     public var generatedAt: Date
+    /// Sessions the user has pinned (by `Placement.id`): their day, start
+    /// and room are kept when the rest is generated again.
+    public var lockedIDs: Set<String>
 
     public init(
         placements: [Placement],
         evaluation: Evaluation,
         statistics: SearchStatistics,
         seed: UInt64,
-        generatedAt: Date = .now
+        generatedAt: Date = .now,
+        lockedIDs: Set<String> = []
     ) {
         self.placements = placements
         self.evaluation = evaluation
         self.statistics = statistics
         self.seed = seed
         self.generatedAt = generatedAt
+        self.lockedIDs = lockedIDs
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case placements, evaluation, statistics, seed, generatedAt
+        case lockedIDs = "locked"
+    }
+
+    /// Schedules saved before locks existed still open.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        placements = try container.decode([Placement].self, forKey: .placements)
+        evaluation = try container.decode(Evaluation.self, forKey: .evaluation)
+        statistics = try container.decode(SearchStatistics.self, forKey: .statistics)
+        seed = try container.decode(UInt64.self, forKey: .seed)
+        generatedAt = try container.decode(Date.self, forKey: .generatedAt)
+        lockedIDs = Set(try container.decodeIfPresent([String].self, forKey: .lockedIDs) ?? [])
+    }
+
+    /// Writes the locks only when there are some, and sorted, so an
+    /// unlocked schedule is written exactly as older versions wrote it.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(placements, forKey: .placements)
+        try container.encode(evaluation, forKey: .evaluation)
+        try container.encode(statistics, forKey: .statistics)
+        try container.encode(seed, forKey: .seed)
+        try container.encode(generatedAt, forKey: .generatedAt)
+        if !lockedIDs.isEmpty {
+            try container.encode(lockedIDs.sorted(), forKey: .lockedIDs)
+        }
+    }
+
+    /// The pinned placements, in schedule order. Locks whose session is no
+    /// longer in the schedule are left out.
+    public var lockedPlacements: [Placement] {
+        placements.filter { lockedIDs.contains($0.id) }
+    }
+
+    public func isLocked(_ placementID: String) -> Bool {
+        lockedIDs.contains(placementID)
     }
 }
