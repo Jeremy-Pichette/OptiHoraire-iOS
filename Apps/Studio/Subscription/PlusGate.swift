@@ -73,10 +73,18 @@ enum UpgradeReason: Identifiable, Hashable {
 
 /// Erreur rendue par un formulaire quand une limite est atteinte (par
 /// exemple si l’abonnement prend fin pendant la saisie).
-struct UpgradeRequiredError: LocalizedError {
-    var reason: UpgradeReason
+nonisolated struct UpgradeRequiredError: LocalizedError {
+    let reason: UpgradeReason
+    /// Worked out on the main actor, where the reason's text lives.
+    let message: String
 
-    var errorDescription: String? { reason.reason }
+    @MainActor
+    init(reason: UpgradeReason) {
+        self.reason = reason
+        message = reason.reason
+    }
+
+    var errorDescription: String? { message }
 }
 
 extension View {

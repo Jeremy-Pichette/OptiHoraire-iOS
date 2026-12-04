@@ -20,28 +20,7 @@ struct ConflictsView: View {
                         systemImage: "checkmark.circle",
                         description: Text("Tous les événements ont leur moment."))
                 } else {
-                    List {
-                        ForEach(conflicts) { conflict in
-                            Section {
-                                eventRow(conflict.first)
-                                eventRow(conflict.second)
-                                Button("Garder les deux", systemImage: "square.on.square") {
-                                    resolve { $0.accept(conflict) }
-                                }
-                                Button("Retirer « \(conflict.first.title) »", systemImage: "minus.circle", role: .destructive) {
-                                    eventToRemove = conflict.first
-                                }
-                                Button("Retirer « \(conflict.second.title) »", systemImage: "minus.circle", role: .destructive) {
-                                    eventToRemove = conflict.second
-                                }
-                            } header: {
-                                Text(heading(for: conflict))
-                                    .accessibilityLabel(spokenHeading(for: conflict))
-                                    .accessibilityAddTraits(.isHeader)
-                            }
-                        }
-                    }
-                    .animation(reduceMotion ? .linear(duration: 0.15) : .snappy, value: conflicts.map(\.id))
+                    conflictList(conflicts)
                 }
             }
             .navigationTitle("Chevauchements")
@@ -56,7 +35,7 @@ struct ConflictsView: View {
             // Once, when the last overlap is settled.
             .haptic(.success, trigger: conflicts.count) { old, new in old > 0 && new == 0 }
             .confirmationDialog(
-                "Retirer « \(eventToRemove?.title ?? "") » ?",
+                removalTitle,
                 isPresented: Binding(get: { eventToRemove != nil }, set: { if !$0 { eventToRemove = nil } }),
                 titleVisibility: .visible,
                 presenting: eventToRemove
@@ -65,14 +44,47 @@ struct ConflictsView: View {
                     resolve { $0.remove(event.id) }
                 }
             } message: { event in
-                Text(event.isWeekly
-                     ? "Il revient chaque semaine : il disparaîtra de toutes les semaines."
-                     : "L’événement quitte votre emploi du temps.")
+                Text(removalMessage(for: event))
             }
         }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 460)
         #endif
+    }
+
+    private func conflictList(_ conflicts: [AgendaConflict]) -> some View {
+        List {
+            ForEach(conflicts) { conflict in
+                Section {
+                    eventRow(conflict.first)
+                    eventRow(conflict.second)
+                    Button("Garder les deux", systemImage: "square.on.square") {
+                        resolve { $0.accept(conflict) }
+                    }
+                    Button("Retirer « \(conflict.first.title) »", systemImage: "minus.circle", role: .destructive) {
+                        eventToRemove = conflict.first
+                    }
+                    Button("Retirer « \(conflict.second.title) »", systemImage: "minus.circle", role: .destructive) {
+                        eventToRemove = conflict.second
+                    }
+                } header: {
+                    Text(heading(for: conflict))
+                        .accessibilityLabel(spokenHeading(for: conflict))
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
+        }
+        .animation(reduceMotion ? .linear(duration: 0.15) : .snappy, value: conflicts.map(\.id))
+    }
+
+    private var removalTitle: String {
+        "Retirer « \(eventToRemove?.title ?? "") »\u{00A0}?"
+    }
+
+    private func removalMessage(for event: AgendaEvent) -> String {
+        event.isWeekly
+            ? "Il revient chaque semaine : il disparaîtra de toutes les semaines."
+            : "L’événement quitte votre emploi du temps."
     }
 
     private func eventRow(_ event: AgendaEvent) -> some View {
