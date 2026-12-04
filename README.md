@@ -80,7 +80,9 @@ L’envoi vers App Store Connect passe par le même flux, déclenché à la main
    - `ASC_KEY_ID` : identifiant de la clé ;
    - `ASC_ISSUER_ID` : identifiant de l’émetteur, affiché au-dessus de la liste des clés ;
    - `ASC_PRIVATE_KEY` : contenu complet du fichier `.p8` ;
-   - `APPLE_TEAM_ID` : identifiant d’équipe à 10 caractères (*Membership* sur developer.apple.com).
+   - `APPLE_TEAM_ID` : identifiant d’équipe à 10 caractères (*Membership* sur developer.apple.com) ;
+   - `REVIEW_CONTACT_PHONE` (facultatif) : téléphone du contact de revue, `+1 …`, pour le flux
+     *Fiche App Store* (voir `AppStore/README.md`).
 5. **Certificat de distribution** (une fois, pour que tout parte seul).
    Xcode écrit dans la signature le nom complet du certificat, accentué
    (« Jérémy »), et App Store Connect le refuse (erreurs 90035 et ITMS-90238).

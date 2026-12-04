@@ -174,14 +174,6 @@ details:last-of-type { border-bottom: 1px solid var(--rule); }
 summary { cursor: pointer; font-weight: 600; }
 details > :not(summary) { margin-top: .5rem; }
 
-.replace {
-  display: inline-block;
-  padding: .1rem .4rem;
-  border: 2px dashed var(--red);
-  color: var(--red-text);
-  font-weight: 700;
-}
-
 kbd {
   font: inherit;
   font-size: .9em;

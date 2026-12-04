@@ -209,7 +209,7 @@ URL d’accessibilité (facultative) : `docs/accessibilite.html`.
 | Champ | Valeur |
 | --- | --- |
 | Prix de l’app | **Gratuit** (le revenu vient de l’abonnement) |
-| Disponibilité | À décider : tous les pays, ou Canada seulement au départ. L’interface est en français ; une sortie limitée au Canada et aux pays francophones est raisonnable. |
+| Disponibilité | Tous les pays (réglée ainsi par `asc_metadata.py` si rien n’est configuré ; une disponibilité existante n’est pas modifiée). Pour l’UE, le statut de commerçant est exigé (section 7). |
 | Précommande | Non |
 | Achat universel | Oui (même identifiant de paquet sur toutes les plateformes) |
 | Apple Silicon Mac (app iPhone/iPad sur Mac) | Sans objet : l’app Mac est native (`SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO`) |
@@ -310,11 +310,14 @@ Nom affiché : 2 à 30 caractères ; description : 45 caractères au plus.
 
 - Capture de l’écran d’abonnement (taille iPhone ou iPad ; sert à la revue seulement).
 - Notes, Plus : « Débloque l’import des calendriers de l’appareil, plusieurs
-  calendriers importés, l’ajout de l’horaire généré à l’emploi du temps et
-  la planification jusqu’à 40 cours.
-  Essai gratuit de 14 jours. Testable en bac à sable. »
-- Notes, Pro : « Tout Plus, et la planification sans limite de cours. Essai
-  gratuit de 14 jours. Testable en bac à sable. »
+  calendriers importés, l’ajout de l’horaire généré à l’emploi du temps, les
+  devoirs et examens, et la planification jusqu’à 40 cours. Essai gratuit de
+  14 jours. Testable en bac à sable. Écran d’abonnement : Réglages ›
+  Abonnement › « Découvrir Plus et Pro ». »
+- Notes, Pro : « Tout Plus, la planification sans limite de cours et les
+  scénarios d’horaire. Essai gratuit de 14 jours. Testable en bac à sable.
+  Écran d’abonnement : Réglages › Abonnement › « Découvrir Plus et Pro ». »
+  (`Tools/asc_subscriptions.py` les envoie.)
 - Lier les quatre produits à la version 1.0 avant d’envoyer à la revue.
 
 ### Informations exigées (règle 3.1.2(c) et annexe 2 du contrat de licence)
@@ -519,10 +522,10 @@ Modifiable en tout temps, sans revue (170 caractères) :
 | Champ | Valeur |
 | --- | --- |
 | Connexion requise | **Non** (aucun compte) |
-| Contact | Jérémy Pichette, courriel **À REMPLACER**, téléphone au format international `+1 …` |
+| Contact | Jérémy Pichette, jj.p1114@icloud.com ; téléphone au format international `+1 …`, fourni par le secret GitHub `REVIEW_CONTACT_PHONE` (jamais écrit dans ce dépôt public) |
 | Pièce jointe | Facultatif : un `donnees.json` d’exemple n’est pas nécessaire, l’app fournit des données d’exemple |
 
-Notes (≤ 4 000 octets) — à coller :
+Notes (≤ 4 000 octets) : `metadata/review_notes.txt`, envoyé par le script ; copie :
 
 ```
 OptiHoraire ne nécessite aucun compte ni connexion.
@@ -533,6 +536,7 @@ Pour tester rapidement :
 3. Touchez « Générer » (⌘G sur Mac), puis « Générer » dans la feuille : l’horaire s’affiche.
 4. Onglet « Emploi du temps » › Importer › « Horaire généré » pour l’ajouter à l’agenda.
    « Depuis Calendrier… » demande l’accès aux calendriers (lecture seule) ; rien n’est écrit.
+   Ces deux imports font partie d’OptiHoraire Plus : sans abonnement, l’offre s’affiche.
 
 Apple TV et Apple Watch affichent les données synchronisées par iCloud (même compte) ;
 sur Apple TV, l’onglet « Générer » fonctionne aussi après le chargement des données sur un autre appareil.
@@ -542,40 +546,61 @@ Gratuit : consultation, iCloud, emploi du temps de base (saisie, un calendrier .
 chevauchements), planification jusqu’à 10 cours. Les données d’exemple (8 cours)
 restent sous cette limite.
 OptiHoraire Plus : calendriers de l’appareil, plusieurs calendriers importés, ajout de
-l’horaire généré, planification jusqu’à 40 cours. OptiHoraire Pro : tout Plus et
-planification illimitée.
+l’horaire généré, devoirs et examens, planification jusqu’à 40 cours.
+OptiHoraire Pro : tout Plus, planification illimitée et scénarios d’horaire.
 Mensuel ou annuel, essai gratuit de 14 jours.
-Écran d’abonnement : [À DÉFINIR — chemin dans l’app, une fois implémenté].
-Testable avec un compte bac à sable.
+Écran d’abonnement : onglet « Réglages » › section « Abonnement » › « Découvrir Plus et Pro »
+(Mac : OptiHoraire › Réglages…, ⌘,). Il s’ouvre aussi depuis toute fonction réservée,
+par exemple en ajoutant un 11e cours. « Restaurer les achats » et « Utiliser un code » sont
+dans la même section. Testable avec un compte bac à sable.
 
 Aucune donnée n’est collectée : pas de serveur, pas d’analyse ; synchronisation par
 le stockage clé-valeur iCloud de l’utilisateur. Interface en français seulement.
+
+Contact : Jérémy Pichette, jj.p1114@icloud.com
 ```
 
 ---
 
-## Envoi par l’API
+## Remplir App Store Connect automatiquement
+
+Flux GitHub *Actions › Fiche App Store › Run workflow* : choisir **fiche**,
+**abonnements** ou **tout** ; la case « appliquer » est décochée par défaut
+(dry-run : le journal montre ce qui changerait, rien n’est écrit). Secrets du
+dépôt : `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY` (clé d’API, rôle
+Admin ou App Manager) et, facultatif, `REVIEW_CONTACT_PHONE` (téléphone du
+contact de revue, `+1 …` ; absent : celui d’App Store Connect est gardé). Les
+deux scripts sont idempotents, ne créent pas de version et ne soumettent
+**jamais** rien à la revue. Lancez d’abord en dry-run, puis avec « appliquer ».
+
+| Script | Ce qu’il écrit |
+| --- | --- |
+| `Tools/asc_metadata.py` | Localisations de l’app et des versions 1.0 (`IOS`, `MAC_OS`, `TV_OS`, `VISION_OS`), copyright ; catégories Éducation / Productivité ; classification par âge (section 3, seulement les questions que l’API expose) ; droits sur le contenu ; URL d’accessibilité (`metadata/accessibility_url.txt`) ; informations pour la revue (section 10) ; prix **gratuit** (base Canada) s’il n’y a pas de calendrier de prix ; disponibilité dans tous les pays si aucune n’est réglée. Vérifie aussi le build et les captures. |
+| `Tools/asc_subscriptions.py` | Groupe « OptiHoraire » et ses noms localisés ; les quatre abonnements (nom de référence, durée, niveau, Partage familial pour Plus seulement, note de revue, nom et description fr-CA / fr-FR / en-US) ; disponibilité dans tous les pays ; prix (point canadien le plus proche, égalisation d’Apple ailleurs, **jamais** de modification d’un prix existant sans `--force-prices`) ; essai gratuit de 2 semaines partout. |
+
+À la fin, chaque script affiche **« À faire dans App Store Connect »** :
+ce que l’API publique ne couvre pas (Confidentialité de l’app, accord des
+apps payantes, statut de commerçant, captures, build, captures de revue des
+abonnements, codes d’offre et offres de reconquête, lien des abonnements à la
+version, envoi à la revue), avec le chemin dans l’interface.
+
+En local :
 
 ```sh
 pip install PyJWT cryptography requests
+python3 Tools/asc_metadata.py --check ; python3 Tools/asc_subscriptions.py --check   # sans réseau
 export ASC_KEY_ID=… ASC_ISSUER_ID=… ASC_PRIVATE_KEY="$(cat AuthKey_XXXX.p8)"
-python3 Tools/asc_metadata.py            # diff seulement
-python3 Tools/asc_metadata.py --apply    # écrit
+python3 Tools/asc_metadata.py            # dry-run
+python3 Tools/asc_subscriptions.py --apply
 ```
-
-Ou sur GitHub : *Actions › Fiche App Store › Run workflow* (case
-« appliquer » décochée par défaut). Le script met à jour
-`appInfoLocalizations` (nom, sous-titre, confidentialité) et, pour chaque
-plateforme (`IOS`, `MAC_OS`, `TV_OS`, `VISION_OS`), les
-`appStoreVersionLocalizations` et le copyright de la version 1.0. Il ne crée
-pas de version, ne touche ni aux captures, ni aux prix, ni aux abonnements,
-et ne soumet **jamais** à la revue. La version 1.0 doit déjà exister pour
-chaque plateforme dans App Store Connect.
 
 ## Pages Web (`docs/`)
 
 `index.html` (présentation, aide, contact), `confidentialite.html`,
-`privacy.html`, `accessibilite.html`, `style.css`. Statiques, sans
-JavaScript ni police externe. À héberger en HTTPS avant l’envoi à la revue ;
-remplacer ensuite `https://REMPLACER.example/optihoraire/` dans les fichiers
-`*_url.txt` et la description, et l’adresse courriel dans les pages.
+`privacy.html`, `accessibilite.html`, `style.css`, `.nojekyll`. Statiques,
+sans JavaScript ni police externe. Publiées par GitHub Pages (*Settings ›
+Pages › Deploy from a branch › main › /docs*) à
+`https://jeremy-pichette.github.io/OptiHoraire-iOS/` ; c’est l’adresse des
+fichiers `*_url.txt`, de la description et de `Legal.privacyURL` dans l’app.
+Contact public : jj.p1114@icloud.com. Vérifiez que les pages répondent en
+HTTPS avant l’envoi à la revue.

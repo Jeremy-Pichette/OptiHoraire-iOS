@@ -1,0 +1,30 @@
+OptiHoraire ne nécessite aucun compte ni connexion.
+
+Pour tester rapidement :
+1. Au premier lancement, choisissez « Les deux », puis Continuer.
+2. Onglet « Horaire généré » › menu Plus (⋯) › « Charger les données d’exemple ».
+3. Touchez « Générer » (⌘G sur Mac), puis « Générer » dans la feuille : l’horaire s’affiche.
+4. Onglet « Emploi du temps » › Importer › « Horaire généré » pour l’ajouter à l’agenda.
+   « Depuis Calendrier… » demande l’accès aux calendriers (lecture seule) ; rien n’est écrit.
+   Ces deux imports font partie d’OptiHoraire Plus : sans abonnement, l’offre s’affiche.
+
+Apple TV et Apple Watch affichent les données synchronisées par iCloud (même compte) ;
+sur Apple TV, l’onglet « Générer » fonctionne aussi après le chargement des données sur un autre appareil.
+Siri : « Prochain cours dans OptiHoraire » (français).
+
+Gratuit : consultation, iCloud, emploi du temps de base (saisie, un calendrier .ics,
+chevauchements), planification jusqu’à 10 cours. Les données d’exemple (8 cours)
+restent sous cette limite.
+OptiHoraire Plus : calendriers de l’appareil, plusieurs calendriers importés, ajout de
+l’horaire généré, devoirs et examens, planification jusqu’à 40 cours.
+OptiHoraire Pro : tout Plus, planification illimitée et scénarios d’horaire.
+Mensuel ou annuel, essai gratuit de 14 jours.
+Écran d’abonnement : onglet « Réglages » › section « Abonnement » › « Découvrir Plus et Pro »
+(Mac : OptiHoraire › Réglages…, ⌘,). Il s’ouvre aussi depuis toute fonction réservée,
+par exemple en ajoutant un 11e cours. « Restaurer les achats » et « Utiliser un code » sont
+dans la même section. Testable avec un compte bac à sable.
+
+Aucune donnée n’est collectée : pas de serveur, pas d’analyse ; synchronisation par
+le stockage clé-valeur iCloud de l’utilisateur. Interface en français seulement.
+
+Contact : Jérémy Pichette, jj.p1114@icloud.com

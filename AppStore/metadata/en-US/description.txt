@@ -38,4 +38,4 @@ No account, no ads, no tracking. OptiHoraire collects no data: everything stays 
 SUBSCRIPTIONS
 Plus and Pro are offered monthly or yearly, with a 14-day free trial for new subscribers; when the trial ends, the subscription starts unless cancelled at least 24 hours before. Plus can be shared with your Family Sharing group. Payment is charged to your Apple Account at confirmation of purchase. The subscription renews automatically at the same price unless it is cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple Account settings.
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-Privacy Policy: https://REMPLACER.example/optihoraire/privacy.html
+Privacy Policy: https://jeremy-pichette.github.io/OptiHoraire-iOS/privacy.html

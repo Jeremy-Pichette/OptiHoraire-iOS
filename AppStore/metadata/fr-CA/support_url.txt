@@ -1,1 +1,1 @@
-https://REMPLACER.example/optihoraire/
+https://jeremy-pichette.github.io/OptiHoraire-iOS/

@@ -1,10 +1,21 @@
 name: Fiche App Store
 
-# Compare AppStore/metadata avec App Store Connect (dry-run) ou applique les
-# changements. Ne soumet jamais l’app à la revue.
+# Remplit App Store Connect à partir du dépôt : la fiche (Tools/asc_metadata.py)
+# et/ou les abonnements (Tools/asc_subscriptions.py). Dry-run par défaut :
+# les différences sont affichées, rien n’est écrit. Ne soumet jamais rien à
+# la revue. Le résumé « À faire dans App Store Connect » liste ce que l’API
+# ne permet pas.
 on:
   workflow_dispatch:
     inputs:
+      cible:
+        description: "Quoi remplir"
+        type: choice
+        options:
+          - fiche
+          - abonnements
+          - tout
+        default: fiche
       appliquer:
         description: "Appliquer les changements dans App Store Connect (sinon, afficher le diff seulement)"
         type: boolean
@@ -22,12 +33,16 @@ env:
 
 jobs:
   metadata:
-    name: Métadonnées App Store
+    name: App Store Connect (${{ inputs.cible }})
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      # Facultatif : sans ce secret, le téléphone déjà saisi dans App Store Connect est gardé.
+      REVIEW_CONTACT_PHONE: ${{ secrets.REVIEW_CONTACT_PHONE }}
+      MODE: ${{ inputs.appliquer && '--apply' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,18 +51,26 @@ jobs:
       - name: Dépendances
         run: python -m pip install --disable-pip-version-check "PyJWT>=2.8" "cryptography>=42" "requests>=2.31"
       - name: Vérification des fichiers
-        run: python Tools/asc_metadata.py --check
+        id: verification
+        run: |
+          python Tools/asc_metadata.py --check
+          python Tools/asc_subscriptions.py --check
       - name: Vérifier les secrets
+        id: secrets
         run: |
           for name in ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY; do
             if [ -z "${!name}" ]; then
-              echo "::error::Secret manquant : $name (voir README, section Publication)."
+              echo "::error::Secret manquant : $name (voir AppStore/README.md, « Remplir App Store Connect automatiquement »)."
               exit 1
             fi
           done
-      - name: Comparaison avec App Store Connect (dry-run)
-        if: ${{ !inputs.appliquer }}
-        run: python Tools/asc_metadata.py
-      - name: Application des changements
-        if: ${{ inputs.appliquer }}
-        run: python Tools/asc_metadata.py --apply
+          if [ -z "$REVIEW_CONTACT_PHONE" ]; then
+            echo "::warning::Secret REVIEW_CONTACT_PHONE absent : le téléphone du contact de revue n’est pas modifié."
+          fi
+      - name: Fiche (${{ inputs.appliquer && 'application' || 'dry-run' }})
+        if: ${{ inputs.cible == 'fiche' || inputs.cible == 'tout' }}
+        run: python Tools/asc_metadata.py $MODE
+      - name: Abonnements (${{ inputs.appliquer && 'application' || 'dry-run' }})
+        # Avec « tout », s’exécute même si la fiche signale un échec.
+        if: ${{ !cancelled() && steps.verification.outcome == 'success' && steps.secrets.outcome == 'success' && (inputs.cible == 'abonnements' || inputs.cible == 'tout') }}
+        run: python Tools/asc_subscriptions.py $MODE

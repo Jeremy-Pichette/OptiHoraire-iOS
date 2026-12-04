@@ -1,1 +1,1 @@
-https://REMPLACER.example/optihoraire/privacy.html
+https://jeremy-pichette.github.io/OptiHoraire-iOS/privacy.html
