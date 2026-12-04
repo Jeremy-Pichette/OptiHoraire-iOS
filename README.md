@@ -50,9 +50,14 @@ Pour travailler en local sur un Mac :
 
 ```sh
 brew install xcodegen
-xcodegen generate
+OPTI_TEAM_ID=VOTRE_TEAM_ID xcodegen generate   # l’équipe s’applique à toutes les cibles
 open OptiHoraire.xcodeproj
 ```
+
+Pour envoyer une version depuis Xcode : *Product › Archive* (schéma
+**OptiHoraire** avec « Any iOS Device », puis « Any visionOS Device » ; schéma
+**OptiHoraireTV** avec « Any tvOS Device »), puis dans l’Organizer
+*Distribute App › App Store Connect*.
 
 Le moteur se teste aussi seul : `swift test --package-path OptiKit`.
 

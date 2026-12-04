@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BUNDLE_ID: ${{ vars.BUNDLE_ID || 'ca.optihoraire.app' }}
+  BUNDLE_ID: ${{ vars.BUNDLE_ID || 'ca.jeremypichette.optihoraire' }}
 
 jobs:
   engine:
@@ -146,6 +146,14 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             | xcbeautify --renderer github-actions
+      - name: Signature de l’archive
+        run: |
+          for app in "$RUNNER_TEMP"/OptiHoraire.xcarchive/Products/Applications/*.app; do
+            codesign -dvvv "$app" 2>&1 | grep -E "Identifier|Authority|TeamIdentifier|Signed Time|flags" || true
+            codesign -d --entitlements - "$app" 2>&1 | head -40 || true
+            codesign --verify --deep --strict --verbose=2 "$app" 2>&1 || true
+            find "$app" -name "*.dylib" -o -name "*.framework" -maxdepth 3 | head
+          done
       - name: Envoi vers App Store Connect
         run: |
           /usr/libexec/PlistBuddy -c "Add :method string app-store-connect" \

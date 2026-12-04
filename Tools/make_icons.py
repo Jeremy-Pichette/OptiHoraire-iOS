@@ -148,7 +148,7 @@ def layer_set(folder, name, images):
     for scale, image in images:
         filename = f"{name.lower()}@{scale}x.png"
         image.save(content / filename)
-        entry = {"filename": filename, "idiom": "universal", "scale": f"{scale}x"}
+        entry = {"filename": filename, "idiom": "tv", "scale": f"{scale}x"}
         entries.append(entry)
     write_json(content, {"images": entries, "info": INFO})
 
