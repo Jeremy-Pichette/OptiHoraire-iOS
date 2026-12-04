@@ -269,13 +269,13 @@ final class ScreenshotTests: XCTestCase {
 
     #if os(visionOS)
     /// Dépose `<nom>.demande` dans le dossier des captures et attend que le
-    /// workflow y écrive `<nom>.png` (20 s au plus).
+    /// workflow y écrive `<nom>.png` (60 s au plus).
     @MainActor private func requestSimulatorScreenshot(_ name: String, in folder: URL) -> URL? {
         let request = folder.appendingPathComponent("\(name).demande")
         let png = folder.appendingPathComponent("\(name).png")
         try? FileManager.default.removeItem(at: png)
         guard (try? Data().write(to: request)) != nil else { return nil }
-        let deadline = Date().addingTimeInterval(20)
+        let deadline = Date().addingTimeInterval(60)
         while Date() < deadline {
             if FileManager.default.fileExists(atPath: png.path) { return png }
             pause(0.25)
