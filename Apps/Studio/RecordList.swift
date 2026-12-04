@@ -115,6 +115,7 @@ struct RecordList<Record: Identifiable & Searchable, Row: View, Editor: View>: V
             content
                 .navigationTitle(title)
                 .toolbar { toolbar }
+                .modifier(DataSectionTitleMenu())
                 .sheet(item: $draft) { draft in
                     editor(draft)
                 }

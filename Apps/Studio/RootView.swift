@@ -22,6 +22,8 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
     @SceneStorage("destination") private var destination: Destination = .agenda
+    /// Barre étroite : la liste ouverte dans l’onglet « Données ».
+    @SceneStorage("donnees") private var dataSection: Destination = .courses
     @AppStorage("tabCustomization") private var customization = TabViewCustomization()
 
     var body: some View {
@@ -32,8 +34,10 @@ struct RootView: View {
                         // App Store captures open on the tab they ask for.
                         if let requested = ScreenshotSupport.destination { destination = requested }
                         fixDestination(for: mode)
+                        fitDataDestination()
                     }
                     .onChange(of: mode) { _, mode in fixDestination(for: mode) }
+                    .onChange(of: usesCompactTabs) { fitDataDestination() }
                     .transition(.opacity)
             } else {
                 ModeChooser()
@@ -86,49 +90,80 @@ struct RootView: View {
             .badge(overdueAssignments)
             .customizationID("onglet.devoirs")
             if mode.includesPlanning {
-                TabSection("Données") {
-                    Tab("Cours", systemImage: "books.vertical", value: Destination.courses) {
-                        CoursesScreen()
+                if usesCompactTabs {
+                    // Une barre étroite ne tient pas neuf onglets : les quatre
+                    // listes de données n’en font qu’un, et le menu du titre
+                    // passe de l’une à l’autre.
+                    Tab("Données", systemImage: "books.vertical", value: Destination.courses) {
+                        dataScreen
+                            .environment(\.dataSectionMenu, $dataSection)
                     }
-                    .customizationID("onglet.cours")
-                    Tab("Enseignants", systemImage: "person.2", value: Destination.teachers) {
-                        TeachersScreen()
+                    .customizationID("onglet.donnees")
+                } else {
+                    TabSection("Données") {
+                        Tab("Cours", systemImage: "books.vertical", value: Destination.courses) {
+                            CoursesScreen()
+                        }
+                        .customizationID("onglet.cours")
+                        Tab("Enseignants", systemImage: "person.2", value: Destination.teachers) {
+                            TeachersScreen()
+                        }
+                        .customizationID("onglet.enseignants")
+                        Tab("Locaux", systemImage: "door.left.hand.open", value: Destination.rooms) {
+                            RoomsScreen()
+                        }
+                        .customizationID("onglet.locaux")
+                        Tab("Élèves", systemImage: "graduationcap", value: Destination.students) {
+                            StudentsScreen()
+                        }
+                        .customizationID("onglet.eleves")
                     }
-                    .customizationID("onglet.enseignants")
-                    .defaultVisibility(secondaryTabVisibility, for: .tabBar)
-                    Tab("Locaux", systemImage: "door.left.hand.open", value: Destination.rooms) {
-                        RoomsScreen()
-                    }
-                    .customizationID("onglet.locaux")
-                    .defaultVisibility(secondaryTabVisibility, for: .tabBar)
-                    Tab("Élèves", systemImage: "graduationcap", value: Destination.students) {
-                        StudentsScreen()
-                    }
-                    .customizationID("onglet.eleves")
-                    .defaultVisibility(secondaryTabVisibility, for: .tabBar)
+                    .customizationID("section.donnees")
                 }
-                .customizationID("section.donnees")
             }
             Tab("Réglages", systemImage: "gearshape", value: .settings) {
                 SettingsScreen()
             }
             .customizationID("onglet.reglages")
-            .defaultVisibility(secondaryTabVisibility, for: .tabBar)
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabViewCustomization($customization)
     }
 
-    /// Barre d’onglets large (iPad, iPhone Duo déplié) : elle affiche tous
-    /// les onglets côte à côte et les tasse. On n’y garde que les principaux ;
-    /// les autres restent dans la barre latérale et la personnalisation.
-    /// Sur iPhone (largeur compacte), rien ne change.
-    private var secondaryTabVisibility: Visibility {
+    /// Barre d’onglets étroite (iPhone, y compris l’iPhone Duo) : cinq
+    /// onglets au plus. iPad, Mac et Vision Pro gardent la barre latérale.
+    private var usesCompactTabs: Bool {
         #if os(iOS)
-        horizontalSizeClass == .regular ? .hidden : .automatic
+        horizontalSizeClass == .compact
         #else
-        .automatic
+        false
         #endif
+    }
+
+    /// La liste affichée dans l’onglet « Données » de la barre étroite.
+    @ViewBuilder private var dataScreen: some View {
+        switch dataSection {
+        case .teachers: TeachersScreen()
+        case .rooms: RoomsScreen()
+        case .students: StudentsScreen()
+        default: CoursesScreen()
+        }
+    }
+
+    /// Passe d’une présentation à l’autre sans perdre la liste ouverte :
+    /// barre étroite, un seul onglet « Données » ; sinon, un onglet par liste.
+    private func fitDataDestination() {
+        if usesCompactTabs {
+            switch destination {
+            case .courses, .teachers, .rooms, .students:
+                dataSection = destination
+                destination = .courses
+            default:
+                break
+            }
+        } else if destination == .courses, dataSection != .courses {
+            destination = dataSection
+        }
     }
 
     /// Travaux en retard, pour la pastille de l’onglet.
@@ -146,6 +181,33 @@ struct RootView: View {
             if !mode.includesPlanning { destination = .agenda }
         default:
             break
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// Posé par RootView sur l’onglet « Données » de la barre étroite : la
+    /// liste affichée, que le menu du titre de RecordList fait changer.
+    @Entry var dataSectionMenu: Binding<RootView.Destination>?
+}
+
+/// Le menu du titre des listes de données (barre étroite seulement) :
+/// Cours, Enseignants, Locaux, Élèves.
+struct DataSectionTitleMenu: ViewModifier {
+    @Environment(\.dataSectionMenu) private var selection
+
+    func body(content: Content) -> some View {
+        if let selection {
+            content.toolbarTitleMenu {
+                Picker("Données", selection: selection) {
+                    Label("Cours", systemImage: "books.vertical").tag(RootView.Destination.courses)
+                    Label("Enseignants", systemImage: "person.2").tag(RootView.Destination.teachers)
+                    Label("Locaux", systemImage: "door.left.hand.open").tag(RootView.Destination.rooms)
+                    Label("Élèves", systemImage: "graduationcap").tag(RootView.Destination.students)
+                }
+            }
+        } else {
+            content
         }
     }
 }
