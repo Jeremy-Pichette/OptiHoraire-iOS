@@ -91,7 +91,8 @@ import Testing
             Issue.record("Un horaire vide n’aurait pas dû être produit.")
             return
         }
-        #expect(reasons == ["Ajoutez au moins un cours avant la génération."])
+        // Compared through the catalog, so the test passes in any language.
+        #expect(reasons == [String(localized: "Ajoutez au moins un cours avant la génération.", bundle: OptiKitResources.bundle)])
     }
 }
 

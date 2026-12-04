@@ -216,8 +216,8 @@ public enum Scope: Hashable, Codable, Sendable {
 
     public func title(in dataset: Dataset) -> String {
         switch self {
-        case .everyone: "Tout l’établissement"
-        case .group(let group): "Groupe \(group)"
+        case .everyone: String(localized: "Tout l’établissement", bundle: .module, comment: "Portée : tout l’horaire")
+        case .group(let group): String(localized: "Groupe \(group)", bundle: .module)
         case .student(let id): dataset.student(id)?.name ?? id
         case .teacher(let id): dataset.teacher(id)?.name ?? id
         case .room(let id): dataset.room(id)?.name ?? id
@@ -386,17 +386,17 @@ public enum AppMode: String, CaseIterable, Codable, Hashable, Sendable {
 
     public var title: String {
         switch self {
-        case .planning: "Générer des horaires"
-        case .agenda: "Gérer mon emploi du temps"
-        case .both: "Les deux"
+        case .planning: String(localized: "Générer des horaires", bundle: .module, comment: "Mode de l’app")
+        case .agenda: String(localized: "Gérer mon emploi du temps", bundle: .module, comment: "Mode de l’app")
+        case .both: String(localized: "Les deux", bundle: .module, comment: "Mode de l’app")
         }
     }
 
     public var summary: String {
         switch self {
-        case .planning: "Saisissez cours, enseignants, locaux et élèves ; OptiHoraire compose l’horaire de l’établissement."
-        case .agenda: "Importez un ou plusieurs horaires et gardez votre semaine en ordre, chevauchements compris."
-        case .both: "Générez un horaire, puis ajoutez-le à votre emploi du temps avec vos autres engagements."
+        case .planning: String(localized: "Saisissez cours, enseignants, locaux et élèves ; OptiHoraire compose l’horaire de l’établissement.", bundle: .module)
+        case .agenda: String(localized: "Importez un ou plusieurs horaires et gardez votre semaine en ordre, chevauchements compris.", bundle: .module)
+        case .both: String(localized: "Générez un horaire, puis ajoutez-le à votre emploi du temps avec vos autres engagements.", bundle: .module)
         }
     }
 

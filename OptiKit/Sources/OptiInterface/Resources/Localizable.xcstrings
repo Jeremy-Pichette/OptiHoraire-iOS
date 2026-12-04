@@ -1,0 +1,303 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "%@ chaque semaine" : {
+      "comment" : "Événement hebdomadaire, lu par VoiceOver; %@ est le jour en milieu de phrase (lundi / Monday)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "every %@"
+          }
+        }
+      }
+    },
+    "Affiche les détails." : {
+      "comment" : "Indice VoiceOver d’une séance ou d’un événement de la grille",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the details."
+          }
+        }
+      }
+    },
+    "Ajoutez des cours, des enseignants et des locaux, ou partez des données d’exemple." : {
+      "comment" : "État vide : description",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add courses, teachers, and rooms, or start from the sample data."
+          }
+        }
+      }
+    },
+    "Aucun horaire" : {
+      "comment" : "État vide : titre",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Schedule"
+          }
+        }
+      }
+    },
+    "Aucune séance" : {
+      "comment" : "Liste de la semaine : jour sans séance",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No sessions"
+          }
+        }
+      }
+    },
+    "Aujourd’hui, %@" : {
+      "comment" : "En-tête de jour lu par VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today, %@"
+          }
+        }
+      }
+    },
+    "Conflit" : {
+      "comment" : "Pastille : événement en conflit",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflict"
+          }
+        }
+      }
+    },
+    "Conflits" : {
+      "comment" : "Rotor VoiceOver des événements en conflit",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflicts"
+          }
+        }
+      }
+    },
+    "En retard" : {
+      "comment" : "Pastille : travail en retard",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overdue"
+          }
+        }
+      }
+    },
+    "Enseignants" : {
+      "comment" : "Sélecteur de portée : en-tête",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teachers"
+          }
+        }
+      }
+    },
+    "Fait" : {
+      "comment" : "Pastille : travail terminé",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "Groupe %@" : {
+      "comment" : "Groupe (section) d’un cours",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section %@"
+          }
+        }
+      }
+    },
+    "Groupes" : {
+      "comment" : "Sélecteur de portée : en-tête",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sections"
+          }
+        }
+      }
+    },
+    "Groupes %@" : {
+      "comment" : "Détail d’une séance : liste de groupes (sections)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sections %@"
+          }
+        }
+      }
+    },
+    "Générer l’horaire" : {
+      "comment" : "État vide : bouton",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generate Schedule"
+          }
+        }
+      }
+    },
+    "Jours" : {
+      "comment" : "Rotor VoiceOver des jours de la semaine",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days"
+          }
+        }
+      }
+    },
+    "Lancez la génération pour placer chaque séance de la semaine." : {
+      "comment" : "État vide : description",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generate a schedule to place every session of the week."
+          }
+        }
+      }
+    },
+    "Locaux" : {
+      "comment" : "Sélecteur de portée : en-tête",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rooms"
+          }
+        }
+      }
+    },
+    "Notes" : {
+      "comment" : "En-tête : notes libres d’un travail",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
+          }
+        }
+      }
+    },
+    "Rien ce jour-là" : {
+      "comment" : "Liste de l’agenda : jour sans événement",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing that day"
+          }
+        }
+      }
+    },
+    "Séance %lld sur %lld" : {
+      "comment" : "Détail d’une séance : numéro de la séance sur le nombre de séances du cours",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Tout l’établissement" : {
+      "comment" : "Sélecteur de portée : tout l’horaire",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whole School"
+          }
+        }
+      }
+    },
+    "Utiliser les données d’exemple" : {
+      "comment" : "État vide : bouton",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Sample Data"
+          }
+        }
+      }
+    },
+    "calendrier %@" : {
+      "comment" : "Calendrier d’un événement, lu par VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ calendar"
+          }
+        }
+      }
+    },
+    "chevauchement permis" : {
+      "comment" : "État d’un événement, lu par VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "overlap allowed"
+          }
+        }
+      }
+    },
+    "en conflit" : {
+      "comment" : "État d’un événement, lu par VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "conflicting"
+          }
+        }
+      }
+    },
+    "Élèves" : {
+      "comment" : "Sélecteur de portée : en-tête",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Students"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

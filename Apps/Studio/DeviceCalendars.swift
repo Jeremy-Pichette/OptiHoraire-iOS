@@ -20,8 +20,8 @@ nonisolated enum DeviceCalendars {
 
         var errorDescription: String? {
             switch self {
-            case .denied: "OptiHoraire n’a pas accès à Calendrier. Autorisez-le dans les Réglages de l’appareil."
-            case .unavailable: "Calendrier n’est pas offert sur cet appareil."
+            case .denied: String(localized: "OptiHoraire n’a pas accès à Calendrier. Autorisez-le dans les Réglages de l’appareil.")
+            case .unavailable: String(localized: "Calendrier n’est pas offert sur cet appareil.")
             }
         }
     }
@@ -72,7 +72,7 @@ nonisolated enum DeviceCalendars {
             guard endMinute > startMinute else { return nil }
             let title = item.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             return AgendaEvent(
-                title: title.isEmpty ? "Sans titre" : title,
+                title: title.isEmpty ? String(localized: "Sans titre") : title,
                 location: item.location ?? "",
                 notes: item.notes ?? "",
                 day: Agenda.dayIndex(of: begin, calendar: calendar),

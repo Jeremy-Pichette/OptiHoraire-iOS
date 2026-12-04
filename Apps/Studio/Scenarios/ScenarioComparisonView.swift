@@ -49,9 +49,9 @@ struct ScenarioComparisonView: View {
                     }
                     .disabled(!store.canAddScenario)
                     .help(store.canAddScenario
-                          ? "Nouveau scénario depuis l’actuel"
-                          : "\(Library.maximumScenarios)\u{00A0}scénarios au plus")
-                    .accessibilityInputLabels(["Nouveau scénario", "Créer un scénario"])
+                          ? Text("Nouveau scénario depuis l’actuel")
+                          : Text("\(Library.maximumScenarios)\u{00A0}scénarios au plus"))
+                    .accessibilityInputLabels([Text("Nouveau scénario"), Text("Créer un scénario")])
                 }
             }
             .scenarioPresentations(coordinator, comparison: false)
@@ -77,10 +77,10 @@ enum ScenarioWording {
     }
 
     static func spokenValue(_ criterion: ScenarioCriterion, _ metrics: ScenarioMetrics) -> String {
-        guard let value = criterion.value(in: metrics) else { return "aucun horaire" }
+        guard let value = criterion.value(in: metrics) else { return String(localized: "aucun horaire") }
         return switch criterion {
         case .gaps: PlanningSpeech.hours(value)
-        case .placed: "\(value) sur \(metrics.totalSessions)"
+        case .placed: String(localized: "\(value) sur \(metrics.totalSessions)")
         default: "\(value)"
         }
     }
@@ -105,11 +105,14 @@ enum ScenarioWording {
               let reference = comparison.reference,
               let difference = comparison.difference(criterion, for: metrics)
         else { return nil }
-        if difference == 0 { return "comme \(reference.name)" }
-        let amount = criterion == .gaps ? PlanningSpeech.hours(abs(difference)) : "\(abs(difference))"
-        var text = "\(amount) de \(difference > 0 ? "plus" : "moins") que \(reference.name)"
+        let name = reference.name
+        if difference == 0 { return String(localized: "comme \(name)") }
+        let amount = criterion == .gaps ? PlanningSpeech.hours(abs(difference)) : abs(difference).formatted()
+        var text = difference > 0
+            ? String(localized: "\(amount) de plus que \(name)")
+            : String(localized: "\(amount) de moins que \(name)")
         if let better = comparison.isBetter(criterion, for: metrics) {
-            text += better ? ", mieux" : ", moins bien"
+            text += ", " + (better ? String(localized: "mieux") : String(localized: "moins bien"))
         }
         return text
     }
@@ -118,18 +121,19 @@ enum ScenarioWording {
     static func spoken(_ criterion: ScenarioCriterion, _ metrics: ScenarioMetrics, in comparison: ScenarioComparison) -> String {
         var parts = [spokenValue(criterion, metrics)]
         if let delta = spokenDelta(criterion, metrics, in: comparison) { parts.append(delta) }
-        if comparison.best(criterion).contains(metrics.id) { parts.append("meilleur résultat") }
+        if comparison.best(criterion).contains(metrics.id) { parts.append(String(localized: "meilleur résultat")) }
         return parts.joined(separator: ", ")
     }
 
     static func generated(_ metrics: ScenarioMetrics) -> String {
-        guard let date = metrics.generatedAt else { return "Pas encore généré" }
-        return date.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(PlanningSpeech.locale))
+        guard let date = metrics.generatedAt else { return String(localized: "Pas encore généré") }
+        return date.formatted(.dateTime.day().month(.abbreviated).hour().minute())
     }
 
     static func spokenGenerated(_ metrics: ScenarioMetrics) -> String {
-        guard let date = metrics.generatedAt else { return "pas encore généré" }
-        return "généré le " + date.formatted(.dateTime.day().month(.wide).hour().minute().locale(PlanningSpeech.locale))
+        guard let date = metrics.generatedAt else { return String(localized: "pas encore généré") }
+        let when = date.formatted(.dateTime.day().month(.wide).hour().minute())
+        return String(localized: "généré le \(when)")
     }
 
     static func priority(_ metrics: ScenarioMetrics) -> String {
@@ -139,14 +143,14 @@ enum ScenarioWording {
     /// What the criterion means, read as the row's hint.
     static func hint(_ criterion: ScenarioCriterion) -> String {
         switch criterion {
-        case .score: "Plus bas, c’est mieux. Calculé selon la priorité de chaque scénario."
-        case .gaps: "Attente entre deux cours, cumulée pour les enseignants, les groupes et les élèves. Moins, c’est mieux."
-        case .weeklyImbalance: "Écart de charge d’un jour à l’autre pour chaque groupe. Moins, c’est mieux."
-        case .dailyImbalance: "Écart de charge d’un jour à l’autre pour tout l’établissement. Moins, c’est mieux."
-        case .conflicts: "Séances qui se chevauchent pour un enseignant, un groupe, un élève ou un local."
-        case .problems: "Tout ce qui ne va plus avec les données actuelles, conflits compris."
-        case .placed: "Plus, c’est mieux."
-        case .locked: "Séances gardées en place quand le reste est régénéré."
+        case .score: String(localized: "Plus bas, c’est mieux. Calculé selon la priorité de chaque scénario.")
+        case .gaps: String(localized: "Attente entre deux cours, cumulée pour les enseignants, les groupes et les élèves. Moins, c’est mieux.")
+        case .weeklyImbalance: String(localized: "Écart de charge d’un jour à l’autre pour chaque groupe. Moins, c’est mieux.")
+        case .dailyImbalance: String(localized: "Écart de charge d’un jour à l’autre pour tout l’établissement. Moins, c’est mieux.")
+        case .conflicts: String(localized: "Séances qui se chevauchent pour un enseignant, un groupe, un élève ou un local.")
+        case .problems: String(localized: "Tout ce qui ne va plus avec les données actuelles, conflits compris.")
+        case .placed: String(localized: "Plus, c’est mieux.")
+        case .locked: String(localized: "Séances gardées en place quand le reste est régénéré.")
         }
     }
 }
@@ -197,7 +201,7 @@ private struct ComparisonTable: View {
                 infoRow("Priorité", spoken: { ScenarioWording.priority($0) }) { ScenarioWording.priority($0) }
                 infoRow("Généré", spoken: { ScenarioWording.spokenGenerated($0) }) { ScenarioWording.generated($0) }
                 infoRow("Horaires comparés", spoken: { metrics in
-                    metrics.schedulesCompared.map { "\($0)" } ?? "aucun"
+                    metrics.schedulesCompared.map { "\($0)" } ?? String(localized: "aucun")
                 }) { metrics in
                     metrics.schedulesCompared.map { "\($0)" } ?? "—"
                 }
@@ -207,12 +211,12 @@ private struct ComparisonTable: View {
 
     private func rowValue(_ criterion: ScenarioCriterion) -> String {
         comparison.scenarios
-            .map { "\($0.name)\u{00A0}: \(ScenarioWording.spoken(criterion, $0, in: comparison))" }
+            .map { String(localized: "\($0.name)\u{00A0}: \(ScenarioWording.spoken(criterion, $0, in: comparison))") }
             .joined(separator: " ; ")
     }
 
     private func infoRow(
-        _ title: String,
+        _ title: LocalizedStringKey,
         spoken: @escaping (ScenarioMetrics) -> String,
         value: @escaping (ScenarioMetrics) -> String
     ) -> some View {
@@ -230,7 +234,7 @@ private struct ComparisonTable: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
-        .accessibilityValue(comparison.scenarios.map { "\($0.name)\u{00A0}: \(spoken($0))" }.joined(separator: " ; "))
+        .accessibilityValue(comparison.scenarios.map { String(localized: "\($0.name)\u{00A0}: \(spoken($0))") }.joined(separator: " ; "))
     }
 }
 
@@ -249,7 +253,7 @@ private struct ScenarioHeader: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             if metrics.isActive {
-                StatusBadge("Affiché", systemImage: "eye.fill", tint: .primary)
+                StatusBadge(String(localized: "Affiché"), systemImage: "eye.fill", tint: .primary)
             }
             if let scenario = store.scenarios.first(where: { $0.id == metrics.id }) {
                 Menu {
@@ -284,7 +288,7 @@ private struct ComparisonCell: View {
                 DeltaLabel(text: delta, better: comparison.isBetter(criterion, for: metrics))
             }
             if isBest {
-                StatusBadge("Meilleur", systemImage: "star.fill", tint: .primary)
+                StatusBadge(String(localized: "Meilleur"), systemImage: "star.fill", tint: .primary)
             }
         }
     }
@@ -299,7 +303,7 @@ private struct DeltaLabel: View {
 
     var body: some View {
         Label {
-            Text(better.map { "\(text) · \($0 ? "mieux" : "moins bien")" } ?? text)
+            Text(better.map { "\(text) · " + ($0 ? String(localized: "mieux") : String(localized: "moins bien")) } ?? text)
                 .monospacedDigit()
         } icon: {
             Image(systemName: symbol)
@@ -329,9 +333,9 @@ private struct ReferenceNote: View {
 
     private var text: String {
         let name = comparison.reference?.name ?? ""
-        var text = "Écarts mesurés avec les données actuelles, par rapport à «\u{00A0}\(name)\u{00A0}», le scénario affiché."
+        var text = String(localized: "Écarts mesurés avec les données actuelles, par rapport à «\u{00A0}\(name)\u{00A0}», le scénario affiché.")
         if comparison.scenarios.count < 2 {
-            text += " Créez un autre scénario pour comparer."
+            text += " " + String(localized: "Créez un autre scénario pour comparer.")
         }
         return text
     }
@@ -372,7 +376,7 @@ private struct ComparisonList: View {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(metrics.name)
                         if metrics.isActive {
-                            StatusBadge("Affiché", systemImage: "eye.fill", tint: .primary)
+                            StatusBadge(String(localized: "Affiché"), systemImage: "eye.fill", tint: .primary)
                         }
                     }
                     .textCase(nil)
@@ -395,7 +399,7 @@ private struct ComparisonList: View {
                     DeltaLabel(text: delta, better: comparison.isBetter(criterion, for: metrics))
                 }
                 if best {
-                    StatusBadge("Meilleur", systemImage: "star.fill", tint: .primary)
+                    StatusBadge(String(localized: "Meilleur"), systemImage: "star.fill", tint: .primary)
                 }
             }
         } label: {

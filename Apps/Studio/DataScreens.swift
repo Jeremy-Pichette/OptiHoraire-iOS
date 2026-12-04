@@ -11,14 +11,14 @@ struct CoursesScreen: View {
         let dataset = store.dataset
         let palette = Palette(dataset)
         RecordList(
-            title: "Cours",
-            newLabel: "Nouveau cours",
+            title: String(localized: "Cours"),
+            newLabel: String(localized: "Nouveau cours"),
             symbol: "books.vertical",
-            emptyMessage: "Chaque cours indique son enseignant, ses groupes et la durée de ses séances.",
+            emptyMessage: String(localized: "Chaque cours indique son enseignant, ses groupes et la durée de ses séances."),
             records: dataset.courses,
-            addBlockedReason: dataset.teachers.isEmpty ? "Ajoutez d’abord un enseignant\u{00A0}: chaque cours en a un." : nil,
+            addBlockedReason: dataset.teachers.isEmpty ? String(localized: "Ajoutez d’abord un enseignant\u{00A0}: chaque cours en a un.") : nil,
             limit: .courses,
-            section: { course in dataset.teacher(course.teacherID)?.name ?? "Sans enseignant" },
+            section: { course in dataset.teacher(course.teacherID)?.name ?? String(localized: "Sans enseignant") },
             blank: {
                 Course(id: "", name: "", teacherID: dataset.teachers.first?.id ?? "", groups: [],
                        sessions: [Session(minutes: 90, roomKind: .classroom)], minimumCapacity: 30)
@@ -63,9 +63,9 @@ struct CourseForm: View {
     }
 
     var body: some View {
-        EditorChrome(title: isNew ? "Nouveau cours" : course.id, save: save) {
+        EditorChrome(title: isNew ? String(localized: "Nouveau cours") : course.id, save: save) {
             Section {
-                TextField("Identifiant", text: $course.id, prompt: Text("INF-1010"))
+                TextField("Identifiant", text: $course.id, prompt: Text(verbatim: "INF-1010"))
                     .disabled(!isNew)
                     .identifierField()
                 TextField("Nom", text: $course.name, prompt: Text("Programmation"))
@@ -79,7 +79,7 @@ struct CourseForm: View {
                 Picker("Enseignant", selection: $course.teacherID) {
                     ForEach(store.dataset.teachers) { Text($0.name).tag($0.id) }
                 }
-                TextField("Groupes", text: $groupsText, prompt: Text("0001, 0002"))
+                TextField("Groupes", text: $groupsText, prompt: Text(verbatim: "0001, 0002"))
                     .identifierField()
                 Stepper(value: $course.minimumCapacity, in: 1...500) {
                     LabeledContent("Places requises", value: "\(course.minimumCapacity)")
@@ -99,7 +99,9 @@ struct CourseForm: View {
             } header: {
                 Text("Séances de la semaine")
             } footer: {
-                Text("\(PlanningSpeech.count(course.sessions.count, "séance", "séances")), \(Week.duration(minutes: course.sessions.reduce(0) { $0 + $1.minutes })) par semaine.")
+                let sessions = String(localized: "\(course.sessions.count) séances")
+                let total = Week.duration(minutes: course.sessions.reduce(0) { $0 + $1.minutes })
+                Text("\(sessions), \(total) par semaine.")
             }
         }
     }
@@ -165,17 +167,18 @@ struct TeachersScreen: View {
     var body: some View {
         let dataset = store.dataset
         RecordList(
-            title: "Enseignants",
-            newLabel: "Nouvel enseignant",
+            title: String(localized: "Enseignants"),
+            newLabel: String(localized: "Nouvel enseignant"),
             symbol: "person.2",
-            emptyMessage: "Indiquez pour chaque enseignant les plages où il peut donner cours.",
+            emptyMessage: String(localized: "Indiquez pour chaque enseignant les plages où il peut donner cours."),
             records: dataset.teachers,
             blank: { Teacher(id: "", name: "") },
             row: { teacher in
+                let courses = String(localized: "\(dataset.coursesTaught(by: teacher.id).count) cours")
                 VStack(alignment: .leading, spacing: 2) {
                     Text(teacher.name)
-                    Text("\(teacher.id) · \(dataset.coursesTaught(by: teacher.id).count) cours · \(Week.hours(teacher.availability.count)) libres")
-                        .accessibilityLabel("\(teacher.id), \(dataset.coursesTaught(by: teacher.id).count) cours, \(PlanningSpeech.hours(teacher.availability.count)) de disponibilité")
+                    Text("\(teacher.id) · \(courses) · \(Week.hours(teacher.availability.count)) libres")
+                        .accessibilityLabel("\(teacher.id), \(courses), \(PlanningSpeech.hours(teacher.availability.count)) de disponibilité")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -198,9 +201,9 @@ struct TeacherForm: View {
     }
 
     var body: some View {
-        EditorChrome(title: isNew ? "Nouvel enseignant" : teacher.name, save: save) {
+        EditorChrome(title: isNew ? String(localized: "Nouvel enseignant") : teacher.name, save: save) {
             Section {
-                TextField("Identifiant", text: $teacher.id, prompt: Text("E-TRE"))
+                TextField("Identifiant", text: $teacher.id, prompt: Text(verbatim: "E-TRE"))
                     .disabled(!isNew)
                     .identifierField()
                 TextField("Nom", text: $teacher.name, prompt: Text("M. Tremblay"))
@@ -228,10 +231,10 @@ struct RoomsScreen: View {
 
     var body: some View {
         RecordList(
-            title: "Locaux",
-            newLabel: "Nouveau local",
+            title: String(localized: "Locaux"),
+            newLabel: String(localized: "Nouveau local"),
             symbol: "door.left.hand.open",
-            emptyMessage: "Les classes et laboratoires, avec leur nombre de places.",
+            emptyMessage: String(localized: "Les classes et laboratoires, avec leur nombre de places."),
             records: store.dataset.rooms,
             section: { $0.kind.label },
             blank: { Room(id: "", name: "", kind: .classroom, capacity: 35) },
@@ -243,7 +246,7 @@ struct RoomsScreen: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(room.name)
-                        Text("\(room.kind.label) · \(room.capacity) places")
+                        Text("\(room.kind.label) · \(String(localized: "\(room.capacity) places"))")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -267,9 +270,9 @@ struct RoomForm: View {
     }
 
     var body: some View {
-        EditorChrome(title: isNew ? "Nouveau local" : room.name, save: save) {
+        EditorChrome(title: isNew ? String(localized: "Nouveau local") : room.name, save: save) {
             Section {
-                TextField("Identifiant", text: $room.id, prompt: Text("B-110"))
+                TextField("Identifiant", text: $room.id, prompt: Text(verbatim: "B-110"))
                     .disabled(!isNew)
                     .identifierField()
                 TextField("Nom", text: $room.name, prompt: Text("Laboratoire B-110"))
@@ -304,17 +307,17 @@ struct StudentsScreen: View {
     var body: some View {
         let dataset = store.dataset
         RecordList(
-            title: "Élèves",
-            newLabel: "Nouvel élève",
+            title: String(localized: "Élèves"),
+            newLabel: String(localized: "Nouvel élève"),
             symbol: "graduationcap",
-            emptyMessage: "Inscrire les élèves évite qu’un même élève ait deux cours en même temps, même dans des groupes différents.",
+            emptyMessage: String(localized: "Inscrire les élèves évite qu’un même élève ait deux cours en même temps, même dans des groupes différents."),
             records: dataset.students,
-            addBlockedReason: dataset.courses.isEmpty ? "Ajoutez d’abord des cours auxquels inscrire les élèves." : nil,
+            addBlockedReason: dataset.courses.isEmpty ? String(localized: "Ajoutez d’abord des cours auxquels inscrire les élèves.") : nil,
             blank: { Student(id: "", name: "", enrollments: []) },
             row: { student in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(student.name)
-                    Text("\(student.id) · \(student.enrollments.count) cours")
+                    Text("\(student.id) · \(String(localized: "\(student.enrollments.count) cours"))")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -337,12 +340,12 @@ struct StudentForm: View {
     }
 
     var body: some View {
-        EditorChrome(title: isNew ? "Nouvel élève" : student.name, save: save) {
+        EditorChrome(title: isNew ? String(localized: "Nouvel élève") : student.name, save: save) {
             Section {
-                TextField("Matricule", text: $student.id, prompt: Text("2412345"))
+                TextField("Matricule", text: $student.id, prompt: Text(verbatim: "2412345"))
                     .disabled(!isNew)
                     .identifierField()
-                TextField("Nom", text: $student.name, prompt: Text("Léa Bouchard"))
+                TextField("Nom", text: $student.name, prompt: Text(verbatim: "Léa Bouchard"))
             }
             Section {
                 ForEach(store.dataset.courses) { course in

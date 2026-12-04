@@ -8,7 +8,7 @@ import OptiInterface
 /// be undone.
 enum SessionLock {
     static func title(isLocked: Bool) -> String {
-        isLocked ? "Déverrouiller la séance" : "Verrouiller la séance"
+        isLocked ? String(localized: "Déverrouiller la séance") : String(localized: "Verrouiller la séance")
     }
 
     static func systemImage(isLocked: Bool) -> String {
@@ -22,10 +22,11 @@ enum SessionLock {
             return .capability(.scenarios)
         }
         store.setLocked(!locked, placementID: lesson.id)
+        let course = lesson.courseName
         AccessibilityNotification.Announcement(
             locked
-                ? "\(lesson.courseName) déverrouillée."
-                : "\(lesson.courseName) verrouillée\u{00A0}: elle gardera ce jour, cette heure et ce local.").post()
+                ? String(localized: "\(course) déverrouillée.")
+                : String(localized: "\(course) verrouillée\u{00A0}: elle gardera ce jour, cette heure et ce local.")).post()
         return nil
     }
 
@@ -43,7 +44,7 @@ enum SessionLock {
 /// « Verrouillée », with the padlock: never the color alone.
 struct LockBadge: View {
     var body: some View {
-        StatusBadge("Verrouillée", systemImage: "lock.fill", tint: .primary)
+        StatusBadge(String(localized: "Verrouillée"), systemImage: "lock.fill", tint: .primary)
     }
 }
 
@@ -62,11 +63,11 @@ struct LessonLockSection: View {
         VStack(alignment: .leading, spacing: 12) {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(locked ? "Séance verrouillée" : "Séance libre")
+                    Text(locked ? String(localized: "Séance verrouillée") : String(localized: "Séance libre"))
                         .font(.headline)
                     Text(locked
-                         ? "Elle garde ce jour, cette heure et ce local quand vous régénérez le reste de l’horaire."
-                         : "Verrouillez-la pour la garder en place quand vous régénérez le reste de l’horaire.")
+                         ? String(localized: "Elle garde ce jour, cette heure et ce local quand vous régénérez le reste de l’horaire.")
+                         : String(localized: "Verrouillez-la pour la garder en place quand vous régénérez le reste de l’horaire."))
                         .font(.subheadline)
                         .foregroundStyle(Palette.secondaryStyle)
                         .fixedSize(horizontal: false, vertical: true)
@@ -89,9 +90,9 @@ struct LessonLockSection: View {
             .controlSize(.large)
             #endif
             .accessibilityHint(!locked && !entitlements.allows(.scenarios)
-                               ? "Fait partie d’OptiHoraire Pro\u{00A0}: ouvre l’offre."
+                               ? String(localized: "Fait partie d’OptiHoraire Pro\u{00A0}: ouvre l’offre.")
                                : "")
-            .accessibilityInputLabels([Text(locked ? "Déverrouiller" : "Verrouiller")])
+            .accessibilityInputLabels([locked ? Text("Déverrouiller") : Text("Verrouiller")])
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -110,7 +111,7 @@ struct LockedLessonsCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label {
-                Text(PlanningSpeech.count(lessons.count, "séance verrouillée", "séances verrouillées"))
+                Text("\(lessons.count) séances verrouillées")
             } icon: {
                 Image(systemName: "lock.fill")
             }
@@ -129,7 +130,7 @@ struct LockedLessonsCard: View {
             if lessons.count > 1 {
                 Button("Tout déverrouiller", systemImage: "lock.open") {
                     store.unlockAll()
-                    AccessibilityNotification.Announcement("Toutes les séances sont déverrouillées.").post()
+                    AccessibilityNotification.Announcement(String(localized: "Toutes les séances sont déverrouillées.")).post()
                 }
                 .buttonStyle(.borderless)
             }
@@ -154,11 +155,11 @@ struct LockedLessonsCard: View {
                     .foregroundStyle(Palette.secondaryStyle)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(lesson.spokenDescription()), verrouillée")
+            .accessibilityLabel("\(lesson.spokenDescription()), \(String(localized: "verrouillée"))")
             if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
             Button("Déverrouiller") {
                 store.setLocked(false, placementID: lesson.id)
-                AccessibilityNotification.Announcement("\(lesson.courseName) déverrouillée.").post()
+                AccessibilityNotification.Announcement(String(localized: "\(lesson.courseName) déverrouillée.")).post()
             }
             .buttonStyle(.bordered)
             .accessibilityLabel("Déverrouiller \(lesson.courseName), \(SpokenTime.day(lesson.day))")

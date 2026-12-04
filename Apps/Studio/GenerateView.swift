@@ -55,12 +55,12 @@ struct GenerateView: View {
 
     private var regenerateRestHint: String {
         if exceedsCourseLimit {
-            return "Ouvre l’offre d’\(generationReason.requiredTier.title)."
+            return String(localized: "Ouvre l’offre d’\(generationReason.requiredTier.title).")
         }
         if !entitlements.allows(.scenarios) {
-            return "Fait partie d’OptiHoraire Pro\u{00A0}: ouvre l’offre."
+            return String(localized: "Fait partie d’OptiHoraire Pro\u{00A0}: ouvre l’offre.")
         }
-        return "Garde en place \(PlanningSpeech.count(lockedCount, "séance verrouillée", "séances verrouillées"))."
+        return String(localized: "Garde en place \(lockedCount) séances verrouillées.")
     }
 
     private var options: GenerationOptions {
@@ -119,7 +119,7 @@ struct GenerateView: View {
             .upgradeOffer($offer)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(store.generation.isRunning ? "Arrêter" : "Fermer") {
+                    Button(store.generation.isRunning ? String(localized: "Arrêter") : String(localized: "Fermer")) {
                         store.cancelGeneration()
                         store.acknowledgeGeneration()
                         dismiss()
@@ -133,19 +133,19 @@ struct GenerateView: View {
         .haptic(.error, trigger: failures)
         .onChange(of: store.generation.isRunning) { wasRunning, isRunning in
             if isRunning, !wasRunning {
-                AccessibilityNotification.Announcement("Génération en cours").post()
+                AccessibilityNotification.Announcement(String(localized: "Génération en cours")).post()
             }
             guard wasRunning, !isRunning, case .finished(let outcome) = store.generation else { return }
             switch outcome {
             case .scheduled(let schedule):
                 successes += 1
-                AccessibilityNotification.Announcement("Horaire prêt. \(OutcomeView.summary(of: schedule))").post()
+                AccessibilityNotification.Announcement(String(localized: "Horaire prêt. \(OutcomeView.summary(of: schedule))")).post()
             case .failed(let reasons, _):
                 failures += 1
                 AccessibilityNotification.Announcement(
-                    "Aucun horaire trouvé. \(PlanningSpeech.count(reasons.count, "raison", "raisons")) dans la liste.").post()
+                    String(localized: "Aucun horaire trouvé. \(reasons.count) raisons dans la liste.")).post()
             case .cancelled:
-                AccessibilityNotification.Announcement("Génération arrêtée").post()
+                AccessibilityNotification.Announcement(String(localized: "Génération arrêtée")).post()
             }
         }
         #if os(macOS)
@@ -167,7 +167,7 @@ struct GenerateView: View {
                 Section {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(PlanningSpeech.count(lockedCount, "séance verrouillée", "séances verrouillées"))
+                            Text("\(lockedCount) séances verrouillées")
                                 .font(.headline)
                             Text("«\u{00A0}Régénérer le reste\u{00A0}» les garde à leur jour, leur heure et leur local, et place tout le reste autour. «\u{00A0}Tout régénérer\u{00A0}» les libère.")
                                 .font(.subheadline)
@@ -218,7 +218,7 @@ struct GenerateView: View {
             Section("Options avancées") {
                 Stepper(value: $searchLimit, in: 10_000...2_000_000, step: 10_000) {
                     LabeledContent("Placements examinés au plus",
-                                   value: searchLimit.formatted(.number.locale(Locale(identifier: "fr_CA"))))
+                                   value: searchLimit.formatted(.number))
                 }
                 Toggle("Tirage reproductible", isOn: $usesFixedSeed.animation(reduceMotion ? nil : .default))
                 if usesFixedSeed {
@@ -227,7 +227,7 @@ struct GenerateView: View {
                         .keyboardType(.numberPad)
                         #endif
                     if seedIsInvalid, !seedText.isEmpty {
-                        FormError(message: "La graine est un nombre entier positif.")
+                        FormError(message: String(localized: "La graine est un nombre entier positif."))
                     }
                 }
             }
@@ -246,7 +246,7 @@ struct GenerateView: View {
                     .controlSize(.large)
                     .keyboardShortcut(.defaultAction)
                     .disabled(seedIsInvalid)
-                    .accessibilityInputLabels(["Régénérer le reste", "Générer le reste"])
+                    .accessibilityInputLabels([Text("Régénérer le reste"), Text("Générer le reste")])
                     .accessibilityHint(regenerateRestHint)
 
                     Button {
@@ -258,21 +258,21 @@ struct GenerateView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.large)
                     .disabled(seedIsInvalid)
-                    .accessibilityInputLabels(["Tout régénérer"])
+                    .accessibilityInputLabels([Text("Tout régénérer")])
                     .accessibilityHint("Libère les séances verrouillées et génère tout l’horaire.")
                 } else {
                     Button {
                         start(keepingLocks: false)
                     } label: {
-                        Text(exceedsCourseLimit ? "Générer avec \(generationReason.requiredTier.title)" : "Générer")
+                        Text(exceedsCourseLimit ? String(localized: "Générer avec \(generationReason.requiredTier.title)") : String(localized: "Générer"))
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     .keyboardShortcut(.defaultAction)
                     .disabled(seedIsInvalid)
-                    .accessibilityInputLabels(["Générer", "Générer l’horaire", "Lancer"])
-                    .accessibilityHint(exceedsCourseLimit ? "Ouvre l’offre d’\(generationReason.requiredTier.title)." : "")
+                    .accessibilityInputLabels([Text("Générer"), Text("Générer l’horaire"), Text("Lancer")])
+                    .accessibilityHint(exceedsCourseLimit ? String(localized: "Ouvre l’offre d’\(generationReason.requiredTier.title).") : "")
                 }
             }
             .padding()
@@ -290,7 +290,7 @@ private struct RunningView: View {
     private var fraction: Double { progress?.fraction ?? 0 }
 
     private var percent: String {
-        fraction.formatted(.percent.precision(.fractionLength(0)).locale(PlanningSpeech.locale))
+        fraction.formatted(.percent.precision(.fractionLength(0)))
     }
 
     var body: some View {
@@ -321,10 +321,10 @@ private struct RunningView: View {
             .accessibilityValue(percent)
 
             VStack(spacing: 6) {
-                Text(PlanningSpeech.count(compared, "horaire comparé", "horaires comparés"))
+                Text("\(compared) horaires comparés")
                     .font(.title3.weight(.semibold).monospacedDigit())
                     .contentTransition(reduceMotion ? .identity : .numericText(value: Double(compared)))
-                Text(PlanningSpeech.count(examined, "placement examiné", "placements examinés"))
+                Text("\(examined) placements examinés")
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .contentTransition(reduceMotion ? .identity : .numericText(value: Double(examined)))
@@ -398,10 +398,11 @@ private struct OutcomeView: View {
 
     static func summary(of schedule: Schedule) -> String {
         let stats = schedule.statistics
-        var text = "\(PlanningSpeech.count(stats.schedulesCompared, "horaire comparé", "horaires comparés"))\u{00A0}; "
-            + "\(Week.duration(minutes: schedule.evaluation.gaps * Week.minutesPerSlot)) d’attente cumulée."
+        let compared = String(localized: "\(stats.schedulesCompared) horaires comparés")
+        let waiting = Week.duration(minutes: schedule.evaluation.gaps * Week.minutesPerSlot)
+        var text = String(localized: "\(compared)\u{00A0}; \(waiting) d’attente cumulée.")
         if !stats.isExhaustive {
-            text += " Le meilleur du lot exploré a été retenu."
+            text += " " + String(localized: "Le meilleur du lot exploré a été retenu.")
         }
         return text
     }

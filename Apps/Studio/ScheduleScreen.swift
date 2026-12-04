@@ -23,8 +23,8 @@ struct ScheduleScreen: View {
 
         var label: String {
             switch self {
-            case .week: "Semaine"
-            case .list: "Liste"
+            case .week: String(localized: "Semaine")
+            case .list: String(localized: "Liste")
             }
         }
     }
@@ -184,7 +184,7 @@ struct ScheduleScreen: View {
                 Label("Générer", systemImage: "wand.and.sparkles")
             }
             .help("Générer l’horaire (⌘R)")
-            .accessibilityInputLabels(["Générer", "Générer l’horaire"])
+            .accessibilityInputLabels([Text("Générer"), Text("Générer l’horaire")])
             .disabled(store.dataset.courses.isEmpty)
 
             ScenarioMenu(coordinator: scenarios)
@@ -205,9 +205,9 @@ struct ScheduleScreen: View {
                         .disabled(store.dataset.isEmpty)
                 }
             } label: {
-                Label("Plus", systemImage: "ellipsis.circle")
+                Label("Plus d’options", systemImage: "ellipsis.circle")
             }
-            .accessibilityInputLabels(["Plus", "Plus d’options"])
+            .accessibilityInputLabels([Text("Options"), Text("Plus d’options")])
         }
     }
 
@@ -217,10 +217,10 @@ struct ScheduleScreen: View {
         let palette = Palette(store.dataset)
         let pages = PrintedSchedule.pages(for: store.library)
         guard let data = PrintedSchedule.render(pages, palette: palette) else {
-            alert = "Le PDF n’a pas pu être créé."
+            alert = String(localized: "Le PDF n’a pas pu être créé.")
             return
         }
-        transfer = Transfer(document: DataDocument(data: data), type: .pdf, name: "Horaire")
+        transfer = Transfer(document: DataDocument(data: data), type: .pdf, name: String(localized: "Horaire"))
     }
 
     private func exportDesktop() {
@@ -293,7 +293,7 @@ private struct StaleNotice: View {
     private var details: String {
         var lines = Array(problems.prefix(3))
         if problems.count > 3 {
-            lines.append("Et \(PlanningSpeech.count(problems.count - 3, "autre problème", "autres problèmes")).")
+            lines.append(String(localized: "Et \(problems.count - 3) autres problèmes."))
         }
         return lines.joined(separator: "\n")
     }
@@ -315,14 +315,14 @@ private struct ScheduleSummary: View {
         let stacked = dynamicTypeSize.isAccessibilitySize
         let layout = stacked ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 0))
         layout {
-            stat("\(placed)/\(total)", "séances placées",
-                 spoken: "\(placed) séances placées sur \(total)")
+            stat("\(placed)/\(total)", String(localized: "séances placées"),
+                 spoken: String(localized: "\(placed) séances placées sur \(total)"))
             separator(stacked)
-            stat(Week.duration(minutes: gaps * Week.minutesPerSlot), "d’attente cumulée",
-                 spoken: "\(PlanningSpeech.hours(gaps)) d’attente cumulée")
+            stat(Week.duration(minutes: gaps * Week.minutesPerSlot), String(localized: "d’attente cumulée"),
+                 spoken: String(localized: "\(PlanningSpeech.hours(gaps)) d’attente cumulée"))
             separator(stacked)
-            stat("\(schedule.evaluation.score)", "score · \(schedule.evaluation.priority.label.lowercased())",
-                 spoken: "Score \(schedule.evaluation.score), priorité \(schedule.evaluation.priority.label.lowercased())")
+            stat("\(schedule.evaluation.score)", String(localized: "score · \(schedule.evaluation.priority.label.lowercased())"),
+                 spoken: String(localized: "Score \(schedule.evaluation.score), priorité \(schedule.evaluation.priority.label.lowercased())"))
         }
         .padding(.vertical, 12)
         .background(.fill.quinary, in: .rect(cornerRadius: 14, style: .continuous))
@@ -373,23 +373,28 @@ private struct ActiveScenarioLine: View {
         }
     }
 
+    /// « 3 scénarios », with the catalog's plural rules.
+    private var scenarioCount: String {
+        String(localized: "\(count) scénarios")
+    }
+
     private var label: some View {
         Label {
-            Text("\(name) · \(PlanningSpeech.count(count, "scénario", "scénarios"))")
+            Text("\(name) · \(scenarioCount)")
                 .fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: "square.stack.3d.up")
         }
         .font(.subheadline.weight(.medium))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Scénario affiché\u{00A0}: \(name), sur \(PlanningSpeech.count(count, "scénario", "scénarios"))")
+        .accessibilityLabel("Scénario affiché\u{00A0}: \(name), sur \(scenarioCount)")
     }
 
     private var button: some View {
         Button("Comparer", systemImage: "tablecells", action: compare)
             .buttonStyle(.bordered)
             .accessibilityLabel("Comparer les scénarios")
-            .accessibilityInputLabels(["Comparer", "Comparer les scénarios"])
+            .accessibilityInputLabels([Text("Comparer"), Text("Comparer les scénarios")])
     }
 }
 
@@ -402,9 +407,14 @@ private struct AgendaList: View {
 
     /// « Programmation, de 8 h à 9 h 30, B-110, M. Tremblay, verrouillée ».
     private func spokenLabel(for lesson: Lesson) -> String {
-        "\(lesson.courseName), \(PlanningSpeech.range(minutes: lesson.startMinute, to: lesson.endMinute)), "
-            + "\(lesson.roomName), \(lesson.teacherName)"
-            + (lesson.isLocked ? ", verrouillée" : "")
+        var parts = [
+            lesson.courseName,
+            PlanningSpeech.range(minutes: lesson.startMinute, to: lesson.endMinute),
+            lesson.roomName,
+            lesson.teacherName,
+        ]
+        if lesson.isLocked { parts.append(String(localized: "verrouillée")) }
+        return parts.joined(separator: ", ")
     }
 
     var body: some View {

@@ -34,8 +34,8 @@ struct AgendaScreen: View {
 
         var title: String {
             switch self {
-            case .grid: "Semaine"
-            case .list: "Liste"
+            case .grid: String(localized: "Semaine")
+            case .list: String(localized: "Liste")
             }
         }
 
@@ -115,8 +115,8 @@ struct AgendaScreen: View {
             ImportPreview(pending: pending) { refused in
                 if !refused.isEmpty {
                     message = refused.count == 1
-                        ? "« \(refused[0].title) » n’a pas été ajouté : il chevauche un autre événement."
-                        : "\(refused.count) événements n’ont pas été ajoutés : ils chevauchent d’autres événements."
+                        ? String(localized: "« \(refused[0].title) » n’a pas été ajouté : il chevauche un autre événement.")
+                        : String(localized: "\(refused.count) événements n’ont pas été ajoutés : ils chevauchent d’autres événements.")
                 }
             }
         }
@@ -138,8 +138,8 @@ struct AgendaScreen: View {
             Button("Supprimer", role: .destructive) { delete(event) }
         } message: { event in
             Text(event.isWeekly
-                 ? "Il revient chaque semaine : il disparaîtra de toutes les semaines."
-                 : "L’événement quitte votre emploi du temps.")
+                 ? String(localized: "Il revient chaque semaine : il disparaîtra de toutes les semaines.")
+                 : String(localized: "L’événement quitte votre emploi du temps."))
         }
     }
 
@@ -182,10 +182,10 @@ struct AgendaScreen: View {
                 Button("Importer un fichier .ics") { importsFile = true }
                     .buttonStyle(.borderedProminent)
                 if DeviceCalendars.isAvailable {
-                    Button(lockedTitle("Importer depuis Calendrier", .deviceCalendars)) { openDeviceCalendars() }
+                    Button(lockedTitle(String(localized: "Importer depuis Calendrier"), .deviceCalendars)) { openDeviceCalendars() }
                 }
                 if canUseSchedule {
-                    Button(lockedTitle("Ajouter l’horaire généré", .agendaFromSchedule)) { addGeneratedSchedule() }
+                    Button(lockedTitle(String(localized: "Ajouter l’horaire généré"), .agendaFromSchedule)) { addGeneratedSchedule() }
                 }
                 Button("Nouvel événement") { newEvent() }
             }
@@ -419,7 +419,7 @@ struct AgendaScreen: View {
     private func spokenWeek(_ start: Date) -> String {
         let end = Calendar.current.date(byAdding: .day, value: 6, to: start) ?? start
         let style = Date.FormatStyle.dateTime.day().month(.wide)
-        return "Semaine du \(start.formatted(style)) au \(end.formatted(style))"
+        return String(localized: "Semaine du \(start.formatted(style)) au \(end.formatted(style))")
     }
 
     private func move(by weeks: Int, swiped: Bool = false) {
@@ -457,10 +457,10 @@ struct AgendaScreen: View {
                 Button("Fichier .ics…", systemImage: "doc.badge.plus") { importsFile = true }
                     .keyboardShortcut("o", modifiers: .command)
                 if DeviceCalendars.isAvailable {
-                    Button(lockedTitle("Depuis Calendrier…", .deviceCalendars), systemImage: "calendar") { openDeviceCalendars() }
+                    Button(lockedTitle(String(localized: "Depuis Calendrier…"), .deviceCalendars), systemImage: "calendar") { openDeviceCalendars() }
                 }
                 if canUseSchedule {
-                    Button(lockedTitle("Horaire généré", .agendaFromSchedule), systemImage: "square.grid.3x3.topleft.filled") { addGeneratedSchedule() }
+                    Button(lockedTitle(String(localized: "Horaire généré"), .agendaFromSchedule), systemImage: "square.grid.3x3.topleft.filled") { addGeneratedSchedule() }
                 }
             }
             .help("Importer des événements")
@@ -530,7 +530,7 @@ struct AgendaScreen: View {
 
     private func delete(_ event: AgendaEvent) {
         store.updateAgenda { $0.remove(event.id) }
-        Spoken.announce("« \(event.title) » supprimé.")
+        Spoken.announce(String(localized: "« \(event.title) » supprimé."))
     }
 
     private func visibility(of name: String) -> Binding<Bool> {
@@ -560,10 +560,10 @@ struct AgendaScreen: View {
             offer = .capability(.agendaFromSchedule)
             return
         }
-        let name = "Horaire — \(store.scope.title(in: store.dataset))"
+        let name = String(localized: "Horaire — \(store.scope.title(in: store.dataset))")
         let events = store.library.agendaEvents(for: store.scope, calendarName: name, colorIndex: store.agenda.colorIndex(forCalendar: name))
         guard !events.isEmpty else {
-            message = "L’horaire généré ne contient aucun cours à ajouter."
+            message = String(localized: "L’horaire généré ne contient aucun cours à ajouter.")
             return
         }
         pending = PendingImport(events: events, calendarName: name, origin: .generatedSchedule)
@@ -580,7 +580,7 @@ struct AgendaScreen: View {
                 calendarName: url.deletingPathExtension().lastPathComponent,
                 colorIndex: store.agenda.nextColorIndex)
             guard let first = contents.events.first else {
-                message = "Ce fichier ne contient aucun événement à ajouter."
+                message = String(localized: "Ce fichier ne contient aucun événement à ajouter.")
                 return
             }
             pending = PendingImport(events: contents.events, calendarName: contents.name ?? first.calendar, skipped: contents.skipped)
@@ -615,7 +615,7 @@ private struct ConflictBanner: View {
                     .foregroundStyle(.red)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(count == 1 ? "1 chevauchement à régler" : "\(count) chevauchements à régler")
+                    Text("\(count) chevauchements à régler")
                         .font(.headline)
                         .foregroundStyle(.primary)
                     Text("Gardez les deux événements ou retirez-en un.")

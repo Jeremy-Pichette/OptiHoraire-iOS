@@ -1,1 +1,1 @@
-Import your school’s .ics timetable or generate one for your school, then keep the whole term in order.
+Import your college’s .ics schedule or generate one for your school, then keep the whole term in order.

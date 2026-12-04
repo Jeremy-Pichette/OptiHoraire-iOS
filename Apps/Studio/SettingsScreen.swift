@@ -131,7 +131,9 @@ struct SettingsScreen: View {
                 Button {
                     offer = .discover
                 } label: {
-                    Label(entitlements.tier == .plus ? "Passer à OptiHoraire Pro" : "Découvrir Plus et Pro",
+                    Label(entitlements.tier == .plus
+                          ? String(localized: "Passer à OptiHoraire Pro")
+                          : String(localized: "Découvrir Plus et Pro"),
                           systemImage: "sparkles")
                 }
                 .accessibilityHint("Formules, prix et essai gratuit.")
@@ -150,7 +152,7 @@ struct SettingsScreen: View {
                     restoreMessage = await entitlements.restore()
                     isRestoring = false
                     if restoreMessage == nil, entitlements.isSubscribed {
-                        Spoken.announce("Abonnement restauré.")
+                        Spoken.announce(String(localized: "Abonnement restauré."))
                     }
                 }
             } label: {
@@ -216,7 +218,7 @@ private struct CalendarRow: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading) {
                         Text(name)
-                        Text(count == 1 ? "1 événement" : "\(count) événements")
+                        Text("\(count) événements")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -284,9 +286,9 @@ private struct PlusStatusRow: View {
 
     private var title: String {
         switch status {
-        case .checking: "Vérification de l’abonnement…"
-        case .free: "Version gratuite"
-        case .subscribed(let subscription): "\(subscription.tier.title) actif"
+        case .checking: String(localized: "Vérification de l’abonnement…")
+        case .free: String(localized: "Version gratuite")
+        case .subscribed(let subscription): String(localized: "\(subscription.tier.title) actif")
         }
     }
 
@@ -297,15 +299,18 @@ private struct PlusStatusRow: View {
         case .free:
             return [Tier.free.summary]
         case .subscribed(let subscription):
-            var first = "Formule \(subscription.planName)"
-            if subscription.isFreeTrial { first += ", essai gratuit en cours" }
-            var lines = [first]
+            let plan = subscription.planName
+            var lines = [subscription.isFreeTrial
+                ? String(localized: "\(plan), essai gratuit en cours")
+                : plan]
             if subscription.isFamilyShared {
-                lines.append("Partagé par votre groupe familial")
+                lines.append(String(localized: "Partagé par votre groupe familial"))
             }
             if let date = subscription.expirationDate {
                 let day = date.formatted(.dateTime.day().month(.wide).year())
-                lines.append(subscription.willAutoRenew == false ? "Prend fin le \(day)" : "Se renouvelle le \(day)")
+                lines.append(subscription.willAutoRenew == false
+                    ? String(localized: "Prend fin le \(day)")
+                    : String(localized: "Se renouvelle le \(day)"))
             }
             return lines
         }

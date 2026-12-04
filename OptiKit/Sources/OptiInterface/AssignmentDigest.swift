@@ -14,16 +14,17 @@ extension Library {
 }
 
 extension AssignmentWording {
-    /// « 3 travaux », « un travail ».
+    /// « 3 travaux », « 1 travail » (plural variations in the catalog).
     nonisolated public static func count(_ count: Int) -> String {
-        count == 1 ? "un travail" : "\(count)\u{00A0}travaux"
+        String(localized: "\(count)\u{00A0}travaux", bundle: OptiKitResources.bundle,
+               comment: "Nombre de travaux (devoirs, examens…)")
     }
 
     /// The due date in a sentence: « à remettre demain à 23 h 59 », or
     /// « demain à 13 h 15 » for an exam, which is sat rather than handed in.
     nonisolated public static func spokenDue(_ assignment: Assignment, now: Date, calendar: Calendar = .current) -> String {
-        let when = "\(day(assignment.due, relativeTo: now, calendar: calendar)) à \(time(assignment.due, calendar: calendar))"
-        return assignment.kind == .exam ? when : "à remettre \(when)"
+        let when = dayAndTime(assignment.due, relativeTo: now, calendar: calendar)
+        return assignment.kind == .exam ? when : handIn(when, locale: calendar.locale ?? .current)
     }
 }
 
@@ -52,11 +53,11 @@ public struct PendingAssignmentRow: View {
                 .foregroundStyle(Palette.secondaryStyle)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(assignment.title)
+                Text(verbatim: assignment.title)
                     .font(.headline)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(caption)
+                Text(verbatim: caption)
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(Palette.secondaryStyle)
                     .fixedSize(horizontal: false, vertical: true)
@@ -66,7 +67,7 @@ public struct PendingAssignmentRow: View {
                         .foregroundStyle(Palette.secondaryStyle)
                 }
                 if assignment.isOverdue(at: now) {
-                    StatusBadge("En retard", systemImage: "exclamationmark.circle")
+                    StatusBadge("En retard", bundle: .module, systemImage: "exclamationmark.circle")
                 }
             }
         }
@@ -100,14 +101,14 @@ public struct AssignmentFacts: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(assignment.title)
+            Text(verbatim: assignment.title)
                 .font(.title3.bold())
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             if assignment.isOverdue(at: now) {
-                StatusBadge("En retard", systemImage: "exclamationmark.circle")
+                StatusBadge("En retard", bundle: .module, systemImage: "exclamationmark.circle")
             } else if assignment.isDone {
-                StatusBadge("Fait", systemImage: "checkmark.circle", tint: Palette.secondaryText)
+                StatusBadge("Fait", bundle: .module, systemImage: "checkmark.circle", tint: Palette.secondaryText)
             }
             fact(assignment.kind.systemImage, assignment.kind.label, spoken: assignment.kind.label)
             if let course {
@@ -119,11 +120,12 @@ public struct AssignmentFacts: View {
             fact("clock", due, spoken: "\(spokenDue.prefix(1).uppercased())\(spokenDue.dropFirst())")
             if let weight = assignment.weight {
                 let text = AssignmentWording.weight(weight)
-                fact("percent", "\(text) de la note", spoken: "\(text) de la note")
+                let ofGrade = AssignmentWording.ofGrade(text)
+                fact("percent", ofGrade, spoken: ofGrade)
             }
             if !assignment.notes.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Notes")
+                    Text("Notes", bundle: .module, comment: "En-tête : notes libres d’un travail")
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                     Text(assignment.notes)
@@ -138,7 +140,7 @@ public struct AssignmentFacts: View {
 
     private func fact(_ symbol: String, _ text: String, spoken: String) -> some View {
         Label {
-            Text(text)
+            Text(verbatim: text)
                 .fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: symbol)

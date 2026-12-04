@@ -83,22 +83,36 @@ nonisolated enum AssignmentReminders {
         return result.sorted { $0.fire < $1.fire }
     }
 
-    /// « Examen demain », « À remettre aujourd’hui »…
+    /// « Examen demain », « À remettre aujourd’hui »… Localisé au moment
+    /// de planifier, dans la langue de l’appareil.
     static func title(for kind: Assignment.Kind, tomorrow: Bool) -> String {
-        let when = tomorrow ? "demain" : "aujourd’hui"
-        return switch kind {
-        case .exam: "Examen \(when)"
-        case .reading: "Lecture pour \(when)"
-        case .homework, .project: "À remettre \(when)"
+        switch (kind, tomorrow) {
+        case (.exam, true): String(localized: "Examen demain")
+        case (.exam, false): String(localized: "Examen aujourd’hui")
+        case (.reading, true): String(localized: "Lecture pour demain")
+        case (.reading, false): String(localized: "Lecture pour aujourd’hui")
+        case (.homework, true), (.project, true): String(localized: "À remettre demain")
+        case (.homework, false), (.project, false): String(localized: "À remettre aujourd’hui")
         }
     }
 
-    /// « Rapport de labo, Chimie, à 23 h 59 ».
+    /// « Rapport de labo, Chimie, à 23 h 59 » (« at 11:59 PM » en anglais).
     static func body(for assignment: Assignment, course: String?, calendar: Calendar = .current) -> String {
-        var parts = [assignment.title]
-        if let course, !course.isEmpty { parts.append(course) }
-        parts.append("à \(SpokenTime.clock(Agenda.minuteOfDay(assignment.due, calendar: calendar)))")
-        return parts.joined(separator: ", ")
+        let title = assignment.title
+        let time = assignment.due.formatted(
+            Date.FormatStyle(date: .omitted, time: .shortened, calendar: calendar, timeZone: calendar.timeZone))
+        if let course, !course.isEmpty {
+            return String(localized: "\(title), \(course), à \(time)", comment: "Rappel de devoir : titre, cours, heure de remise")
+        }
+        return String(localized: "\(title), à \(time)", comment: "Rappel de devoir : titre, heure de remise")
+    }
+
+    /// Une heure de la liste (minutes depuis minuit), au format de l’appareil.
+    static func timeLabel(_ minute: Int, calendar: Calendar = .current) -> String {
+        let day = calendar.startOfDay(for: .now)
+        guard let date = calendar.date(byAdding: .minute, value: minute, to: day) else { return "" }
+        return date.formatted(
+            Date.FormatStyle(date: .omitted, time: .shortened, calendar: calendar, timeZone: calendar.timeZone))
     }
 }
 
@@ -135,8 +149,8 @@ struct AssignmentReminderSettingsSection: View {
             }
             .disabled(isRequesting)
             .accessibilityHint(isAllowed
-                ? "Une notification avant chaque travail à remettre ou examen."
-                : "Demande \(Capability.assignments.minimumTier.title). Ouvre l’offre.")
+                ? String(localized: "Une notification avant chaque travail à remettre ou examen.")
+                : String(localized: "Demande \(Capability.assignments.minimumTier.title). Ouvre l’offre."))
             .accessibilityInputLabels([Text("Rappels de devoirs"), Text("Rappels d’examens")])
             .task { await refreshStatus() }
             .onChange(of: scenePhase) { _, phase in
@@ -166,10 +180,10 @@ struct AssignmentReminderSettingsSection: View {
         }
     }
 
-    private func timePicker(_ title: String, selection: Binding<Int>) -> some View {
+    private func timePicker(_ title: LocalizedStringKey, selection: Binding<Int>) -> some View {
         Picker(selection: selection) {
             ForEach(AssignmentReminders.times, id: \.self) { minute in
-                Text(SpokenTime.clock(minute)).tag(minute)
+                Text(AssignmentReminders.timeLabel(minute)).tag(minute)
             }
         } label: {
             Label(title, systemImage: "clock")
@@ -180,15 +194,16 @@ struct AssignmentReminderSettingsSection: View {
 
     private var footer: String {
         if !isAllowed {
-            return "Recevez un rappel la veille ou le jour même de chaque remise et de chaque examen, avec OptiHoraire Plus."
+            return String(localized: "Recevez un rappel la veille ou le jour même de chaque remise et de chaque examen, avec OptiHoraire Plus.")
         }
         if status == .denied, isEnabled {
-            return "Les notifications d’OptiHoraire sont désactivées dans les réglages du système."
+            return String(localized: "Les notifications d’OptiHoraire sont désactivées dans les réglages du système.")
         }
         if isEnabled, !remindsEve, !remindsSameDay {
-            return "Choisissez la veille, le jour même ou les deux pour recevoir des rappels."
+            return String(localized: "Choisissez la veille, le jour même ou les deux pour recevoir des rappels.")
         }
-        return "Pour chaque travail non fait des \(LessonReminders.windowDays)\u{00A0}prochains jours. Les rappels de cours et de devoirs partagent la limite de notifications du système\u{00A0}: les plus proches passent d’abord."
+        let days = LessonReminders.windowDays
+        return String(localized: "Pour chaque travail non fait des \(days)\u{00A0}prochains jours. Les rappels de cours et de devoirs partagent la limite de notifications du système\u{00A0}: les plus proches passent d’abord.")
     }
 
     private var enabledBinding: Binding<Bool> {
@@ -224,8 +239,8 @@ struct AssignmentReminderSettingsSection: View {
         isRequesting = false
         isEnabled = granted
         Spoken.announce(granted
-            ? "Rappels de devoirs activés."
-            : "Les notifications sont désactivées pour OptiHoraire.")
+            ? String(localized: "Rappels de devoirs activés.")
+            : String(localized: "Les notifications sont désactivées pour OptiHoraire."))
     }
 
     private func refreshStatus() async {

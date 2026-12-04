@@ -1,1 +1,1 @@
-timetable,schedule,school,college,class,course,agenda,teacher,student,room,calendar,ics,planner
+schedule,college,class,course,agenda,teacher,student,room,calendar,planner,homework,exam,reminder

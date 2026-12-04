@@ -1,0 +1,160 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "Affiche mon horaire dans ${applicationName}" : {
+      "comment" : "Phrase Siri / Raccourcis",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show my schedule in ${applicationName}"
+          }
+        }
+      }
+    },
+    "Cours d’aujourd’hui dans ${applicationName}" : {
+      "comment" : "Phrase Siri / Raccourcis",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today’s classes in ${applicationName}"
+          }
+        }
+      }
+    },
+    "C’est quoi mon prochain cours dans ${applicationName}" : {
+      "comment" : "Phrase Siri / Raccourcis",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s next in ${applicationName}"
+          }
+        }
+      }
+    },
+    "Mon horaire d’aujourd’hui dans ${applicationName}" : {
+      "comment" : "Phrase Siri / Raccourcis",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My schedule for today in ${applicationName}"
+          }
+        }
+      }
+    },
+    "Mon programme d’aujourd’hui dans ${applicationName}" : {
+      "comment" : "Phrase Siri / Raccourcis",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show today’s schedule in ${applicationName}"
+          }
+        }
+      }
+    },
+    "Ouvre ${applicationName}" : {
+      "comment" : "Phrase Siri / Raccourcis",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open my ${applicationName} schedule"
+          }
+        }
+      }
+    },
+    "Où est mon prochain cours dans ${applicationName}" : {
+      "comment" : "Phrase Siri / Raccourcis",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where’s my next class in ${applicationName}"
+          }
+        }
+      }
+    },
+    "Prochain cours dans ${applicationName}" : {
+      "comment" : "Phrase Siri / Raccourcis",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next class in ${applicationName}"
+          }
+        }
+      }
+    },
+    "Prochaine séance de ${course} dans ${applicationName}" : {
+      "comment" : "Phrase Siri / Raccourcis",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next ${course} session in ${applicationName}"
+          }
+        }
+      }
+    },
+    "Prochaine séance d’un cours dans ${applicationName}" : {
+      "comment" : "Phrase Siri / Raccourcis",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find a class’s next session in ${applicationName}"
+          }
+        }
+      }
+    },
+    "Quand est mon prochain cours de ${course} dans ${applicationName}" : {
+      "comment" : "Phrase Siri / Raccourcis",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When is my next ${course} class in ${applicationName}"
+          }
+        }
+      }
+    },
+    "Quel est mon prochain cours dans ${applicationName}" : {
+      "comment" : "Phrase Siri / Raccourcis",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s my next class in ${applicationName}"
+          }
+        }
+      }
+    },
+    "Qu’est-ce que j’ai aujourd’hui dans ${applicationName}" : {
+      "comment" : "Phrase Siri / Raccourcis",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What do I have today in ${applicationName}"
+          }
+        }
+      }
+    },
+    "Qu’est-ce qui s’en vient dans ${applicationName}" : {
+      "comment" : "Phrase Siri / Raccourcis",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s coming up in ${applicationName}"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

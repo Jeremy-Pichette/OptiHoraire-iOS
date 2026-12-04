@@ -22,22 +22,22 @@ extension Dataset {
         course.name = course.name.trimmed
         course.groups = course.groups.map(\.trimmed).filter { !$0.isEmpty }.uniqued()
 
-        try checkIdentity(course.id, name: course.name, isNew: isNew, existing: courses.map(\.id), kind: "Ce cours")
+        try checkIdentity(course.id, name: course.name, isNew: isNew, existing: courses.map(\.id), kind: String(localized: "Ce cours", bundle: .module, comment: "Sujet de « %@ existe déjà. »"))
         guard teacher(course.teacherID) != nil else {
-            throw EditError("Choisissez un enseignant existant.")
+            throw EditError(String(localized: "Choisissez un enseignant existant.", bundle: .module))
         }
         guard !course.groups.isEmpty else {
-            throw EditError("Indiquez au moins un groupe.")
+            throw EditError(String(localized: "Indiquez au moins un groupe.", bundle: .module))
         }
         guard !course.sessions.isEmpty else {
-            throw EditError("Ajoutez au moins une séance.")
+            throw EditError(String(localized: "Ajoutez au moins une séance.", bundle: .module))
         }
         let limit = Self.maximumSessionMinutes
         guard course.sessions.allSatisfy({ (30...limit).contains($0.minutes) && $0.minutes.isMultiple(of: 30) }) else {
-            throw EditError("Chaque durée doit être un multiple de 30 minutes entre 30 et \(limit) minutes.")
+            throw EditError(String(localized: "Chaque durée doit être un multiple de 30 minutes entre 30 et \(limit) minutes.", bundle: .module))
         }
         guard course.minimumCapacity > 0 else {
-            throw EditError("La capacité minimale doit être positive.")
+            throw EditError(String(localized: "La capacité minimale doit être positive.", bundle: .module))
         }
 
         if !isNew {
@@ -45,9 +45,10 @@ extension Dataset {
                 student.enrollments.contains { $0.courseID == course.id && !course.groups.contains($0.group) }
             }
             if !orphaned.isEmpty {
-                throw EditError(
-                    "Des élèves sont inscrits à un groupe retiré (\(orphaned.map(\.id).joined(separator: ", "))). "
-                        + "Modifiez d’abord leurs inscriptions.")
+                let list = orphaned.map(\.id).joined(separator: ", ")
+                throw EditError(String(
+                    localized: "Des élèves sont inscrits à un groupe retiré (\(list)). Modifiez d’abord leurs inscriptions.",
+                    bundle: .module))
             }
         }
         Self.upsert(course, in: &courses)
@@ -57,7 +58,7 @@ extension Dataset {
         var teacher = teacher
         teacher.id = teacher.id.trimmed
         teacher.name = teacher.name.trimmed
-        try checkIdentity(teacher.id, name: teacher.name, isNew: isNew, existing: teachers.map(\.id), kind: "Cet enseignant")
+        try checkIdentity(teacher.id, name: teacher.name, isNew: isNew, existing: teachers.map(\.id), kind: String(localized: "Cet enseignant", bundle: .module, comment: "Sujet de « %@ existe déjà. »"))
         Self.upsert(teacher, in: &teachers)
     }
 
@@ -65,9 +66,9 @@ extension Dataset {
         var room = room
         room.id = room.id.trimmed
         room.name = room.name.trimmed
-        try checkIdentity(room.id, name: room.name, isNew: isNew, existing: rooms.map(\.id), kind: "Ce local")
+        try checkIdentity(room.id, name: room.name, isNew: isNew, existing: rooms.map(\.id), kind: String(localized: "Ce local", bundle: .module, comment: "Sujet de « %@ existe déjà. »"))
         guard room.capacity > 0 else {
-            throw EditError("La capacité doit être un entier positif.")
+            throw EditError(String(localized: "La capacité doit être un entier positif.", bundle: .module))
         }
         Self.upsert(room, in: &rooms)
     }
@@ -76,12 +77,12 @@ extension Dataset {
         var student = student
         student.id = student.id.trimmed
         student.name = student.name.trimmed
-        try checkIdentity(student.id, name: student.name, isNew: isNew, existing: students.map(\.id), kind: "Cet élève")
+        try checkIdentity(student.id, name: student.name, isNew: isNew, existing: students.map(\.id), kind: String(localized: "Cet élève", bundle: .module, comment: "Sujet de « %@ existe déjà. »"))
         guard !courses.isEmpty else {
-            throw EditError("Ajoutez des cours avant d’inscrire un élève.")
+            throw EditError(String(localized: "Ajoutez des cours avant d’inscrire un élève.", bundle: .module))
         }
         guard !student.enrollments.isEmpty else {
-            throw EditError("Inscrivez l’élève à au moins un cours.")
+            throw EditError(String(localized: "Inscrivez l’élève à au moins un cours.", bundle: .module))
         }
         if let problem = enrollmentProblems(student.enrollments).first {
             throw EditError(problem)
@@ -94,15 +95,15 @@ extension Dataset {
         var seen = Set<String>()
         for enrollment in enrollments {
             guard let course = self.course(enrollment.courseID) else {
-                problems.append("Cours inconnu : \(enrollment.courseID).")
+                problems.append(String(localized: "Cours inconnu : \(enrollment.courseID).", bundle: .module))
                 continue
             }
             guard course.groups.contains(enrollment.group) else {
-                problems.append("Le groupe \(enrollment.group) n’existe pas dans \(course.id).")
+                problems.append(String(localized: "Le groupe \(enrollment.group) n’existe pas dans \(course.id).", bundle: .module))
                 continue
             }
             guard seen.insert(course.id).inserted else {
-                problems.append("Un élève ne peut être inscrit qu’à un seul groupe de \(course.id).")
+                problems.append(String(localized: "Un élève ne peut être inscrit qu’à un seul groupe de \(course.id).", bundle: .module))
                 continue
             }
         }
@@ -121,10 +122,10 @@ extension Dataset {
     public mutating func removeTeacher(_ id: String) throws(EditError) {
         let taught = coursesTaught(by: id)
         guard taught.isEmpty else {
-            throw EditError(
-                "Impossible de supprimer « \(id) » : cet enseignant donne encore "
-                    + taught.map(\.id).joined(separator: ", ")
-                    + ". Réassignez ces cours à un autre enseignant d’abord.")
+            let list = taught.map(\.id).joined(separator: ", ")
+            throw EditError(String(
+                localized: "Impossible de supprimer « \(id) » : cet enseignant donne encore \(list). Réassignez ces cours à un autre enseignant d’abord.",
+                bundle: .module))
         }
         teachers.removeAll { $0.id == id }
     }
@@ -153,16 +154,16 @@ extension Dataset {
 
     private func checkIdentity(_ id: String, name: String, isNew: Bool, existing: [String], kind: String) throws(EditError) {
         guard !id.isEmpty else {
-            throw EditError("L’identifiant ne peut pas être vide.")
+            throw EditError(String(localized: "L’identifiant ne peut pas être vide.", bundle: .module))
         }
         if isNew, existing.contains(id) {
-            throw EditError("\(kind) existe déjà.")
+            throw EditError(String(localized: "\(kind) existe déjà.", bundle: .module))
         }
         if !isNew, !existing.contains(id) {
-            throw EditError("« \(id) » est introuvable.")
+            throw EditError(String(localized: "« \(id) » est introuvable.", bundle: .module))
         }
         guard !name.isEmpty else {
-            throw EditError("Le nom ne peut pas être vide.")
+            throw EditError(String(localized: "Le nom ne peut pas être vide.", bundle: .module))
         }
     }
 

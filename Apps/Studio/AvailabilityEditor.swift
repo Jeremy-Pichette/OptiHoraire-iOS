@@ -114,10 +114,10 @@ struct AvailabilityEditor: View {
                             Toggle(isOn: binding(day: day, slot: slot)) {
                                 Text("\(Week.dayNames[day]), \(PlanningSpeech.range(slots: slot, length: 1))")
                             }
-                            .accessibilityValue(mask[day, slot] ? "Disponible" : "Non disponible")
+                            .accessibilityValue(mask[day, slot] ? String(localized: "Disponible") : String(localized: "Non disponible"))
                             .accessibilityActions {
-                                Button("Tout le \(Week.dayNames[day].lowercased()) disponible") { setDay(day, to: true) }
-                                Button("Tout le \(Week.dayNames[day].lowercased()) non disponible") { setDay(day, to: false) }
+                                Button("Tout le \(PlanningSpeech.weekday(day)) disponible") { setDay(day, to: true) }
+                                Button("Tout le \(PlanningSpeech.weekday(day)) non disponible") { setDay(day, to: false) }
                             }
                         }
                     }
@@ -142,7 +142,7 @@ struct AvailabilityEditor: View {
             }
         }
         .fixedSize()
-        .accessibilityInputLabels(["Préréglages", "Préréglages des disponibilités"])
+        .accessibilityInputLabels([Text("Préréglages"), Text("Préréglages des disponibilités")])
     }
 
     // MARK: Drawing
@@ -270,9 +270,10 @@ struct AvailabilityEditor: View {
                 start = nil
             }
         }
-        if runs.isEmpty { return "aucune disponibilité" }
-        if mask.contains(.day(day)) { return "disponible toute la journée" }
-        return "disponible " + PlanningSpeech.list(runs)
+        if runs.isEmpty { return String(localized: "aucune disponibilité") }
+        if mask.contains(.day(day)) { return String(localized: "disponible toute la journée") }
+        let list = PlanningSpeech.list(runs)
+        return String(localized: "disponible \(list)")
     }
 
     // MARK: Presets
@@ -282,10 +283,10 @@ struct AvailabilityEditor: View {
 
         var label: String {
             switch self {
-            case .wholeWeek: "Toute la semaine"
-            case .mornings: "Matins (8 h à 12 h)"
-            case .afternoons: "Après-midis (13 h à 18 h)"
-            case .none: "Aucune disponibilité"
+            case .wholeWeek: String(localized: "Toute la semaine")
+            case .mornings: String(localized: "Matins (8 h à 12 h)")
+            case .afternoons: String(localized: "Après-midis (13 h à 18 h)")
+            case .none: String(localized: "Aucune disponibilité")
             }
         }
     }
@@ -297,20 +298,21 @@ struct AvailabilityEditor: View {
         case .afternoons: mask = .everyDay(slots: 10..<20)
         case .none: mask = .empty
         }
-        AccessibilityNotification.Announcement("\(PlanningSpeech.hours(mask.count)) disponibles par semaine").post()
+        let hours = PlanningSpeech.hours(mask.count)
+        AccessibilityNotification.Announcement(String(localized: "\(hours) disponibles par semaine")).post()
     }
 }
 
 /// Spoken forms of the planning week, so VoiceOver reads « de 8 h 30 à
-/// 10 h » rather than the digits and dash shown on screen.
+/// 10 h » (« from 8:30 AM to 10 AM ») rather than the digits and dash shown
+/// on screen. Everything follows the user's language and region.
 enum PlanningSpeech {
-    static let locale = Locale(identifier: "fr_CA")
-
-    /// « 8 h », « 8 h 30 ».
+    /// « 8 h », « 8 h 30 » in French; « 8 AM », « 8:30 AM » in US English.
     static func time(minutes: Int) -> String {
-        let hours = minutes / 60
-        let rest = minutes % 60
-        return rest == 0 ? "\(hours) h" : "\(hours) h \(String(format: "%02d", rest))"
+        let calendar = Calendar.current
+        let day = calendar.startOfDay(for: .now)
+        let date = calendar.date(byAdding: .minute, value: minutes, to: day) ?? day
+        return date.formatted(date: .omitted, time: .shortened)
     }
 
     static func time(atSlot slot: Int) -> String {
@@ -319,35 +321,32 @@ enum PlanningSpeech {
 
     /// « de 8 h 30 à 10 h ».
     static func range(slots start: Int, length: Int) -> String {
-        "de \(time(atSlot: start)) à \(time(atSlot: start + length))"
+        let from = time(atSlot: start)
+        let to = time(atSlot: start + length)
+        return String(localized: "de \(from) à \(to)")
     }
 
     /// « de 8 h 30 à 10 h », from minutes since midnight.
     static func range(minutes start: Int, to end: Int) -> String {
-        "de \(time(minutes: start)) à \(time(minutes: end))"
+        let from = time(minutes: start)
+        let to = time(minutes: end)
+        return String(localized: "de \(from) à \(to)")
     }
 
-    /// « 3 heures », « 1 heure 30 », for a number of 30-minute slots.
+    /// « 3 heures », « 1 heure, 30 minutes », for a number of 30-minute slots.
     static func hours(_ slots: Int) -> String {
-        let hours = slots / 2
-        switch (hours, slots % 2 == 1) {
-        case (0, false): return "0 heure"
-        case (0, true): return "30 minutes"
-        case (1, false): return "1 heure"
-        case (1, true): return "1 heure 30"
-        case (_, false): return "\(hours) heures"
-        case (_, true): return "\(hours) heures 30"
-        }
+        Duration.seconds(slots * 30 * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide))
     }
 
-    /// « 1 cours », « 3 horaires comparés ». French treats 0 and 1 as singular.
-    static func count(_ number: Int, _ singular: String, _ plural: String) -> String {
-        "\(number.formatted(.number.locale(locale))) \(number > 1 ? plural : singular)"
+    /// The weekday in running text: « lundi » in French, « Monday » in
+    /// English. Planning days start on Monday (0).
+    static func weekday(_ day: Int) -> String {
+        let symbols = Calendar.current.weekdaySymbols
+        return symbols[(day + 1) % symbols.count]
     }
 
-    /// « a, b et c ».
+    /// « a, b et c », « a, b, and c ».
     static func list(_ items: [String]) -> String {
-        guard items.count > 1, let last = items.last else { return items.first ?? "" }
-        return items.dropLast().joined(separator: ", ") + " et " + last
+        items.formatted(.list(type: .and))
     }
 }

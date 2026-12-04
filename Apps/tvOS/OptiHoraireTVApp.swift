@@ -261,7 +261,11 @@ private struct TVAssignmentsScreen: View {
         let palette = Palette(store.dataset)
         if sections.isEmpty {
             ContentUnavailableView {
-                Label(store.assignments.isEmpty ? "Rien à remettre" : "Tout est fait", systemImage: "checkmark.circle")
+                if store.assignments.isEmpty {
+                    Label("Rien à remettre", systemImage: "checkmark.circle")
+                } else {
+                    Label("Tout est fait", systemImage: "checkmark.circle")
+                }
             } description: {
                 Text("Les devoirs et examens se saisissent sur l’iPhone, l’iPad ou le Mac, avec OptiHoraire Plus.")
             }
@@ -296,7 +300,7 @@ private struct TVAssignmentsScreen: View {
             Label(section.period.title, systemImage: section.period.systemImage)
                 .font(.title3.weight(.semibold))
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(section.period.title), \(AssignmentWording.count(section.assignments.count))")
+                .accessibilityLabel(Text(verbatim: "\(section.period.title), \(AssignmentWording.count(section.assignments.count))"))
                 .accessibilityAddTraits(.isHeader)
             ForEach(section.assignments) { assignment in
                 let course = store.library.assignmentCourse(assignment.courseID)
@@ -343,36 +347,50 @@ private struct FocusFrame<Content: View>: View {
     }
 }
 
-/// What VoiceOver says on tvOS: « de 8 h 30 à 10 h 30 », not the dash.
+/// What VoiceOver says on tvOS: « de 8 h 30 à 10 h 30 » (« from 8:30 AM
+/// to 10:30 AM »), not the dash.
 private enum TVSpeech {
+    /// A minute of the day (0–1440) as the device’s locale writes a time.
     static func time(_ minute: Int) -> String {
-        let hours = minute / 60
-        let minutes = minute % 60
-        return minutes == 0 ? "\(hours) h" : "\(hours) h \(String(format: "%02d", minutes))"
+        let components = DateComponents(year: 2001, month: 1, day: 1, hour: minute / 60, minute: minute % 60)
+        let date = Calendar.current.date(from: components) ?? .now
+        return date.formatted(date: .omitted, time: .shortened)
     }
 
     static func lesson(_ lesson: Lesson) -> String {
+        let day = Week.dayNames[lesson.day]
+        let start = time(lesson.startMinute)
+        let end = time(lesson.endMinute)
         var parts = [
             lesson.courseName,
-            "\(Week.dayNames[lesson.day]) de \(time(lesson.startMinute)) à \(time(lesson.endMinute))",
+            String(localized: "\(day) de \(start) à \(end)", comment: "VoiceOver, Apple TV : jour de la semaine, début, fin"),
         ]
-        if !lesson.roomName.isEmpty { parts.append("local \(lesson.roomName)") }
+        if !lesson.roomName.isEmpty {
+            parts.append(String(localized: "local \(lesson.roomName)", comment: "VoiceOver : le local d’une séance"))
+        }
         if !lesson.teacherName.isEmpty { parts.append(lesson.teacherName) }
         return parts.joined(separator: ", ")
     }
 
     static func weekSummary(_ lessons: [Lesson]) -> String {
         let busy = Week.days.filter { day in lessons.contains { $0.day == day } }.map { Week.dayNames[$0] }
-        let days = busy.formatted(.list(type: .and).locale(Locale(identifier: "fr_CA")))
-        return lessons.count == 1
-            ? "Grille de la semaine, une séance, \(days)"
-            : "Grille de la semaine, \(lessons.count) séances, \(days)"
+        let days = busy.formatted(.list(type: .and))
+        // Two arguments: one string per form rather than a plural variation.
+        if lessons.count == 1 {
+            return String(localized: "Grille de la semaine, une séance, \(days)",
+                          comment: "VoiceOver, Apple TV : une seule séance cette semaine, puis le jour occupé")
+        }
+        return String(localized: "Grille de la semaine, \(lessons.count) séances, \(days)",
+                      comment: "VoiceOver, Apple TV : nombre de séances de la semaine, puis les jours occupés")
     }
 
     static func agendaSummary(events: [AgendaEvent], conflicts: Int) -> String {
-        var text = events.count == 1 ? "Emploi du temps de la semaine, un événement" :
-            "Emploi du temps de la semaine, \(events.count) événements"
-        if conflicts > 0 { text += ", dont des chevauchements à régler" }
-        return text
+        let count = events.count
+        if conflicts > 0 {
+            return String(localized: "Emploi du temps de la semaine, \(count) événements, dont des chevauchements à régler",
+                          comment: "VoiceOver, Apple TV : nombre d’événements de la semaine, avec chevauchements")
+        }
+        return String(localized: "Emploi du temps de la semaine, \(count) événements",
+                      comment: "VoiceOver, Apple TV : nombre d’événements de la semaine")
     }
 }

@@ -9,7 +9,10 @@
 <meta name="theme-color" content="#f2efe8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="style.css">
-<link rel="alternate" hreflang="en" href="#english">
+<link rel="canonical" href="https://jeremy-pichette.github.io/OptiHoraire-iOS/">
+<link rel="alternate" hreflang="fr-CA" href="https://jeremy-pichette.github.io/OptiHoraire-iOS/">
+<link rel="alternate" hreflang="en" href="https://jeremy-pichette.github.io/OptiHoraire-iOS/en/">
+<link rel="alternate" hreflang="x-default" href="https://jeremy-pichette.github.io/OptiHoraire-iOS/">
 </head>
 <body>
 <div class="page">
@@ -21,7 +24,12 @@
       <li><a href="index.html" aria-current="page">Présentation et aide</a></li>
       <li><a href="confidentialite.html">Confidentialité</a></li>
       <li><a href="accessibilite.html">Accessibilité</a></li>
-      <li><a href="#english" lang="en">English</a></li>
+    </ul>
+  </nav>
+  <nav class="lang" aria-label="Langue">
+    <ul>
+      <li><a href="index.html" lang="fr-CA" hreflang="fr-CA" aria-current="true">Français</a></li>
+      <li><a href="en/index.html" lang="en" hreflang="en">English</a></li>
     </ul>
   </nav>
 </header>
@@ -37,6 +45,8 @@
     <li><strong>Aucune collecte</strong> Vos données restent sur vos appareils et dans votre iCloud.</li>
   </ul>
 
+  <p>L’app est offerte en français et en anglais : elle suit la langue de l’appareil. <a href="en/" lang="en" hreflang="en">This page is also available in English.</a></p>
+
   <h2>Deux usages</h2>
   <p>Au premier lancement, choisissez « Générer des horaires », « Gérer mon emploi du temps » ou « Les deux ». Ce choix se change en tout temps dans Réglages.</p>
 
@@ -47,6 +57,7 @@
     <li>OptiHoraire construit plusieurs horaires valides et garde le meilleur selon la priorité choisie : équilibrée, moins de trous ou répartition égale sur la semaine.</li>
     <li>Si aucun horaire n’est possible, l’app explique pourquoi.</li>
     <li>Consultez l’horaire de l’établissement, d’un groupe, d’un élève, d’un enseignant ou d’un local, en grille ou en liste, et exportez-le en PDF.</li>
+    <li>Avec OptiHoraire Pro, gardez plusieurs scénarios d’horaire, comparez-les côte à côte et verrouillez des séances pour qu’elles gardent leur jour, leur heure et leur local quand vous régénérez le reste.</li>
   </ul>
 
   <h3>Gérer mon emploi du temps</h3>
@@ -54,6 +65,9 @@
     <li>Importez un fichier <code>.ics</code> ou les calendriers de l’appareil que vous choisissez.</li>
     <li>Ajoutez l’horaire généré et vos propres événements.</li>
     <li>Choisissez quoi faire quand deux événements se chevauchent : refuser, demander ou autoriser.</li>
+    <li>Recevez un rappel avant chaque cours, avec l’heure et le local.</li>
+    <li>Suivez vos devoirs et examens : échéances, rappels la veille ou le jour même, travaux en retard en premier, widget « À remettre ».</li>
+    <li>Sur iPhone, l’Activité en direct montre la séance en cours et la suivante sur l’écran verrouillé et dans la Dynamic Island.</li>
   </ul>
 
   <h3>Sur chaque appareil</h3>
@@ -62,8 +76,8 @@
     <caption>Ce qu’on fait sur chaque appareil</caption>
     <thead><tr><th scope="col">Appareil</th><th scope="col">Usage</th></tr></thead>
     <tbody>
-      <tr><th scope="row">iPhone</th><td>Saisie, génération, horaire en semaine ou en liste, export PDF, widget « Prochain cours ».</td></tr>
-      <tr><th scope="row">iPad</th><td>La même chose, avec une barre latérale.</td></tr>
+      <tr><th scope="row">iPhone</th><td>Saisie, génération, horaire en semaine ou en liste, export PDF, rappels, devoirs et examens, Activité en direct, widgets « Prochain cours » et « À remettre ».</td></tr>
+      <tr><th scope="row">iPad</th><td>La même chose, avec une barre latérale (sans Activité en direct).</td></tr>
       <tr><th scope="row">Mac</th><td>App native, raccourcis clavier : <kbd>⌘</kbd> <kbd>N</kbd> pour ajouter, <kbd>⌘</kbd> <kbd>G</kbd> pour générer.</td></tr>
       <tr><th scope="row">Apple Vision Pro</th><td>App native, onglets en ornement.</td></tr>
       <tr><th scope="row">Apple Watch</th><td>Le cours en cours ou le prochain, la journée, le choix de l’horaire affiché.</td></tr>
@@ -85,6 +99,11 @@
   </details>
 
   <details>
+    <summary>Comment recevoir un rappel avant mes cours ?</summary>
+    <p>Dans Réglages, section Rappels, activez les rappels et choisissez le délai (5, 10, 15 ou 30 minutes). Les rappels sont des notifications locales, planifiées sur l’appareil ; ils sont gratuits. Les rappels des devoirs et examens se règlent juste en dessous, dans la section Rappels de devoirs, avec OptiHoraire Plus.</p>
+  </details>
+
+  <details>
     <summary>Comment mes données passent-elles d’un appareil à l’autre ?</summary>
     <p>Par le stockage iCloud de votre compte Apple. Ouvrez une session iCloud avec le même compte sur chaque appareil. Quand deux copies diffèrent, la plus récente l’emporte. L’Apple TV et l’Apple Watch reçoivent les données de cette façon.</p>
   </details>
@@ -96,7 +115,12 @@
 
   <details>
     <summary>Comment utiliser Siri ?</summary>
-    <p>Dites « Prochain cours dans OptiHoraire » ou « Cours d’aujourd’hui dans OptiHoraire ». Siri répond à voix haute pour l’horaire choisi dans l’app. Les mêmes actions sont offertes dans l’app Raccourcis.</p>
+    <p>Dites « Prochain cours dans OptiHoraire » ou « Cours d’aujourd’hui dans OptiHoraire ». Siri répond à voix haute pour l’horaire choisi dans l’app. Les mêmes actions sont offertes dans l’app Raccourcis. Siri utilise les phrases de la langue de l’appareil, en français ou en anglais.</p>
+  </details>
+
+  <details>
+    <summary>Comment changer la langue de l’app ?</summary>
+    <p>OptiHoraire suit la langue de l’appareil. Pour l’app seulement : Réglages › Apps › OptiHoraire › Langue sur iPhone et iPad ; Réglages Système › Général › Langue et région › Applications sur Mac.</p>
   </details>
 
   <details>
@@ -106,9 +130,9 @@
 
   <details>
     <summary>Qu’est-ce qui est gratuit, et que comprennent Plus et Pro ?</summary>
-    <p>Gratuit : consultation partout (semaine, widgets, Apple Watch, Apple TV, Siri), synchronisation iCloud, emploi du temps de base (événements saisis à la main, un calendrier .ics importé, chevauchements) et planification jusqu’à 10 cours.</p>
-    <p>OptiHoraire Plus : l’emploi du temps complet, avec les calendriers de l’appareil, plusieurs calendriers importés et l’ajout de l’horaire généré, et la planification jusqu’à 40 cours. Plus peut être partagé avec votre groupe Partage familial.</p>
-    <p>OptiHoraire Pro : tout Plus, et la planification sans limite de cours.</p>
+    <p>Gratuit : consultation partout (semaine, widgets, Apple Watch, Apple TV, Siri), synchronisation iCloud, rappels avant les cours, emploi du temps de base (événements saisis à la main, un calendrier .ics importé, chevauchements) et planification jusqu’à 10 cours.</p>
+    <p>OptiHoraire Plus : l’emploi du temps complet, avec les calendriers de l’appareil, plusieurs calendriers importés et l’ajout de l’horaire généré ; les devoirs et examens avec leurs rappels et le widget « À remettre » ; l’Activité en direct sur iPhone ; et la planification jusqu’à 40 cours. Plus peut être partagé avec votre groupe Partage familial.</p>
+    <p>OptiHoraire Pro : tout Plus, la planification sans limite de cours et les scénarios d’horaire (comparaison, séances verrouillées).</p>
     <p>Chaque formule est offerte au mois ou à l’année, avec un essai gratuit de 14 jours. Un abonnement couvre tous vos appareils Apple connectés au même compte.</p>
     <p>Le paiement est porté à votre compte Apple à la confirmation de l’achat. L’abonnement se renouvelle automatiquement, sauf s’il est annulé au moins 24 heures avant la fin de la période en cours. Pour le gérer ou l’annuler : Réglages › [votre nom] › Abonnements sur iPhone et iPad, ou App Store › votre compte sur Mac. <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Conditions d’utilisation (contrat de licence standard d’Apple)</a>.</p>
   </details>
@@ -119,23 +143,12 @@
   </details>
 
   <h2 id="contact">Contact</h2>
-  <p>Une question, un problème, une suggestion ? Écrivez à <a href="mailto:jj.p1114@icloud.com">jj.p1114@icloud.com</a>. Indiquez votre appareil et sa version du système.</p>
+  <p>Une question, un problème, une suggestion ? Écrivez à <a href="mailto:jj.p1114@icloud.com">jj.p1114@icloud.com</a>, en français ou en anglais. Indiquez votre appareil et sa version du système.</p>
   <p>OptiHoraire est conçu par Jérémy Pichette, au Québec.</p>
-
-  <section id="english" lang="en" aria-labelledby="english-title">
-    <h2 id="english-title">In English</h2>
-    <p>OptiHoraire builds school timetables and keeps your own weekly schedule in order on iPhone, iPad, Mac, Apple Watch, Apple TV and Apple Vision Pro. The app’s interface is in French.</p>
-    <ul>
-      <li>No ads, no account. Some features are free; others require the OptiHoraire Plus or Pro subscription.</li>
-      <li>No data collection: your data stays on your devices and in your own iCloud storage.</li>
-      <li>Calendar access is requested only if you choose to import from Calendar, and is read-only.</li>
-    </ul>
-    <p>Support: <a href="mailto:jj.p1114@icloud.com">jj.p1114@icloud.com</a>. Read the <a href="privacy.html">privacy policy</a>.</p>
-  </section>
 </main>
 
 <footer class="site">
-  <p>© 2026 Jérémy Pichette · <a href="confidentialite.html">Confidentialité</a> · <a href="accessibilite.html">Accessibilité</a> · <a href="privacy.html" lang="en">Privacy</a></p>
+  <p>© 2026 Jérémy Pichette · <a href="confidentialite.html">Confidentialité</a> · <a href="accessibilite.html">Accessibilité</a> · <a href="en/" lang="en" hreflang="en">English</a></p>
   <p>Apple, iPhone, iPad, Mac, Apple Watch, Apple TV, Apple Vision Pro, iCloud et Siri sont des marques d’Apple Inc.</p>
 </footer>
 </div>

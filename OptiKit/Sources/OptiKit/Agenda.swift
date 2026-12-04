@@ -74,17 +74,17 @@ public enum OverlapPolicy: String, Codable, CaseIterable, Hashable, Sendable {
 
     public var label: String {
         switch self {
-        case .refuse: "Refuser"
-        case .ask: "Demander"
-        case .allow: "Autoriser"
+        case .refuse: String(localized: "Refuser", bundle: .module, comment: "Politique de chevauchement de l’agenda")
+        case .ask: String(localized: "Demander", bundle: .module, comment: "Politique de chevauchement de l’agenda")
+        case .allow: String(localized: "Autoriser", bundle: .module, comment: "Politique de chevauchement de l’agenda")
         }
     }
 
     public var summary: String {
         switch self {
-        case .refuse: "Un événement qui en chevauche un autre n’est pas ajouté."
-        case .ask: "OptiHoraire signale le chevauchement et vous laisse choisir."
-        case .allow: "Les événements peuvent se superposer librement."
+        case .refuse: String(localized: "Un événement qui en chevauche un autre n’est pas ajouté.", bundle: .module)
+        case .ask: String(localized: "OptiHoraire signale le chevauchement et vous laisse choisir.", bundle: .module)
+        case .allow: String(localized: "Les événements peuvent se superposer librement.", bundle: .module)
         }
     }
 }
@@ -272,16 +272,23 @@ extension Library {
 // MARK: - Clock helpers
 
 extension Agenda {
-    public static let dayNames = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
-    public static let shortDayNames = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]
+    /// Monday to Sunday, from the calendar: "Lundi"… or "Monday"….
+    public static var dayNames: [String] {
+        Week.weekdaySymbols(\.standaloneWeekdaySymbols, count: 7, locale: .current, capitalized: true)
+    }
+
+    public static var shortDayNames: [String] {
+        Week.weekdaySymbols(\.shortStandaloneWeekdaySymbols, count: 7, locale: .current, capitalized: true)
+    }
 
     /// 0 for Monday … 6 for Sunday.
     public static func dayIndex(of date: Date, calendar: Calendar = .current) -> Int {
         (calendar.component(.weekday, from: date) + 5) % 7
     }
 
-    public static func clock(_ minute: Int) -> String {
-        String(format: "%02d:%02d", minute / 60, minute % 60)
+    /// Minutes since midnight in the user's time format: "08:30", "8:30 AM".
+    public static func clock(_ minute: Int, locale: Locale = .current) -> String {
+        Week.clock(minute: minute, locale: locale)
     }
 
     public static func monday(of date: Date, calendar: Calendar = .current) -> Date {

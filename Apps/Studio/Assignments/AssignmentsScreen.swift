@@ -90,7 +90,7 @@ struct AssignmentsScreen: View {
                     } header: {
                         Label(section.period.title, systemImage: section.period.systemImage)
                             .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("\(section.period.title), \(PlanningSpeech.count(section.assignments.count, "travail", "travaux"))")
+                            .accessibilityLabel(section.period.title + ", " + String(localized: "\(section.assignments.count) travaux"))
                             .accessibilityAddTraits(.isHeader)
                     }
                 }
@@ -123,16 +123,16 @@ struct AssignmentsScreen: View {
             // Les mêmes actions au menu contextuel et dans le rotor Actions
             // de VoiceOver : aucun geste n’est le seul chemin.
             actions: [
-                ScheduleAction(assignment.isDone ? "Marquer comme à faire" : "Marquer comme fait",
+                ScheduleAction(assignment.isDone ? String(localized: "Marquer comme à faire") : String(localized: "Marquer comme fait"),
                                systemImage: assignment.isDone ? "arrow.uturn.backward.circle" : "checkmark.circle") {
                     toggle(assignment)
                 },
-                ScheduleAction("Modifier", systemImage: "pencil") { edit(assignment) },
-                ScheduleAction("Supprimer…", systemImage: "trash", role: .destructive) { pendingDeletion = assignment },
+                ScheduleAction(String(localized: "Modifier"), systemImage: "pencil") { edit(assignment) },
+                ScheduleAction(String(localized: "Supprimer…"), systemImage: "trash", role: .destructive) { pendingDeletion = assignment },
             ]
         )
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
-            Button(assignment.isDone ? "À faire" : "Fait",
+            Button(assignment.isDone ? String(localized: "À faire") : String(localized: "Fait"),
                    systemImage: assignment.isDone ? "arrow.uturn.backward.circle" : "checkmark.circle") {
                 toggle(assignment)
             }
@@ -153,7 +153,7 @@ struct AssignmentsScreen: View {
             Button("Nouveau travail", systemImage: "plus") { add() }
                 .keyboardShortcut("n", modifiers: .command)
                 .help("Nouveau travail (⌘N)")
-                .accessibilityHint(isAllowed ? "" : "Demande \(Capability.assignments.minimumTier.title). Ouvre l’offre.")
+                .accessibilityHint(isAllowed ? "" : String(localized: "Demande \(Capability.assignments.minimumTier.title). Ouvre l’offre."))
                 .accessibilityInputLabels([Text("Nouveau travail"), Text("Ajouter")])
         }
         ToolbarItem {
@@ -209,14 +209,16 @@ struct AssignmentsScreen: View {
             store.setAssignmentDone(done, id: assignment.id)
         }
         if done { completions += 1 }
-        Spoken.announce(done ? "« \(assignment.title) » fait." : "« \(assignment.title) » à faire.")
+        Spoken.announce(done
+            ? String(localized: "« \(assignment.title) » fait.")
+            : String(localized: "« \(assignment.title) » à faire."))
     }
 
     private func remove(_ assignment: Assignment) {
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) {
             store.removeAssignments([assignment.id])
         }
-        Spoken.announce("« \(assignment.title) » supprimé.")
+        Spoken.announce(String(localized: "« \(assignment.title) » supprimé."))
     }
 
     /// Demain, 23 h 59 : l’heure de remise la plus courante.
@@ -293,11 +295,11 @@ private struct AssignmentRow: View {
         }
         .buttonStyle(.borderless)
         .accessibilityLabel("Fait\u{00A0}: \(assignment.title)")
-        .accessibilityValue(assignment.isDone ? "fait" : "à faire")
+        .accessibilityValue(assignment.isDone ? String(localized: "fait") : String(localized: "à faire"))
         .accessibilityAddTraits(.isToggle)
-        .accessibilityHint(assignment.isDone ? "Remet le travail à faire." : "Marque le travail comme fait.")
+        .accessibilityHint(assignment.isDone ? String(localized: "Remet le travail à faire.") : String(localized: "Marque le travail comme fait."))
         .accessibilityInputLabels([Text("Fait \(assignment.title)"), Text("Cocher \(assignment.title)")])
-        .help(assignment.isDone ? "Marquer comme à faire" : "Marquer comme fait")
+        .help(assignment.isDone ? String(localized: "Marquer comme à faire") : String(localized: "Marquer comme fait"))
     }
 
     private var details: some View {
@@ -336,7 +338,7 @@ private struct AssignmentRow: View {
                 .foregroundStyle(Palette.secondaryStyle)
         }
         if assignment.isOverdue(at: now) {
-            StatusBadge("En retard", systemImage: "exclamationmark.circle")
+            StatusBadge(String(localized: "En retard"), systemImage: "exclamationmark.circle")
         }
     }
 }

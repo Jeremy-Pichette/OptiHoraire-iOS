@@ -14,10 +14,10 @@ public struct Assignment: Identifiable, Codable, Hashable, Sendable {
 
         public var label: String {
             switch self {
-            case .homework: "Devoir"
-            case .exam: "Examen"
-            case .reading: "Lecture"
-            case .project: "Projet"
+            case .homework: String(localized: "Devoir", bundle: .module, comment: "Type de travail")
+            case .exam: String(localized: "Examen", bundle: .module, comment: "Type de travail")
+            case .reading: String(localized: "Lecture", bundle: .module, comment: "Type de travail (lecture à faire)")
+            case .project: String(localized: "Projet", bundle: .module, comment: "Type de travail")
             }
         }
 
@@ -128,12 +128,12 @@ public enum AssignmentPeriod: Int, CaseIterable, Identifiable, Comparable, Hasha
 
     public var title: String {
         switch self {
-        case .overdue: "En retard"
-        case .today: "Aujourd’hui"
-        case .tomorrow: "Demain"
-        case .thisWeek: "Cette semaine"
-        case .later: "Plus tard"
-        case .done: "Faits"
+        case .overdue: String(localized: "En retard", bundle: .module, comment: "Section de la liste des travaux")
+        case .today: String(localized: "Aujourd’hui", bundle: .module, comment: "Section de la liste des travaux")
+        case .tomorrow: String(localized: "Demain", bundle: .module, comment: "Section de la liste des travaux")
+        case .thisWeek: String(localized: "Cette semaine", bundle: .module, comment: "Section de la liste des travaux")
+        case .later: String(localized: "Plus tard", bundle: .module, comment: "Section de la liste des travaux")
+        case .done: String(localized: "Faits", bundle: .module, comment: "Section de la liste des travaux : travaux terminés")
         }
     }
 
@@ -233,11 +233,11 @@ public enum AssignmentError: Error, LocalizedError, Hashable, Sendable {
     public var message: String {
         switch self {
         case .emptyTitle:
-            "Donnez un titre au travail."
+            String(localized: "Donnez un titre au travail.", bundle: .module)
         case .notFound:
-            "Ce travail n’existe plus."
+            String(localized: "Ce travail n’existe plus.", bundle: .module)
         case .tooLarge:
-            "Ce travail dépasserait la place offerte par iCloud pour la synchronisation. Supprimez d’anciens travaux faits ou allégez les données d’abord."
+            String(localized: "Ce travail dépasserait la place offerte par iCloud pour la synchronisation. Supprimez d’anciens travaux faits ou allégez les données d’abord.", bundle: .module)
         }
     }
 

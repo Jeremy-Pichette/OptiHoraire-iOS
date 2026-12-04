@@ -81,13 +81,14 @@ struct ConflictsView: View {
     }
 
     private var removalTitle: String {
-        "Retirer « \(eventToRemove?.title ?? "") »\u{00A0}?"
+        let title = eventToRemove?.title ?? ""
+        return String(localized: "Retirer « \(title) »\u{00A0}?")
     }
 
     private func removalMessage(for event: AgendaEvent) -> String {
         event.isWeekly
-            ? "Il revient chaque semaine : il disparaîtra de toutes les semaines."
-            : "L’événement quitte votre emploi du temps."
+            ? String(localized: "Il revient chaque semaine : il disparaîtra de toutes les semaines.")
+            : String(localized: "L’événement quitte votre emploi du temps.")
     }
 
     private func eventRow(_ event: AgendaEvent) -> some View {
@@ -99,11 +100,9 @@ struct ConflictsView: View {
     private func resolve(_ change: (inout AgendaBook) -> Void) {
         store.updateAgenda(change)
         let left = store.agenda.conflicts.count
-        let message: String = switch left {
-        case 0: "Tous les chevauchements sont réglés."
-        case 1: "Chevauchement réglé. Il en reste 1."
-        default: "Chevauchement réglé. Il en reste \(left)."
-        }
+        let message = left == 0
+            ? String(localized: "Tous les chevauchements sont réglés.")
+            : String(localized: "Chevauchement réglé. Il en reste \(left).")
         Spoken.announce(message)
     }
 
@@ -112,17 +111,17 @@ struct ConflictsView: View {
         let end = min(conflict.first.endMinute, conflict.second.endMinute)
         let date = conflict.first.date ?? conflict.second.date
         let day = date.map { $0.formatted(.dateTime.weekday(.wide).day().month(.wide)) }
-            ?? "\(Agenda.dayNames[conflict.first.day]) (chaque semaine)"
+            ?? String(localized: "\(Agenda.dayNames[conflict.first.day]) (chaque semaine)")
         return (start, end, day)
     }
 
     private func heading(for conflict: AgendaConflict) -> String {
         let span = overlap(of: conflict)
-        return "\(span.day), \(Agenda.clock(span.start))–\(Agenda.clock(span.end))"
+        return "\(span.day), \(Spoken.time(span.start))–\(Spoken.time(span.end))"
     }
 
     private func spokenHeading(for conflict: AgendaConflict) -> String {
         let span = overlap(of: conflict)
-        return "Chevauchement \(span.day), \(Spoken.range(span.start, span.end))"
+        return String(localized: "Chevauchement \(span.day), \(Spoken.range(span.start, span.end))")
     }
 }

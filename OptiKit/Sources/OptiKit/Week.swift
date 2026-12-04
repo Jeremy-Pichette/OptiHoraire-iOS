@@ -7,36 +7,95 @@ public enum Week {
     public static let minutesPerSlot = 30
     public static let firstMinute = 8 * 60
 
-    public static let dayNames = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"]
-    public static let shortDayNames = ["Lun", "Mar", "Mer", "Jeu", "Ven"]
+    /// Monday-first weekday names from the calendar, ready for a label:
+    /// "Lundi" in French, "Monday" in English.
+    public static var dayNames: [String] { dayNames(locale: .current) }
+    /// Abbreviated: "Lun.", "Mon".
+    public static var shortDayNames: [String] { shortDayNames(locale: .current) }
+
+    public static func dayNames(locale: Locale) -> [String] {
+        weekdaySymbols(\.standaloneWeekdaySymbols, count: dayCount, locale: locale, capitalized: true)
+    }
+
+    public static func shortDayNames(locale: Locale) -> [String] {
+        weekdaySymbols(\.shortStandaloneWeekdaySymbols, count: dayCount, locale: locale, capitalized: true)
+    }
+
+    /// A day's name for the middle of a sentence: "lundi" in French,
+    /// "Monday" in English. `day` is 0 for Monday … 6 for Sunday.
+    public static func sentenceDayName(_ day: Int, locale: Locale = .current) -> String {
+        let names = weekdaySymbols(\.weekdaySymbols, count: 7, locale: locale, capitalized: false)
+        return names.indices.contains(day) ? names[day] : ""
+    }
+
+    /// Calendar symbols reordered Monday first.
+    static func weekdaySymbols(
+        _ keyPath: KeyPath<Calendar, [String]>, count: Int, locale: Locale, capitalized: Bool
+    ) -> [String] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = locale
+        let symbols = calendar[keyPath: keyPath] // Sunday first
+        guard symbols.count == 7 else { return Array(repeating: "", count: count) }
+        return (0..<count).map { index in
+            let name = symbols[(index + 1) % 7]
+            guard capitalized, let first = name.first else { return name }
+            return String(first).uppercased(with: locale) + name.dropFirst()
+        }
+    }
 
     public static var days: Range<Int> { 0..<dayCount }
     public static var slots: Range<Int> { 0..<slotsPerDay }
 
-    /// "08:30" for slot 1.
-    public static func time(atSlot slot: Int) -> String {
-        let minutes = firstMinute + slot * minutesPerSlot
-        return String(format: "%02d:%02d", minutes / 60, minutes % 60)
+    /// The time at the start of a slot, in the user's format: "08:30",
+    /// "8 h 30", "8:30 AM".
+    public static func time(atSlot slot: Int, locale: Locale = .current) -> String {
+        clock(minute: firstMinute + slot * minutesPerSlot, locale: locale)
     }
 
     /// Start and end time of a block, e.g. "10:00–11:30".
-    public static func timeRange(start: Int, length: Int) -> String {
-        "\(time(atSlot: start))–\(time(atSlot: start + length))"
+    public static func timeRange(start: Int, length: Int, locale: Locale = .current) -> String {
+        "\(time(atSlot: start, locale: locale))–\(time(atSlot: start + length, locale: locale))"
     }
 
-    /// Formats a number of slots as hours, French style: "1,5 h", "3 h".
-    public static func hours(_ slots: Int) -> String {
-        slots.isMultiple(of: 2) ? "\(slots / 2) h" : "\(slots / 2),5 h"
+    /// A number of slots as a duration: "1 h 30 min", "3 h" ("1 hr, 30 min" in English).
+    public static func hours(_ slots: Int, locale: Locale = .current) -> String {
+        duration(minutes: slots * minutesPerSlot, locale: locale)
     }
 
-    /// Formats minutes as "1 h 30", "45 min", "2 h".
-    public static func duration(minutes: Int) -> String {
-        let h = minutes / 60, m = minutes % 60
-        switch (h, m) {
-        case (0, _): return "\(m) min"
-        case (_, 0): return "\(h) h"
-        default: return "\(h) h \(String(format: "%02d", m))"
-        }
+    /// Minutes as a duration: "1 h 30 min", "45 min", "2 h".
+    public static func duration(minutes: Int, locale: Locale = .current) -> String {
+        var style = Duration.UnitsFormatStyle(allowedUnits: [.hours, .minutes], width: .abbreviated)
+        style.locale = locale
+        return Duration.seconds(minutes * 60).formatted(style)
+    }
+
+    /// Minutes since midnight as a time of day, in the locale's short form
+    /// ("08:30", "8 h 30", "8:30 AM").
+    public static func clock(minute: Int, locale: Locale = .current) -> String {
+        clockDate(minute: minute).formatted(clockStyle(locale: locale))
+    }
+
+    /// The hour alone, for grid labels: "8 h", "8 AM".
+    public static func hourLabel(minute: Int, locale: Locale = .current) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = locale
+        calendar.timeZone = utc
+        let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: utc).hour()
+        return clockDate(minute: minute).formatted(style)
+    }
+
+    private static let utc = TimeZone(secondsFromGMT: 0) ?? .gmt
+
+    private static func clockDate(minute: Int) -> Date {
+        // 2001-01-01 00:00 UTC is the reference date.
+        Date(timeIntervalSinceReferenceDate: TimeInterval(minute * 60))
+    }
+
+    private static func clockStyle(locale: Locale) -> Date.FormatStyle {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = locale
+        calendar.timeZone = utc
+        return Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: utc)
     }
 }
 

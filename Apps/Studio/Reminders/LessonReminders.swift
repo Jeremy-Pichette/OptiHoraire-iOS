@@ -103,7 +103,8 @@ nonisolated enum LessonReminders {
             else { continue }
 
             let content = UNMutableNotificationContent()
-            content.title = lead == 1 ? "Dans 1\u{00A0}minute" : "Dans \(lead)\u{00A0}minutes"
+            // Localisé au moment de planifier, dans la langue de l’appareil.
+            content.title = String(localized: "Dans \(lead)\u{00A0}minutes", comment: "Titre d’un rappel de cours ; variations de pluriel")
             content.body = message(for: occurrence, calendar: calendar)
             content.sound = .default
             content.threadIdentifier = threadIdentifier
@@ -134,20 +135,20 @@ nonisolated enum LessonReminders {
     }
 
     /// « Chimie à 8 h 30, local C-305 » ; un événement d’agenda garde son
-    /// lieu tel quel (« Réunion à 13 h, Bibliothèque »).
+    /// lieu tel quel (« Réunion à 13 h, Bibliothèque »). L’heure suit la
+    /// langue et le format de l’appareil (« 8:30 AM » en anglais).
     static func message(for occurrence: Occurrence, calendar: Calendar = .current) -> String {
-        let parts = calendar.dateComponents([.hour, .minute], from: occurrence.start)
-        let clock = SpokenTime.clock((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
-        var text = "\(occurrence.title) à \(clock)"
+        let title = occurrence.title
+        let clock = occurrence.start.formatted(
+            Date.FormatStyle(date: .omitted, time: .shortened, calendar: calendar, timeZone: calendar.timeZone))
         let place = occurrence.place.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !place.isEmpty {
-            if case .course = occurrence.tint {
-                text += ", local \(place)"
-            } else {
-                text += ", \(place)"
-            }
+        guard !place.isEmpty else {
+            return String(localized: "\(title) à \(clock)", comment: "Rappel : cours, heure")
         }
-        return text
+        if case .course = occurrence.tint {
+            return String(localized: "\(title) à \(clock), local \(place)", comment: "Rappel : cours, heure, local")
+        }
+        return String(localized: "\(title) à \(clock), \(place)", comment: "Rappel : événement, heure, lieu")
     }
 
     // MARK: Autorisation

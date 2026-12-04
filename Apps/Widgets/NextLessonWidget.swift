@@ -99,10 +99,11 @@ nonisolated struct NextLessonEntry: TimelineEntry {
     /// A believable week for the widget gallery, placeholders and previews.
     static func sample(at date: Date = .now) -> NextLessonEntry {
         let week: [(String, String, Int, Int, Int)] = [
-            ("Chimie générale", "B-204", 8 * 60 + 30, 10 * 60 + 30, 0),
-            ("Littérature québécoise", "A-110", 10 * 60 + 45, 12 * 60 + 15, 1),
-            ("Calcul différentiel", "C-302", 13 * 60 + 15, 15 * 60 + 15, 2),
-            ("Éducation physique", "Gymnase", 15 * 60 + 30, 17 * 60, 3),
+            (String(localized: "Chimie générale", comment: "Exemple de cours (galerie de widgets)"), "B-204", 8 * 60 + 30, 10 * 60 + 30, 0),
+            (String(localized: "Littérature québécoise", comment: "Exemple de cours (galerie de widgets)"), "A-110", 10 * 60 + 45, 12 * 60 + 15, 1),
+            (String(localized: "Calcul différentiel", comment: "Exemple de cours (galerie de widgets)"), "C-302", 13 * 60 + 15, 15 * 60 + 15, 2),
+            (String(localized: "Éducation physique", comment: "Exemple de cours (galerie de widgets)"),
+             String(localized: "Gymnase", comment: "Exemple de lieu (galerie de widgets)"), 15 * 60 + 30, 17 * 60, 3),
         ]
         var events: [AgendaEvent] = []
         for day in 0..<7 {
@@ -110,7 +111,8 @@ nonisolated struct NextLessonEntry: TimelineEntry {
                 events.append(AgendaEvent(
                     title: title, location: place, day: day,
                     startMinute: start, endMinute: end,
-                    calendar: "Cégep", colorIndex: color))
+                    calendar: String(localized: "Cégep", comment: "Exemple de nom de calendrier (galerie de widgets)"),
+                    colorIndex: color))
             }
         }
         let library = Library(agenda: AgendaBook(events: events))
@@ -198,7 +200,11 @@ struct NextLessonView: View {
 
     private func inline(_ item: Occurrence, isNow: Bool) -> some View {
         Label {
-            Text(isNow ? "Jusqu’à \(time(item.end)) · \(item.title)" : "\(time(item.start)) · \(item.title)")
+            if isNow {
+                Text("Jusqu’à \(time(item.end)) · \(item.title)")
+            } else {
+                Text(verbatim: "\(time(item.start)) · \(item.title)")
+            }
         } icon: {
             Image(systemName: isNow ? "record.circle" : "clock")
         }
@@ -246,7 +252,7 @@ struct NextLessonView: View {
                 .lineLimit(1)
                 .widgetAccentable()
                 .privacySensitive(isPersonal(item))
-            Text(isNow ? "Jusqu’à \(time(item.end))" : caption(for: item))
+            Text(isNow ? untilLine(item) : caption(for: item))
                 .lineLimit(1)
             if !item.place.isEmpty {
                 Text(item.place)
@@ -266,7 +272,7 @@ struct NextLessonView: View {
             .font(.title2)
             .widgetAccentable()
             .widgetLabel {
-                Text(isNow ? "Jusqu’à \(time(item.end))" : "\(time(item.start)) \(item.title)")
+                Text(isNow ? untilLine(item) : "\(time(item.start)) \(item.title)")
             }
             .accessibilityLabel(summary(item, isNow: isNow))
     }
@@ -292,7 +298,7 @@ struct NextLessonView: View {
                     .lineLimit(1)
                     .privacySensitive(isPersonal(item))
             }
-            Text(isNow ? "Jusqu’à \(time(item.end))" : caption(for: item))
+            Text(isNow ? untilLine(item) : caption(for: item))
                 .font((standBy ? Font.title3 : .caption).monospacedDigit())
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -392,7 +398,7 @@ struct NextLessonView: View {
                 .font(.system(size: isNow ? 7 : 10, weight: .bold))
                 .foregroundStyle(isNow && renderingMode == .fullColor ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
                 .widgetAccentable()
-            Text(isNow ? "En cours" : "À venir")
+            (isNow ? Text("En cours") : Text("À venir"))
                 .font(.caption2.weight(.bold))
                 .textCase(.uppercase)
                 .foregroundStyle(.secondary)
@@ -459,12 +465,19 @@ struct NextLessonView: View {
 
     private func dayWord(_ date: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDate(date, inSameDayAs: entry.date) { return "aujourd’hui" }
+        if calendar.isDate(date, inSameDayAs: entry.date) {
+            return String(localized: "aujourd’hui", comment: "Jour relatif, en milieu de phrase")
+        }
         if let tomorrow = calendar.date(byAdding: .day, value: 1, to: entry.date),
            calendar.isDate(date, inSameDayAs: tomorrow) {
-            return "demain"
+            return String(localized: "demain", comment: "Jour relatif, en milieu de phrase")
         }
         return date.formatted(.dateTime.weekday(.wide))
+    }
+
+    /// « Jusqu’à 10 h 30 ».
+    private func untilLine(_ item: Occurrence) -> String {
+        String(localized: "Jusqu’à \(time(item.end))", comment: "Heure de fin de ce qui est en cours")
     }
 
     private func caption(for item: Occurrence) -> String {
@@ -474,11 +487,23 @@ struct NextLessonView: View {
 
     /// What VoiceOver reads: hours in full, « de 8 h 30 à 10 h 30 ».
     private func summary(_ item: Occurrence, isNow: Bool) -> String {
-        let place = item.place.isEmpty ? "" : ", \(item.place)"
-        if isNow {
-            return "En cours\u{00A0}: \(item.title)\(place), jusqu’à \(time(item.end))"
+        let day = dayWord(item.start)
+        let start = time(item.start)
+        let end = time(item.end)
+        switch (isNow, item.place.isEmpty) {
+        case (true, true):
+            return String(localized: "En cours\u{00A0}: \(item.title), jusqu’à \(end)",
+                          comment: "VoiceOver, widget : en cours (titre, heure de fin)")
+        case (true, false):
+            return String(localized: "En cours\u{00A0}: \(item.title), \(item.place), jusqu’à \(end)",
+                          comment: "VoiceOver, widget : en cours (titre, lieu, heure de fin)")
+        case (false, true):
+            return String(localized: "À venir\u{00A0}: \(item.title), \(day) de \(start) à \(end)",
+                          comment: "VoiceOver, widget : à venir (titre, jour relatif, début, fin)")
+        case (false, false):
+            return String(localized: "À venir\u{00A0}: \(item.title), \(day) de \(start) à \(end), \(item.place)",
+                          comment: "VoiceOver, widget : à venir (titre, jour relatif, début, fin, lieu)")
         }
-        return "À venir\u{00A0}: \(item.title), \(dayWord(item.start)) de \(time(item.start)) à \(time(item.end))\(place)"
     }
 }
 

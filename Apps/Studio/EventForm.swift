@@ -117,7 +117,7 @@ struct EventForm: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(isNew ? "Nouvel événement" : "Événement")
+            .navigationTitle(isNew ? Text("Nouvel événement") : Text("Événement"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -142,7 +142,7 @@ struct EventForm: View {
                 if Calendar.current.isDate(shifted, inSameDayAs: new) { end = shifted }
             }
             .onChange(of: endsTooEarly) { _, tooEarly in
-                if tooEarly { Spoken.announce("L’événement doit finir après avoir commencé.") }
+                if tooEarly { Spoken.announce(String(localized: "L’événement doit finir après avoir commencé.")) }
             }
             .onChange(of: calendarChoice) { _, choice in
                 if choice == Self.newCalendarTag { focus = .newCalendar }
@@ -162,7 +162,7 @@ struct EventForm: View {
             .confirmationDialog("Supprimer « \(original.title) » ?", isPresented: $confirmsDeletion, titleVisibility: .visible) {
                 Button("Supprimer", role: .destructive) {
                     store.updateAgenda { $0.remove(event.id) }
-                    Spoken.announce("« \(original.title) » supprimé.")
+                    Spoken.announce(String(localized: "« \(original.title) » supprimé."))
                     dismiss()
                 }
             } message: {
@@ -198,9 +198,9 @@ struct EventForm: View {
     }
 
     private var saveHint: String {
-        if titleMissing { return "Ajoutez un titre pour enregistrer." }
-        if endsTooEarly { return "Mettez la fin après le début pour enregistrer." }
-        if calendarNameMissing { return "Nommez le nouveau calendrier pour enregistrer." }
+        if titleMissing { return String(localized: "Ajoutez un titre pour enregistrer.") }
+        if endsTooEarly { return String(localized: "Mettez la fin après le début pour enregistrer.") }
+        if calendarNameMissing { return String(localized: "Nommez le nouveau calendrier pour enregistrer.") }
         return ""
     }
 
@@ -217,9 +217,10 @@ struct EventForm: View {
     }
 
     private var clashTitle: String {
-        clashes.count == 1
-            ? "Cet événement chevauche « \(clashes[0].title) »"
-            : "Cet événement en chevauche \(clashes.count) autres"
+        let count = clashes.count
+        return count == 1
+            ? String(localized: "Cet événement chevauche « \(clashes[0].title) »")
+            : String(localized: "Cet événement en chevauche \(count) autres")
     }
 
     // MARK: Saving
@@ -228,12 +229,12 @@ struct EventForm: View {
         var result = event
         result.title = result.title.trimmingCharacters(in: .whitespacesAndNewlines)
         result.location = result.location.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !result.title.isEmpty else { throw EditError("Donnez un titre à l’événement.") }
+        guard !result.title.isEmpty else { throw EditError(String(localized: "Donnez un titre à l’événement.")) }
 
         result.startMinute = Agenda.minuteOfDay(start)
         result.endMinute = Agenda.minuteOfDay(end)
         guard result.endMinute > result.startMinute else {
-            throw EditError("L’événement doit finir après avoir commencé.")
+            throw EditError(String(localized: "L’événement doit finir après avoir commencé."))
         }
 
         if repeats {
@@ -245,7 +246,7 @@ struct EventForm: View {
 
         if calendarChoice == Self.newCalendarTag {
             let name = newCalendar.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !name.isEmpty else { throw EditError("Nommez le nouveau calendrier.") }
+            guard !name.isEmpty else { throw EditError(String(localized: "Nommez le nouveau calendrier.")) }
             result.calendar = name
         } else {
             result.calendar = calendarChoice
@@ -278,8 +279,8 @@ struct EventForm: View {
         case .ask:
             clashes = found
         case .refuse:
-            let names = found.map { "« \($0.title) »" }.formatted(.list(type: .and))
-            fail("Chevauche \(names). La règle « Refuser » l’empêche : changez l’heure, cochez « Peut en chevaucher d’autres » ou modifiez la règle dans Réglages.")
+            let names = found.map { String(localized: "« \($0.title) »") }.formatted(.list(type: .and))
+            fail(String(localized: "Chevauche \(names). La règle « Refuser » l’empêche : changez l’heure, cochez « Peut en chevaucher d’autres » ou modifiez la règle dans Réglages."))
         }
     }
 

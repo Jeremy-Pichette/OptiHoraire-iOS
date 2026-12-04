@@ -11,7 +11,7 @@ fichier par champ ; `Tools/asc_metadata.py` les envoie par l’API.
 | Équipe | HG6KM3FS2W, développeur individuel Jérémy Pichette (Québec, Canada) |
 | Version | 1.0 |
 | Langue principale | Français (Canada) — `fr-CA` |
-| Autres langues de la fiche | Anglais (États-Unis) `en-US`, Français (France) `fr-FR`. L’interface de l’app est en français seulement ; la fiche anglaise le dit. |
+| Autres langues de la fiche | Anglais (États-Unis) `en-US`, Français (France) `fr-FR`. L’app est offerte en français (langue source) et en anglais américain ; les fiches le disent. |
 
 Limites vérifiées dans l’aide d’App Store Connect (décembre 2026) :
 nom 2 à 30 caractères, sous-titre 30, texte promotionnel 170, description
@@ -34,7 +34,7 @@ Commun à toutes les plateformes.
 | Champ | Quoi saisir |
 | --- | --- |
 | Nom | `metadata/<langue>/name.txt` — « OptiHoraire » (fr-CA, fr-FR) ; en anglais « OptiHoraire: School Timetables », car « OptiHoraire » seul y est déjà pris. Les noms sont uniques dans tout l’App Store : si un autre nom est refusé, garder « OptiHoraire » et ajouter un descripteur. |
-| Sous-titre | `subtitle.txt` — « Horaires scolaires et agenda » / « School timetables and agenda » |
+| Sous-titre | `subtitle.txt` — « Horaires scolaires et agenda » / « Course planning and agenda » (le nom anglais dit déjà « School Timetables ») |
 | Catégorie principale | **Éducation** (correspond à `LSApplicationCategoryType = public.app-category.education` du Mac, exigé pour macOS) |
 | Catégorie secondaire | **Productivité** |
 | Droits sur le contenu | « Non, l’app ne contient, n’affiche ni n’accède à du contenu de tiers. » Les fichiers .ics et calendriers importés appartiennent à l’utilisateur. |
@@ -54,7 +54,7 @@ Apple Watch : section « Apple Watch » de la page iOS (captures seulement).
 | Texte promotionnel | `promotional_text.txt` (modifiable sans nouvelle version) |
 | Description | `description.txt` — voir « Ajuster la description » plus bas |
 | Mots-clés | `keywords.txt` (virgules sans espaces ; le nom de l’app n’y est pas répété) |
-| URL d’assistance | `support_url.txt` → `docs/index.html` publiée. Doit mener à un vrai moyen de contact. |
+| URL d’assistance | `support_url.txt` → `docs/index.html` (fr) ou `docs/en/index.html` (en) publiée. Doit mener à un vrai moyen de contact. |
 | URL marketing | `marketing_url.txt` (facultatif ; même page) |
 | Nouveautés | `release_notes.txt`. **N’existe pas pour la première version** : le script ne l’envoie que s’il existe une version antérieure sur la plateforme. Gardez le fichier pour la 1.1. |
 | Version | 1.0 |
@@ -202,7 +202,7 @@ fondus avec « Réduire les animations ».
   les numéros ».
 - Réduire les animations : aucune translation restante.
 
-URL d’accessibilité (facultative) : `docs/accessibilite.html`.
+URL d’accessibilité (facultative) : `docs/accessibilite.html`. L’API n’accepte qu’une adresse pour toutes les langues (attribut `accessibilityUrl` de l’app) ; la page française mène à `docs/en/accessibility.html` par son sélecteur de langue.
 
 ## 6. Prix et disponibilité
 
@@ -239,8 +239,10 @@ Décisions (4 décembre 2026) : deux niveaux dès la 1.0, dans un seul groupe.
 | --- | --- | --- |
 | Consultation partout : semaine, widgets, Apple Watch, Apple TV, Siri | Tout le gratuit | Tout Plus |
 | Synchronisation iCloud | Emploi du temps complet : calendriers de l’appareil | Planification sans limite de cours |
-| Emploi du temps de base : événements saisis à la main, un calendrier .ics importé, chevauchements | Plusieurs calendriers importés | |
-| Planification jusqu’à 10 cours | Ajout de l’horaire généré à l’emploi du temps | |
+| Rappels avant les cours | Plusieurs calendriers importés | Scénarios d’horaire (comparaison, séances verrouillées) |
+| Emploi du temps de base : événements saisis à la main, un calendrier .ics importé, chevauchements | Ajout de l’horaire généré à l’emploi du temps | |
+| Planification jusqu’à 10 cours | Devoirs et examens (rappels, widget « À remettre ») | |
+| | Activité en direct (iPhone) | |
 | | Planification jusqu’à 40 cours | |
 
 Ces limites sont à implémenter dans le code (StoreKit), sur toutes les
@@ -295,28 +297,30 @@ Nom affiché : 2 à 30 caractères ; description : 45 caractères au plus.
 
 | Langue | Produit | Nom affiché | Description (≤ 45) |
 | --- | --- | --- | --- |
-| fr-CA, fr-FR | Plus mensuel | OptiHoraire Plus (mensuel) | Emploi du temps complet, 40 cours (33) |
-| fr-CA, fr-FR | Plus annuel | OptiHoraire Plus (annuel) | Emploi du temps complet, 40 cours (33) |
-| fr-CA, fr-FR | Pro mensuel | OptiHoraire Pro (mensuel) | Tout Plus et planification illimitée (36) |
-| fr-CA, fr-FR | Pro annuel | OptiHoraire Pro (annuel) | Tout Plus et planification illimitée (36) |
-| en-US | Plus monthly | OptiHoraire Plus Monthly | Full schedule, 40 courses (25) |
-| en-US | Plus yearly | OptiHoraire Plus Yearly | Full schedule, 40 courses (25) |
-| en-US | Pro monthly | OptiHoraire Pro Monthly | All of Plus and unlimited planning (34) |
-| en-US | Pro yearly | OptiHoraire Pro Yearly | All of Plus and unlimited planning (34) |
+| fr-CA, fr-FR | Plus mensuel | OptiHoraire Plus (mensuel) | Emploi du temps, devoirs, 40 cours (34) |
+| fr-CA, fr-FR | Plus annuel | OptiHoraire Plus (annuel) | Emploi du temps, devoirs, 40 cours (34) |
+| fr-CA, fr-FR | Pro mensuel | OptiHoraire Pro (mensuel) | Tout Plus, planification illimitée, scénarios (45) |
+| fr-CA, fr-FR | Pro annuel | OptiHoraire Pro (annuel) | Tout Plus, planification illimitée, scénarios (45) |
+| en-US | Plus monthly | OptiHoraire Plus Monthly | Full agenda, assignments, 40 courses (36) |
+| en-US | Plus yearly | OptiHoraire Plus Yearly | Full agenda, assignments, 40 courses (36) |
+| en-US | Pro monthly | OptiHoraire Pro Monthly | All of Plus, unlimited planning, scenarios (42) |
+| en-US | Pro yearly | OptiHoraire Pro Yearly | All of Plus, unlimited planning, scenarios (42) |
 
 (Nombre de caractères entre parenthèses, à ne pas saisir.)
 
 ### Pour la revue de chaque abonnement
 
 - Capture de l’écran d’abonnement (taille iPhone ou iPad ; sert à la revue seulement).
-- Notes, Plus : « Débloque l’import des calendriers de l’appareil, plusieurs
-  calendriers importés, l’ajout de l’horaire généré à l’emploi du temps, les
-  devoirs et examens, et la planification jusqu’à 40 cours. Essai gratuit de
-  14 jours. Testable en bac à sable. Écran d’abonnement : Réglages ›
-  Abonnement › « Découvrir Plus et Pro ». »
-- Notes, Pro : « Tout Plus, la planification sans limite de cours et les
-  scénarios d’horaire. Essai gratuit de 14 jours. Testable en bac à sable.
-  Écran d’abonnement : Réglages › Abonnement › « Découvrir Plus et Pro ». »
+- Notes, en anglais (l’équipe de revue lit l’anglais) ; Plus : « Unlocks importing
+  device calendars, several imported calendars, adding the generated schedule to
+  the agenda, assignments and exams with their reminders, the Live Activity on
+  iPhone, and planning with up to 40 courses. 14-day free trial. Testable in
+  sandbox. Subscription screen: Settings › Subscription › “Explore Plus and Pro”
+  (French: Réglages › Abonnement › “Découvrir Plus et Pro”). »
+- Pro : « Everything in Plus, plus unlimited planning and schedule scenarios
+  (compare scenarios, lock sessions). 14-day free trial. Testable in sandbox.
+  Subscription screen: Settings › Subscription › “Explore Plus and Pro”
+  (French: Réglages › Abonnement › “Découvrir Plus et Pro”). »
   (`Tools/asc_subscriptions.py` les envoie.)
 - Lier les quatre produits à la version 1.0 avant d’envoyer à la revue.
 
@@ -525,39 +529,46 @@ Modifiable en tout temps, sans revue (170 caractères) :
 | Contact | Jérémy Pichette, jj.p1114@icloud.com ; téléphone au format international `+1 …`, fourni par le secret GitHub `REVIEW_CONTACT_PHONE` (jamais écrit dans ce dépôt public) |
 | Pièce jointe | Facultatif : un `donnees.json` d’exemple n’est pas nécessaire, l’app fournit des données d’exemple |
 
-Notes (≤ 4 000 octets) : `metadata/review_notes.txt`, envoyé par le script ; copie :
+Notes (≤ 4 000 octets) : `metadata/review_notes.txt`, envoyé par le script, **en anglais** (l’équipe de revue lit l’anglais ; les libellés français de l’interface sont donnés entre parenthèses). Copie :
 
 ```
-OptiHoraire ne nécessite aucun compte ni connexion.
+OptiHoraire requires no account and no sign-in.
 
-Pour tester rapidement :
-1. Au premier lancement, choisissez « Les deux », puis Continuer.
-2. Onglet « Horaire généré » › menu Plus (⋯) › « Charger les données d’exemple ».
-3. Touchez « Générer » (⌘G sur Mac), puis « Générer » dans la feuille : l’horaire s’affiche.
-4. Onglet « Emploi du temps » › Importer › « Horaire généré » pour l’ajouter à l’agenda.
-   « Depuis Calendrier… » demande l’accès aux calendriers (lecture seule) ; rien n’est écrit.
-   Ces deux imports font partie d’OptiHoraire Plus : sans abonnement, l’offre s’affiche.
+The app is available in English and French; it follows the device language.
+Labels below are given in English, with the French label in parentheses.
 
-Apple TV et Apple Watch affichent les données synchronisées par iCloud (même compte) ;
-sur Apple TV, l’onglet « Générer » fonctionne aussi après le chargement des données sur un autre appareil.
-Siri : « Prochain cours dans OptiHoraire » (français).
+Quick test:
+1. On first launch, choose "Both" ("Les deux"), then Continue ("Continuer").
+2. "Generated Schedule" tab ("Horaire généré") › More menu (⋯) › "Load Sample Data"
+   ("Charger les données d’exemple").
+3. Tap "Generate" ("Générer"; ⌘G on Mac), then "Generate" in the sheet: the schedule appears.
+4. "Agenda" tab ("Emploi du temps") › Import ("Importer") › "Generated Schedule" to add it
+   to the agenda. "From Calendar…" ("Depuis Calendrier…") asks for calendar access
+   (read-only); nothing is written. Both imports are part of OptiHoraire Plus: without a
+   subscription, the offer appears.
 
-Gratuit : consultation, iCloud, emploi du temps de base (saisie, un calendrier .ics,
-chevauchements), planification jusqu’à 10 cours. Les données d’exemple (8 cours)
-restent sous cette limite.
-OptiHoraire Plus : calendriers de l’appareil, plusieurs calendriers importés, ajout de
-l’horaire généré, devoirs et examens, planification jusqu’à 40 cours.
-OptiHoraire Pro : tout Plus, planification illimitée et scénarios d’horaire.
-Mensuel ou annuel, essai gratuit de 14 jours.
-Écran d’abonnement : onglet « Réglages » › section « Abonnement » › « Découvrir Plus et Pro »
-(Mac : OptiHoraire › Réglages…, ⌘,). Il s’ouvre aussi depuis toute fonction réservée,
-par exemple en ajoutant un 11e cours. « Restaurer les achats » et « Utiliser un code » sont
-dans la même section. Testable avec un compte bac à sable.
+Apple TV and Apple Watch show the data synced through iCloud (same account); on Apple TV,
+the Generate tab also works once the data has been loaded on another device.
+Siri: ask for your next class in OptiHoraire (in French: "Prochain cours dans OptiHoraire").
 
-Aucune donnée n’est collectée : pas de serveur, pas d’analyse ; synchronisation par
-le stockage clé-valeur iCloud de l’utilisateur. Interface en français seulement.
+Free: viewing, iCloud, class reminders, basic agenda (manual entry, one .ics calendar,
+overlaps), planning with up to 10 courses. The sample data (8 courses) stays under this limit.
+OptiHoraire Plus: device calendars, several imported calendars, adding the generated
+schedule, assignments and exams (with reminders and the Due widget), the Live Activity on
+iPhone, planning with up to 40 courses.
+OptiHoraire Pro: everything in Plus, unlimited planning and schedule scenarios
+(compare scenarios, lock sessions).
+Monthly or yearly, 14-day free trial.
+Subscription screen: "Settings" tab ("Réglages") › "Subscription" section ("Abonnement") ›
+"Explore Plus and Pro" ("Découvrir Plus et Pro") (Mac: OptiHoraire › Settings…, ⌘,).
+It also opens from any locked feature, for example when adding an 11th course.
+"Restore Purchases" ("Restaurer les achats") and "Redeem Code" ("Utiliser un code") are in
+the same section. Testable with a sandbox account.
 
-Contact : Jérémy Pichette, jj.p1114@icloud.com
+No data is collected: no server, no analytics; sync uses the user's own iCloud key-value
+storage. Reminders are local notifications scheduled on the device.
+
+Contact: Jérémy Pichette, jj.p1114@icloud.com
 ```
 
 ---
@@ -596,11 +607,16 @@ python3 Tools/asc_subscriptions.py --apply
 
 ## Pages Web (`docs/`)
 
-`index.html` (présentation, aide, contact), `confidentialite.html`,
-`privacy.html`, `accessibilite.html`, `style.css`, `.nojekyll`. Statiques,
-sans JavaScript ni police externe. Publiées par GitHub Pages (*Settings ›
-Pages › Deploy from a branch › main › /docs*) à
-`https://jeremy-pichette.github.io/OptiHoraire-iOS/` ; c’est l’adresse des
-fichiers `*_url.txt`, de la description et de `Legal.privacyURL` dans l’app.
+Français : `index.html` (présentation, aide, contact), `confidentialite.html`,
+`accessibilite.html`. Anglais : `en/index.html` (Support), `privacy.html`
+(gardée à la racine : c’est l’adresse déjà donnée à Apple et dans la
+description), `en/accessibility.html`. Communs : `style.css`, `.nojekyll`.
+Chaque page porte `lang`, des `<link rel="alternate" hreflang>` vers sa
+version dans l’autre langue et un sélecteur de langue (Français / English).
+Statiques, sans JavaScript ni police externe. Publiées par GitHub Pages
+(*Settings › Pages › Deploy from a branch › main › /docs*) à
+`https://jeremy-pichette.github.io/OptiHoraire-iOS/` (anglais :
+`…/OptiHoraire-iOS/en/`) ; ce sont les adresses des fichiers `*_url.txt`, de
+la description et de `Legal.privacyURL` dans l’app.
 Contact public : jj.p1114@icloud.com. Vérifiez que les pages répondent en
 HTTPS avant l’envoi à la revue.

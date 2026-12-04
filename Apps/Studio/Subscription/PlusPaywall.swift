@@ -153,7 +153,9 @@ struct PlusPaywall: View {
             Label(reason.title, systemImage: reason.systemImage)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
-            Text(entitlements.tier == .plus ? "Passez à OptiHoraire Pro" : "Allez plus loin avec OptiHoraire")
+            Text(entitlements.tier == .plus
+                 ? String(localized: "Passez à OptiHoraire Pro")
+                 : String(localized: "Allez plus loin avec OptiHoraire"))
                 .font(.title.bold())
             Text(reason.reason)
                 .foregroundStyle(.secondary)
@@ -183,7 +185,7 @@ struct PlusPaywall: View {
                     Text(tier.title)
                         .font(.title2.weight(.semibold))
                     if tier == featuredTier, offeredTiers.count > 1 {
-                        StatusBadge("Recommandé", systemImage: "star.fill", tint: .accentColor)
+                        StatusBadge(String(localized: "Recommandé"), systemImage: "star.fill", tint: .accentColor)
                     }
                 }
                 Text(tier.summary)
@@ -301,13 +303,13 @@ struct PlusPaywall: View {
     // MARK: Wording
 
     private var purchaseTitle: String {
-        guard let selected else { return "S’abonner" }
-        if winBackOffer(for: selected) != nil { return "Profiter de l’offre" }
-        if trialOffer(for: selected) != nil { return "Commencer l’essai gratuit" }
+        guard let selected else { return String(localized: "S’abonner") }
+        if winBackOffer(for: selected) != nil { return String(localized: "Profiter de l’offre") }
+        if trialOffer(for: selected) != nil { return String(localized: "Commencer l’essai gratuit") }
         let tier = SubscriptionProducts.tier(for: selected.id)
-        if entitlements.tier >= .plus, tier > entitlements.tier { return "Passer à \(tier.title)" }
-        if entitlements.isSubscribed { return "Changer de formule" }
-        return "S’abonner à \(tier.title)"
+        if entitlements.tier >= .plus, tier > entitlements.tier { return String(localized: "Passer à \(tier.title)") }
+        if entitlements.isSubscribed { return String(localized: "Changer de formule") }
+        return String(localized: "S’abonner à \(tier.title)")
     }
 
     /// « Essai gratuit de 2 semaines, puis 12,99 $ par année. » Toutes les
@@ -315,9 +317,9 @@ struct PlusPaywall: View {
     private var purchaseSummary: String? {
         guard let selected, let period = selected.subscription?.subscriptionPeriod else { return nil }
         let price = "\(selected.displayPrice) \(PlusWording.per(period))"
-        let tail = "Renouvellement automatique, annulable en tout temps."
+        let tail = String(localized: "Renouvellement automatique, annulable en tout temps.")
         if let offer = offerText(for: selected) {
-            return "\(offer), puis \(price). \(tail)"
+            return String(localized: "\(offer), puis \(price).") + " " + tail
         }
         return "\(price). \(tail)"
     }
@@ -337,7 +339,7 @@ struct PlusPaywall: View {
     /// offre de lancement. nil quand aucune ne s’applique.
     private func offerText(for product: Product) -> String? {
         if let offer = winBackOffer(for: product) {
-            return "Offre de retour\u{00A0}: \(PlusWording.offer(offer))"
+            return String(localized: "Offre de retour\u{00A0}: \(PlusWording.offer(offer))")
         }
         if let offer = trialOffer(for: product) {
             return PlusWording.offer(offer).capitalizedFirst
@@ -351,12 +353,12 @@ struct PlusPaywall: View {
         guard let yearly = tierProducts.first(where: { SubscriptionProducts.isYearly($0.id) }),
               let monthly = tierProducts.first(where: { !SubscriptionProducts.isYearly($0.id) }),
               monthly.price > 0
-        else { return "Meilleure valeur" }
+        else { return String(localized: "Meilleure valeur") }
         let ratio = NSDecimalNumber(decimal: yearly.price / (monthly.price * 12)).doubleValue
         let saving = 1 - ratio
-        guard saving >= 0.05 else { return "Meilleure valeur" }
-        let percent = saving.formatted(.percent.precision(.fractionLength(0)).locale(Locale(identifier: "fr_CA")))
-        return "Meilleure valeur · Économisez \(percent)"
+        guard saving >= 0.05 else { return String(localized: "Meilleure valeur") }
+        let percent = saving.formatted(.percent.precision(.fractionLength(0)))
+        return String(localized: "Meilleure valeur · Économisez \(percent)")
     }
 
     // MARK: StoreKit
@@ -406,22 +408,22 @@ struct PlusPaywall: View {
             switch try await purchase(product, options: options) {
             case .success(let verification):
                 guard case .verified(let transaction) = verification else {
-                    message = "L’achat n’a pas pu être vérifié. Rien n’a été activé\u{00A0}; communiquez avec le soutien Apple si un montant a été porté à votre compte."
+                    message = String(localized: "L’achat n’a pas pu être vérifié. Rien n’a été activé\u{00A0}; communiquez avec le soutien Apple si un montant a été porté à votre compte.")
                     return
                 }
                 await transaction.finish()
                 await entitlements.refresh()
                 completed += 1
-                Spoken.announce("\(entitlements.tier.title) est activé. Merci\u{00A0}!")
+                Spoken.announce(String(localized: "\(entitlements.tier.title) est activé. Merci\u{00A0}!"))
             case .pending:
-                message = "L’achat attend une approbation, par exemple celle d’un parent avec « Demander avant d’acheter ». L’abonnement s’activera dès qu’il sera approuvé."
+                message = String(localized: "L’achat attend une approbation, par exemple celle d’un parent avec « Demander avant d’acheter ». L’abonnement s’activera dès qu’il sera approuvé.")
             case .userCancelled:
                 break
             @unknown default:
                 break
             }
         } catch {
-            message = "L’achat n’a pas abouti. Vérifiez la connexion Internet et réessayez\u{00A0}; rien n’a été facturé."
+            message = String(localized: "L’achat n’a pas abouti. Vérifiez la connexion Internet et réessayez\u{00A0}; rien n’a été facturé.")
         }
     }
 
@@ -432,7 +434,7 @@ struct PlusPaywall: View {
             message = problem
         } else if entitlements.isSubscribed {
             completed += 1
-            Spoken.announce("Abonnement restauré.")
+            Spoken.announce(String(localized: "Abonnement restauré."))
         }
     }
 }
@@ -442,11 +444,11 @@ enum PlusWording {
     /// « 14 jours », « 2 semaines », « 1 mois », « 1 an ».
     static func duration(_ unit: Product.SubscriptionPeriod.Unit, _ value: Int) -> String {
         switch unit {
-        case .day: return value == 1 ? "1\u{00A0}jour" : "\(value)\u{00A0}jours"
-        case .week: return value == 1 ? "1\u{00A0}semaine" : "\(value)\u{00A0}semaines"
-        case .month: return "\(value)\u{00A0}mois"
-        case .year: return value == 1 ? "1\u{00A0}an" : "\(value)\u{00A0}ans"
-        @unknown default: return "\(value)"
+        case .day: return String(localized: "\(value)\u{00A0}jours", comment: "Durée d’une offre ; variations de pluriel")
+        case .week: return String(localized: "\(value)\u{00A0}semaines", comment: "Durée d’une offre ; variations de pluriel")
+        case .month: return String(localized: "\(value)\u{00A0}mois", comment: "Durée d’une offre ; variations de pluriel")
+        case .year: return String(localized: "\(value)\u{00A0}ans", comment: "Durée d’une offre ; variations de pluriel")
+        @unknown default: return value.formatted()
         }
     }
 
@@ -458,43 +460,47 @@ enum PlusWording {
     static func per(_ period: Product.SubscriptionPeriod) -> String {
         guard period.value != 1 else {
             switch period.unit {
-            case .day: return "par jour"
-            case .week: return "par semaine"
-            case .month: return "par mois"
-            case .year: return "par année"
+            case .day: return String(localized: "par jour")
+            case .week: return String(localized: "par semaine")
+            case .month: return String(localized: "par mois")
+            case .year: return String(localized: "par année")
             @unknown default: return ""
             }
         }
-        return "tous les \(duration(period))"
+        let length = duration(period)
+        return String(localized: "tous les \(length)", comment: "Fréquence de facturation : « tous les 3 mois »")
     }
 
     /// « Renouvelée chaque mois », pour la durée d’une formule.
     static func renewal(_ period: Product.SubscriptionPeriod) -> String {
         guard period.value != 1 else {
             switch period.unit {
-            case .day: return "Renouvelée chaque jour"
-            case .week: return "Renouvelée chaque semaine"
-            case .month: return "Renouvelée chaque mois"
-            case .year: return "Renouvelée chaque année"
-            @unknown default: return "Renouvellement automatique"
+            case .day: return String(localized: "Renouvelée chaque jour")
+            case .week: return String(localized: "Renouvelée chaque semaine")
+            case .month: return String(localized: "Renouvelée chaque mois")
+            case .year: return String(localized: "Renouvelée chaque année")
+            @unknown default: return String(localized: "Renouvellement automatique")
             }
         }
-        return "Renouvelée tous les \(duration(period))"
+        let length = duration(period)
+        return String(localized: "Renouvelée tous les \(length)")
     }
 
     /// « essai gratuit de 2 semaines », « 0,99 $ par mois pendant 3 mois »,
     /// « 9,99 $ pour 1 an ». Rien n’est supposé : tout vient de l’offre.
     static func offer(_ offer: Product.SubscriptionOffer) -> String {
         let total = duration(offer.period.unit, offer.period.value * max(offer.periodCount, 1))
+        let price = offer.displayPrice
         switch offer.paymentMode {
         case .freeTrial:
-            return "essai gratuit de \(total)"
+            return String(localized: "essai gratuit de \(total)")
         case .payAsYouGo:
-            return "\(offer.displayPrice) \(per(offer.period)) pendant \(total)"
+            let frequency = per(offer.period)
+            return String(localized: "\(price) \(frequency) pendant \(total)", comment: "Offre : prix, fréquence, durée totale")
         case .payUpFront:
-            return "\(offer.displayPrice) pour \(total)"
+            return String(localized: "\(price) pour \(total)", comment: "Offre payée d’avance : prix, durée")
         default:
-            return "offre spéciale de \(total)"
+            return String(localized: "offre spéciale de \(total)")
         }
     }
 }
@@ -530,7 +536,7 @@ private struct PlanOption: View {
         Button(action: select) {
             VStack(alignment: .leading, spacing: 8) {
                 if isCurrent {
-                    StatusBadge("Formule actuelle", systemImage: "checkmark.seal", tint: .accentColor)
+                    StatusBadge(String(localized: "Formule actuelle"), systemImage: "checkmark.seal", tint: .accentColor)
                 } else if let highlight {
                     StatusBadge(highlight, systemImage: "star.fill", tint: .accentColor)
                 }
@@ -571,7 +577,7 @@ private struct PlanOption: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(spokenLabel)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-        .accessibilityHint(isSelected || isCurrent ? "" : "Choisit cette formule.")
+        .accessibilityHint(isSelected || isCurrent ? "" : String(localized: "Choisit cette formule."))
         .accessibilityInputLabels([Text(product.displayName)])
     }
 
@@ -624,9 +630,9 @@ private struct PlanOption: View {
 
     private var spokenLabel: String {
         var parts = [product.displayName]
-        if isCurrent { parts.append("formule actuelle") }
+        if isCurrent { parts.append(String(localized: "formule actuelle")) }
         if let period { parts.append("\(product.displayPrice) \(PlusWording.per(period))") }
-        if let monthly = monthlyEquivalent { parts.append("soit \(monthly) par mois") }
+        if let monthly = monthlyEquivalent { parts.append(String(localized: "soit \(monthly) par mois")) }
         if let offerText { parts.append(offerText) }
         if let highlight, !isCurrent { parts.append(highlight) }
         if let period { parts.append(PlusWording.renewal(period)) }

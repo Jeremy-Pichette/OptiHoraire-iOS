@@ -56,9 +56,11 @@ nonisolated struct TodayIntent: AppIntent {
         let list = items
             .map { item in
                 let time = SpokenOccurrence.time(item.start)
-                return item.place.isEmpty ? "\(item.title) à \(time)" : "\(item.title) à \(time), \(item.place)"
+                return item.place.isEmpty
+                    ? String(localized: "\(item.title) à \(time)", comment: "Siri : un élément de la liste du jour (titre, heure)")
+                    : String(localized: "\(item.title) à \(time), \(item.place)", comment: "Siri : un élément de la liste du jour (titre, heure, lieu)")
             }
-            .formatted(.list(type: .and).locale(Locale(identifier: "fr_CA")))
+            .formatted(.list(type: .and))
         return .result(dialog: "Aujourd’hui\u{00A0}: \(list).", view: snippet)
     }
 }
@@ -69,7 +71,7 @@ struct NextCourseSessionIntent: AppIntent {
     static let title: LocalizedStringResource = "Prochaine séance d’un cours"
     static let description = IntentDescription("Indique quand a lieu la prochaine séance du cours choisi, et où.")
 
-    @Parameter(title: "Cours", requestValueDialog: IntentDialog("Quel cours\u{00A0}?"))
+    @Parameter(title: LocalizedStringResource("course.singular", defaultValue: "Cours", comment: "Un seul cours : champ ou paramètre"), requestValueDialog: IntentDialog("Quel cours\u{00A0}?"))
     var course: CourseEntity
 
     static var parameterSummary: some ParameterSummary {
@@ -109,7 +111,7 @@ nonisolated struct OpenScheduleIntent: AppIntent {
 /// A course, or an agenda activity, named as it appears in the timetable.
 nonisolated struct CourseEntity: AppEntity {
     static var typeDisplayRepresentation: TypeDisplayRepresentation {
-        TypeDisplayRepresentation(name: "Cours")
+        TypeDisplayRepresentation(name: LocalizedStringResource("course.singular", defaultValue: "Cours", comment: "Un seul cours : champ ou paramètre"))
     }
 
     static var defaultQuery: CourseQuery { CourseQuery() }
@@ -204,34 +206,46 @@ nonisolated enum SpokenOccurrence {
     }
 
     static func range(_ item: Occurrence) -> String {
-        "de \(time(item.start)) à \(time(item.end))"
+        String(localized: "de \(time(item.start)) à \(time(item.end))", comment: "Lecture d’une plage horaire (heure de début, heure de fin)")
     }
 
     /// « aujourd’hui », « demain » or the weekday.
     static func day(_ date: Date, relativeTo now: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDate(date, inSameDayAs: now) { return "aujourd’hui" }
+        if calendar.isDate(date, inSameDayAs: now) {
+            return String(localized: "aujourd’hui", comment: "Jour relatif, en milieu de phrase")
+        }
         if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now),
            calendar.isDate(date, inSameDayAs: tomorrow) {
-            return "demain"
+            return String(localized: "demain", comment: "Jour relatif, en milieu de phrase")
         }
         return date.formatted(.dateTime.weekday(.wide))
     }
 
     /// The answer to « Quel est mon prochain cours ? ».
     static func sentence(for item: Occurrence, isNow: Bool, now: Date) -> String {
-        let place = item.place.isEmpty ? "" : ", \(item.place)"
-        if isNow {
-            return "\(item.title) est en cours\(place), jusqu’à \(time(item.end))."
+        let when = day(item.start, relativeTo: now)
+        switch (isNow, item.place.isEmpty) {
+        case (true, true):
+            return String(localized: "\(item.title) est en cours, jusqu’à \(time(item.end)).",
+                          comment: "Siri : ce qui est en cours (titre, heure de fin)")
+        case (true, false):
+            return String(localized: "\(item.title) est en cours, \(item.place), jusqu’à \(time(item.end)).",
+                          comment: "Siri : ce qui est en cours (titre, lieu, heure de fin)")
+        case (false, true):
+            return String(localized: "Prochain\u{00A0}: \(item.title), \(when) à \(time(item.start)).",
+                          comment: "Siri : ce qui suit (titre, jour relatif, heure)")
+        case (false, false):
+            return String(localized: "Prochain\u{00A0}: \(item.title), \(when) à \(time(item.start)), \(item.place).",
+                          comment: "Siri : ce qui suit (titre, jour relatif, heure, lieu)")
         }
-        return "Prochain\u{00A0}: \(item.title), \(day(item.start, relativeTo: now)) à \(time(item.start))\(place)."
     }
 
     /// One VoiceOver element per item in a list.
     static func label(for item: Occurrence, isNow: Bool, now: Date) -> String {
         var parts = [item.title]
         if isNow {
-            parts.append("en cours, jusqu’à \(time(item.end))")
+            parts.append(String(localized: "en cours, jusqu’à \(time(item.end))", comment: "VoiceOver : élément en cours (heure de fin)"))
         } else {
             parts.append("\(day(item.start, relativeTo: now)) \(range(item))")
         }

@@ -31,7 +31,7 @@ nonisolated enum Tier: Int, Comparable, CaseIterable, Sendable {
     /// « OptiHoraire Plus », « OptiHoraire Pro ».
     var title: String {
         switch self {
-        case .free: "Version gratuite"
+        case .free: String(localized: "Version gratuite")
         case .plus: "OptiHoraire Plus"
         case .pro: "OptiHoraire Pro"
         }
@@ -58,18 +58,18 @@ nonisolated enum Tier: Int, Comparable, CaseIterable, Sendable {
 
     /// « jusqu’à 40 cours », « sans limite de cours ».
     var planningSummary: String {
-        courseLimit.map { "jusqu’à \($0)\u{00A0}cours" } ?? "sans limite de cours"
+        courseLimit.map { String(localized: "jusqu’à \($0)\u{00A0}cours") } ?? String(localized: "sans limite de cours")
     }
 
     /// Ce que le niveau offre, en une phrase.
     var summary: String {
         switch self {
         case .free:
-            "Consultation partout, emploi du temps avec un calendrier importé, planification \(planningSummary)."
+            String(localized: "Consultation partout, emploi du temps avec un calendrier importé, planification \(planningSummary).")
         case .plus:
-            "L’emploi du temps complet (calendriers de l’appareil, plusieurs calendriers importés, horaire généré ajouté), les devoirs et examens, et la planification \(planningSummary). Partage familial compris."
+            String(localized: "L’emploi du temps complet (calendriers de l’appareil, plusieurs calendriers importés, horaire généré ajouté), les devoirs et examens, et la planification \(planningSummary). Partage familial compris.")
         case .pro:
-            "Tout OptiHoraire Plus, et la planification \(planningSummary)."
+            String(localized: "Tout OptiHoraire Plus, et la planification \(planningSummary).")
         }
     }
 }
@@ -134,9 +134,11 @@ nonisolated enum SubscriptionProducts {
         productID == plusYearly || productID == proYearly
     }
 
-    /// « annuelle » ou « mensuelle », pour « Formule annuelle ».
+    /// « Formule annuelle » ou « Formule mensuelle ».
     static func planName(for productID: String) -> String {
-        isYearly(productID) ? "annuelle" : "mensuelle"
+        isYearly(productID)
+            ? String(localized: "Formule annuelle", comment: "Abonnement facturé une fois par année")
+            : String(localized: "Formule mensuelle", comment: "Abonnement facturé chaque mois")
     }
 }
 
@@ -167,10 +169,14 @@ nonisolated enum Legal {
     /// Le contrat de licence standard d’Apple (EULA).
     static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
 
-    /// ⚠️ À REMPLACER avant la soumission : adresse publique de
-    /// docs/confidentialite.html (même valeur que
-    /// AppStore/metadata/fr-CA/privacy_url.txt).
-    static let privacyURL = URL(string: "https://REMPLACER.example/optihoraire/confidentialite.html")!
+    /// docs/confidentialite.html or docs/privacy.html on GitHub Pages, in the
+    /// app's language (same values as AppStore/metadata/*/privacy_url.txt).
+    static var privacyURL: URL {
+        let french = Bundle.main.preferredLocalizations.first?.hasPrefix("fr") ?? true
+        return URL(string: french
+            ? "https://jeremy-pichette.github.io/OptiHoraire-iOS/confidentialite.html"
+            : "https://jeremy-pichette.github.io/OptiHoraire-iOS/privacy.html")!
+    }
 
     /// Gérer ses abonnements sur Mac, où la feuille système n’existe pas
     /// dans le SDK macOS 26.
@@ -323,12 +329,12 @@ final class Entitlements {
         } catch StoreKitError.userCancelled {
             return nil
         } catch {
-            return "La restauration n’a pas abouti. Vérifiez la connexion Internet et l’identifiant Apple, puis réessayez."
+            return String(localized: "La restauration n’a pas abouti. Vérifiez la connexion Internet et l’identifiant Apple, puis réessayez.")
         }
         await refresh()
         return isSubscribed
             ? nil
-            : "Aucun abonnement OptiHoraire actif n’a été trouvé pour cet identifiant Apple."
+            : String(localized: "Aucun abonnement OptiHoraire actif n’a été trouvé pour cet identifiant Apple.")
     }
 
     private static func willAutoRenew(_ transaction: Transaction) async -> Bool? {

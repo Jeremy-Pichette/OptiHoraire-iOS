@@ -11,11 +11,12 @@ let package = Package(
     ],
     targets: [
         // The scheduling engine: plain values, no UI, callable from any thread.
-        .target(name: "OptiKit"),
+        .target(name: "OptiKit", resources: [.process("Resources")]),
         // SwiftUI pieces shared by every app, the widgets included.
         .target(
             name: "OptiInterface",
             dependencies: ["OptiKit"],
+            resources: [.process("Resources")],
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
         .testTarget(name: "OptiKitTests", dependencies: ["OptiKit"]),

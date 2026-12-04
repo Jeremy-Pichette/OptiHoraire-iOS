@@ -9,6 +9,10 @@
 <meta name="theme-color" content="#f2efe8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="style.css">
+<link rel="canonical" href="https://jeremy-pichette.github.io/OptiHoraire-iOS/accessibilite.html">
+<link rel="alternate" hreflang="fr-CA" href="https://jeremy-pichette.github.io/OptiHoraire-iOS/accessibilite.html">
+<link rel="alternate" hreflang="en" href="https://jeremy-pichette.github.io/OptiHoraire-iOS/en/accessibility.html">
+<link rel="alternate" hreflang="x-default" href="https://jeremy-pichette.github.io/OptiHoraire-iOS/accessibilite.html">
 </head>
 <body>
 <div class="page">
@@ -20,7 +24,12 @@
       <li><a href="index.html">Présentation et aide</a></li>
       <li><a href="confidentialite.html">Confidentialité</a></li>
       <li><a href="accessibilite.html" aria-current="page">Accessibilité</a></li>
-      <li><a href="index.html#english" lang="en">English</a></li>
+    </ul>
+  </nav>
+  <nav class="lang" aria-label="Langue">
+    <ul>
+      <li><a href="accessibilite.html" lang="fr-CA" hreflang="fr-CA" aria-current="true">Français</a></li>
+      <li><a href="en/accessibility.html" lang="en" hreflang="en">English</a></li>
     </ul>
   </nav>
 </header>
@@ -60,6 +69,9 @@
   <h3>Clavier</h3>
   <p>Sur Mac et sur iPad avec clavier : <kbd>⌘</kbd> <kbd>N</kbd> pour ajouter, <kbd>⌘</kbd> <kbd>G</kbd> pour générer, <kbd>Retour</kbd> pour confirmer l’action principale.</p>
 
+  <h3>Langues</h3>
+  <p>L’app est offerte en français et en anglais, y compris les étiquettes VoiceOver, les noms du Contrôle vocal, les notifications, les widgets et Siri. Elle suit la langue de l’appareil, ou celle choisie pour OptiHoraire dans Réglages › Apps › OptiHoraire › Langue.</p>
+
   <h2>Par appareil</h2>
   <div class="table-wrap">
   <table>
@@ -80,7 +92,6 @@
 
   <h2>Limites connues</h2>
   <ul>
-    <li>L’interface est en français seulement.</li>
     <li>Le PDF exporté reproduit la grille de la semaine à une taille fixe ; il n’est pas balisé pour les lecteurs d’écran.</li>
     <li>OptiHoraire ne contient ni vidéo ni audio : les sous-titres et l’audiodescription ne s’appliquent pas.</li>
   </ul>
@@ -90,7 +101,7 @@
 </main>
 
 <footer class="site">
-  <p>© 2026 Jérémy Pichette · <a href="index.html">Accueil</a> · <a href="confidentialite.html">Confidentialité</a></p>
+  <p>© 2026 Jérémy Pichette · <a href="index.html">Accueil</a> · <a href="confidentialite.html">Confidentialité</a> · <a href="en/accessibility.html" lang="en" hreflang="en">Accessibility in English</a></p>
 </footer>
 </div>
 </body>

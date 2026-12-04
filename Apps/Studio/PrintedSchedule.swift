@@ -18,11 +18,11 @@ enum PrintedSchedule {
         let students = dataset.students.sorted { $0.id < $1.id }
         if !students.isEmpty {
             return students.map {
-                Page(title: "Élève\u{00A0}: \($0.name) (\($0.id))", lessons: library.lessons(for: .student($0.id)))
+                Page(title: String(localized: "Élève\u{00A0}: \($0.name) (\($0.id))"), lessons: library.lessons(for: .student($0.id)))
             }
         }
         return dataset.groups.map {
-            Page(title: "Groupe\u{00A0}: \($0)", lessons: library.lessons(for: .group($0)))
+            Page(title: String(localized: "Groupe\u{00A0}: \($0)"), lessons: library.lessons(for: .group($0)))
         }
     }
 
@@ -32,15 +32,15 @@ enum PrintedSchedule {
         var box = CGRect(origin: .zero, size: pageSize)
         // Title and creator show in Preview, Finder and screen readers' document info.
         let info = [
-            kCGPDFContextTitle as String: "Horaire",
+            kCGPDFContextTitle as String: String(localized: "Horaire"),
             kCGPDFContextCreator as String: "OptiHoraire",
         ] as CFDictionary
         guard let pdf = CGContext(consumer: consumer, mediaBox: &box, info) else { return nil }
 
-        let printed = Date.now.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "fr_CA")))
+        let printed = Date.now.formatted(.dateTime.day().month(.wide).year())
         for (index, page) in pages.enumerated() {
             let renderer = ImageRenderer(content:
-                PageView(page: page, palette: palette, footer: "OptiHoraire · \(printed) · page \(index + 1) sur \(pages.count)")
+                PageView(page: page, palette: palette, footer: String(localized: "OptiHoraire · \(printed) · page \(index + 1) sur \(pages.count)"))
                     .frame(width: pageSize.width, height: pageSize.height)
                     // Paper is always light, at a fixed text size and full
                     // contrast, whatever the screen settings.

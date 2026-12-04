@@ -22,8 +22,8 @@ public enum ICalendar {
 
         public var errorDescription: String? {
             switch self {
-            case .notACalendar: "Ce fichier n’est pas un calendrier iCalendar (.ics)."
-            case .empty: "Ce calendrier ne contient aucun événement à l’horaire."
+            case .notACalendar: String(localized: "Ce fichier n’est pas un calendrier iCalendar (.ics).", bundle: .module)
+            case .empty: String(localized: "Ce calendrier ne contient aucun événement à l’horaire.", bundle: .module)
             }
         }
     }
@@ -286,7 +286,7 @@ public enum ICalendar {
 
             let title = text("SUMMARY")
             let base = AgendaEvent(
-                title: title.isEmpty ? "Sans titre" : title,
+                title: title.isEmpty ? String(localized: "Sans titre", bundle: .module, comment: "Événement importé sans titre") : title,
                 location: text("LOCATION"),
                 notes: text("DESCRIPTION"),
                 day: Agenda.dayIndex(of: start, calendar: calendar),

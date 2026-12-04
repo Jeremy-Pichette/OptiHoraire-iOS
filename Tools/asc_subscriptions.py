@@ -73,16 +73,19 @@ DISPLAY_NAME_LIMITS = (2, 30)
 DESCRIPTION_LIMIT = 45
 REVIEW_NOTE_LIMIT = 4000
 
+# Notes de revue en anglais : l’équipe de revue d’Apple lit l’anglais.
 REVIEW_NOTE_PLUS = (
-    "Débloque l’import des calendriers de l’appareil, plusieurs calendriers importés, "
-    "l’ajout de l’horaire généré à l’emploi du temps, les devoirs et examens, et la "
-    "planification jusqu’à 40 cours. Essai gratuit de 14 jours. Testable en bac à sable. "
-    "Écran d’abonnement : Réglages › Abonnement › « Découvrir Plus et Pro »."
+    "Unlocks importing device calendars, several imported calendars, adding the generated "
+    "schedule to the agenda, assignments and exams with their reminders, the Live Activity "
+    "on iPhone, and planning with up to 40 courses. 14-day free trial. Testable in sandbox. "
+    "Subscription screen: Settings › Subscription › “Explore Plus and Pro” "
+    "(French: Réglages › Abonnement › “Découvrir Plus et Pro”)."
 )
 REVIEW_NOTE_PRO = (
-    "Tout Plus, la planification sans limite de cours et les scénarios d’horaire. Essai "
-    "gratuit de 14 jours. Testable en bac à sable. Écran d’abonnement : Réglages › "
-    "Abonnement › « Découvrir Plus et Pro »."
+    "Everything in Plus, plus unlimited planning and schedule scenarios (compare scenarios, "
+    "lock sessions). 14-day free trial. Testable in sandbox. Subscription screen: Settings › "
+    "Subscription › “Explore Plus and Pro” (French: Réglages › Abonnement › "
+    "“Découvrir Plus et Pro”)."
 )
 # Offre de lancement (README, section 8) : SubscriptionOfferDuration / SubscriptionOfferMode.
 INTRO_OFFER = {"offerMode": "FREE_TRIAL", "duration": "TWO_WEEKS", "numberOfPeriods": 1}

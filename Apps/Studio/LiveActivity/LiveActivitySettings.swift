@@ -46,8 +46,8 @@ private struct LiveActivitySettingsContent: View {
                 }
             }
             .accessibilityHint(isAllowed
-                ? "Montre la séance en cours et la suivante sur l’écran verrouillé, dans la Dynamic Island et sur l’Apple Watch."
-                : "Demande \(Capability.liveActivity.minimumTier.title). Ouvre l’offre.")
+                ? String(localized: "Montre la séance en cours et la suivante sur l’écran verrouillé, dans la Dynamic Island et sur l’Apple Watch.")
+                : String(localized: "Demande \(Capability.liveActivity.minimumTier.title). Ouvre l’offre."))
             .accessibilityInputLabels([Text("Activité en direct"), Text("Activité en direct pendant les cours")])
 
             if isEnabled, isAllowed, !systemAllows, let url = URL(string: UIApplication.openSettingsURLString) {
@@ -91,9 +91,9 @@ private struct LiveActivitySettingsContent: View {
     }
 
     private var footer: String {
-        let base = "Quand OptiHoraire est ouvert peu avant ou pendant une séance, la séance en cours et la suivante s’affichent sur l’écran verrouillé, dans la Dynamic Island, en mode En veille et sur l’Apple Watch. L’activité s’actualise à chaque ouverture de l’app et prend fin avec la journée."
+        let base = String(localized: "Quand OptiHoraire est ouvert peu avant ou pendant une séance, la séance en cours et la suivante s’affichent sur l’écran verrouillé, dans la Dynamic Island, en mode En veille et sur l’Apple Watch. L’activité s’actualise à chaque ouverture de l’app et prend fin avec la journée.")
         if isEnabled, isAllowed, !systemAllows {
-            return "Les activités en direct sont désactivées pour OptiHoraire dans les réglages du système. " + base
+            return String(localized: "Les activités en direct sont désactivées pour OptiHoraire dans les réglages du système.") + " " + base
         }
         return base
     }

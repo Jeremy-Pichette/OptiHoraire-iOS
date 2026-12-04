@@ -21,7 +21,18 @@
   "subscriptionGroups" : [
     {
       "id" : "5B2D9F40",
-      "localizations" : [],
+      "localizations" : [
+        {
+          "description" : "",
+          "displayName" : "OptiHoraire",
+          "locale" : "fr_CA"
+        },
+        {
+          "description" : "",
+          "displayName" : "OptiHoraire",
+          "locale" : "en_US"
+        }
+      ],
       "name" : "OptiHoraire",
       "subscriptions" : [
         {
@@ -55,6 +66,11 @@
               "description" : "Tout Plus et la planification sans limite, facturé une fois par année.",
               "displayName" : "Pro annuel",
               "locale" : "fr_CA"
+            },
+            {
+              "description" : "All of Plus and unlimited planning",
+              "displayName" : "OptiHoraire Pro Yearly",
+              "locale" : "en_US"
             }
           ],
           "productID" : "ca.jeremypichette.optihoraire.pro.yearly",
@@ -95,6 +111,11 @@
               "description" : "Tout Plus et la planification sans limite, facturé chaque mois.",
               "displayName" : "Pro mensuel",
               "locale" : "fr_CA"
+            },
+            {
+              "description" : "All of Plus and unlimited planning",
+              "displayName" : "OptiHoraire Pro Monthly",
+              "locale" : "en_US"
             }
           ],
           "productID" : "ca.jeremypichette.optihoraire.pro.monthly",
@@ -135,6 +156,11 @@
               "description" : "L’emploi du temps complet et 40 cours, facturé une fois par année.",
               "displayName" : "Plus annuel",
               "locale" : "fr_CA"
+            },
+            {
+              "description" : "Full schedule, 40 courses",
+              "displayName" : "OptiHoraire Plus Yearly",
+              "locale" : "en_US"
             }
           ],
           "productID" : "ca.jeremypichette.optihoraire.plus.yearly",
@@ -175,6 +201,11 @@
               "description" : "L’emploi du temps complet et 40 cours, facturé chaque mois.",
               "displayName" : "Plus mensuel",
               "locale" : "fr_CA"
+            },
+            {
+              "description" : "Full schedule, 40 courses",
+              "displayName" : "OptiHoraire Plus Monthly",
+              "locale" : "en_US"
             }
           ],
           "productID" : "ca.jeremypichette.optihoraire.plus.monthly",

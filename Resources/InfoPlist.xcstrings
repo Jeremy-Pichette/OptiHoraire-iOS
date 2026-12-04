@@ -1,0 +1,40 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "Nom de l’app sous l’icône (marque, inchangé)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OptiHoraire"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OptiHoraire"
+          }
+        }
+      }
+    },
+    "NSCalendarsFullAccessUsageDescription" : {
+      "comment" : "Demande d’accès aux calendriers (iPhone, iPad, Mac)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OptiHoraire reads the calendars you choose to add them to your timetable. Nothing is changed or sent anywhere else."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OptiHoraire lit les calendriers que vous choisissez pour les ajouter à votre emploi du temps. Rien n’est modifié ni envoyé ailleurs."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -57,7 +57,7 @@ struct WatchRootView: View {
                             NextCard(item: next, color: palette.color(for: next.tint), isNow: isNow, now: date)
                         }
                     } header: {
-                        Text(isNow ? "En cours" : "À venir")
+                        isNow ? Text("En cours") : Text("À venir")
                     }
                 } else {
                     Section {
@@ -89,7 +89,8 @@ struct WatchRootView: View {
                         } label: {
                             Label(title, systemImage: "person.2")
                         }
-                        .accessibilityLabel("Afficher l’horaire de\u{00A0}: \(title)")
+                        .accessibilityLabel(String(localized: "Afficher l’horaire de\u{00A0}: \(title)",
+                                                   comment: "VoiceOver, montre : choisir quel horaire afficher (élève, groupe, enseignant)"))
                         .accessibilityInputLabels([Text("Afficher"), Text("Changer d’horaire")])
                     } header: {
                         Text("Afficher")
@@ -103,8 +104,12 @@ struct WatchRootView: View {
     }
 
     private func dayTitle(_ day: Date, now: Date) -> String {
-        if Calendar.current.isDate(day, inSameDayAs: now) { return "Aujourd’hui" }
-        if Calendar.current.isDateInTomorrow(day) { return "Demain" }
+        if Calendar.current.isDate(day, inSameDayAs: now) {
+            return String(localized: "Aujourd’hui", comment: "En-tête de section : le jour même")
+        }
+        if Calendar.current.isDateInTomorrow(day) {
+            return String(localized: "Demain", comment: "En-tête de section : le lendemain")
+        }
         return day.formatted(.dateTime.weekday(.wide).day()).capitalized
     }
 }
@@ -259,13 +264,15 @@ private struct WatchPendingSection: View {
                 } label: {
                     Label("Tout afficher (\(pending.count))", systemImage: "checklist")
                 }
-                .accessibilityLabel("Tout afficher, \(AssignmentWording.count(pending.count)) à remettre")
+                .accessibilityLabel(String(localized: "Tout afficher, \(AssignmentWording.count(pending.count)) à remettre",
+                                           comment: "VoiceOver, montre : bouton qui ouvre la liste complète (nombre de travaux)"))
                 .accessibilityInputLabels([Text("Tout afficher"), Text("Travaux")])
             }
         } header: {
             Label("À remettre", systemImage: "checklist")
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("À remettre, \(AssignmentWording.count(pending.count))")
+                .accessibilityLabel(String(localized: "À remettre, \(AssignmentWording.count(pending.count))",
+                                           comment: "VoiceOver, montre : en-tête de section (nombre de travaux)"))
                 .accessibilityAddTraits(.isHeader)
         }
     }
@@ -297,7 +304,7 @@ private struct WatchAssignmentsList: View {
                         } header: {
                             Label(section.period.title, systemImage: section.period.systemImage)
                                 .accessibilityElement(children: .ignore)
-                                .accessibilityLabel("\(section.period.title), \(AssignmentWording.count(section.assignments.count))")
+                                .accessibilityLabel(Text(verbatim: "\(section.period.title), \(AssignmentWording.count(section.assignments.count))"))
                                 .accessibilityAddTraits(.isHeader)
                         }
                     }

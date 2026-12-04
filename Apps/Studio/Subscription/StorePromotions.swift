@@ -63,17 +63,17 @@ private struct StorePromotions: ViewModifier {
                 }
                 await entitlements.refresh()
                 if entitlements.isSubscribed {
-                    Spoken.announce("\(entitlements.tier.title) est activé.")
+                    Spoken.announce(String(localized: "\(entitlements.tier.title) est activé."))
                 }
             case .pending:
-                message = "L’achat attend une approbation. L’abonnement s’activera dès qu’il sera approuvé."
+                message = String(localized: "L’achat attend une approbation. L’abonnement s’activera dès qu’il sera approuvé.")
             case .userCancelled:
                 break
             @unknown default:
                 break
             }
         } catch {
-            message = "L’achat commencé dans l’App Store n’a pas abouti\u{00A0}; rien n’a été facturé. Vous pouvez réessayer depuis Réglages."
+            message = String(localized: "L’achat commencé dans l’App Store n’a pas abouti\u{00A0}; rien n’a été facturé. Vous pouvez réessayer depuis Réglages.")
         }
     }
     #endif

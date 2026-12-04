@@ -1,0 +1,1674 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "%@ (%@), séance %lld" : {
+      "comment" : "Nom d’une séance verrouillée : nom du cours, code, numéro",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$@), session %3$lld"
+          }
+        }
+      }
+    },
+    "%@ (copie %lld)" : {
+      "comment" : "Nom d’un scénario dupliqué, deuxième copie et suivantes",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (copy %2$lld)"
+          }
+        }
+      }
+    },
+    "%@ (copie)" : {
+      "comment" : "Nom d’un scénario dupliqué",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (copy)"
+          }
+        }
+      }
+    },
+    "%@ / %@ partagent : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ / %2$@ share: %3$@."
+          }
+        }
+      }
+    },
+    "%@ : %@ de cours par semaine, mais seulement %@ où enseignant et local sont libres en même temps (%@). Il manque au moins %@." : {
+      "comment" : "Diagnostic de capacité. 1 : « Élève X » ou « Groupe X »; 2, 3, 5 : durées; 4 : plage horaire",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@ of classes per week, but only %3$@ when the teacher and a room are free at the same time (%4$@). At least %5$@ is missing."
+          }
+        }
+      }
+    },
+    "%@ : aucune option de placement pour la ou les séances %@; aucun local compatible ou des disponibilités incompatibles. Vérifiez les types de local, capacités et durées." : {
+      "comment" : "1 : code du cours; 2 : numéros de séances séparés par des virgules",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: no possible placement for session(s) %2$@; no compatible room or incompatible availability. Check room types, capacities, and durations."
+          }
+        }
+      }
+    },
+    "%@ : enseignant « %@ » introuvable." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: teacher “%2$@” not found."
+          }
+        }
+      }
+    },
+    "%@ a une durée incompatible avec le nombre de créneaux par jour." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ has a duration that doesn’t fit the number of time slots per day."
+          }
+        }
+      }
+    },
+    "%@ de la note" : {
+      "comment" : "Pondération d’un travail; %@ est un pourcentage",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of the grade"
+          }
+        }
+      }
+    },
+    "%@ est verrouillée deux fois." : {
+      "comment" : "%@ est le nom d’une séance : « Chimie (CHI-101), séance 1 »",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is locked twice."
+          }
+        }
+      }
+    },
+    "%@ et %@" : {
+      "comment" : "Deux codes de cours en conflit",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ and %2$@"
+          }
+        }
+      }
+    },
+    "%@ et %@ sont verrouillées au même moment alors qu’elles partagent %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ and %2$@ are locked at the same time even though they share %3$@."
+          }
+        }
+      }
+    },
+    "%@ existe déjà." : {
+      "comment" : "%@ est « Ce cours », « Cet enseignant », « Ce local » ou « Cet élève »",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ already exists."
+          }
+        }
+      }
+    },
+    "%@ référence l’enseignant « %@ », qui n’existe pas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ refers to teacher “%2$@”, who doesn’t exist."
+          }
+        }
+      }
+    },
+    "%@ à %@" : {
+      "comment" : "Échéance : jour (aujourd’hui, demain, jeudi 12 décembre…) à une heure",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ at %2$@"
+          }
+        }
+      }
+    },
+    "%@ : %@ ne convient plus (type de local ou capacité)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@ is no longer suitable (room type or capacity)."
+          }
+        }
+      }
+    },
+    "%@ : %@ n’est pas disponible %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@ isn’t available %3$@."
+          }
+        }
+      }
+    },
+    "%@ : avec sa durée actuelle, elle dépasse la journée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: with its current duration, it runs past the end of the day."
+          }
+        }
+      }
+    },
+    "%@ : ce cours ne compte plus que %lld séance(s)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: this course now has only %2$lld session(s)."
+          }
+        }
+      }
+    },
+    "%@ : le local %@ n’existe plus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: room %2$@ no longer exists."
+          }
+        }
+      }
+    },
+    "%lld élève(s)" : {
+      "comment" : "Ressource partagée par deux cours",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld student"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld students"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld élève"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld élèves"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld travaux" : {
+      "comment" : "Nombre de travaux (devoirs, examens…)",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld assignment"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld assignments"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld travail"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld travaux"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Ajoutez au moins un cours avant de générer un horaire." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add at least one course before generating a schedule."
+          }
+        }
+      }
+    },
+    "Ajoutez au moins un cours avant la génération." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add at least one course before generating."
+          }
+        }
+      }
+    },
+    "Ajoutez au moins un enseignant et un local compatibles." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add at least one teacher and one compatible room."
+          }
+        }
+      }
+    },
+    "Ajoutez au moins une séance." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add at least one session."
+          }
+        }
+      }
+    },
+    "Ajoutez des cours avant d’inscrire un élève." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add courses before enrolling a student."
+          }
+        }
+      }
+    },
+    "Aucun horaire complet ne respecte la séance verrouillée : déverrouillez-la pour laisser plus de place au reste." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No complete schedule respects the locked session: unlock it to leave more room for the rest."
+          }
+        }
+      }
+    },
+    "Aucun horaire complet ne respecte les %lld séances verrouillées : déverrouillez-en pour laisser plus de place au reste." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No complete schedule respects the %lld locked sessions: unlock some to leave more room for the rest."
+          }
+        }
+      }
+    },
+    "Aucun horaire ne peut exister avec ces données : élargissez les disponibilités des enseignants ou des locaux, puis relancez la génération." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No schedule can exist with this data: widen teacher or room availability, then generate again."
+          }
+        }
+      }
+    },
+    "Aujourd’hui" : {
+      "comment" : "Section de la liste des travaux",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        }
+      }
+    },
+    "Autoriser" : {
+      "comment" : "Politique de chevauchement de l’agenda",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        }
+      }
+    },
+    "Capacité insuffisante pour %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insufficient capacity for %@."
+          }
+        }
+      }
+    },
+    "Ce calendrier ne contient aucun événement à l’horaire." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This calendar has no events to add to the schedule."
+          }
+        }
+      }
+    },
+    "Ce cours" : {
+      "comment" : "Sujet de « %@ existe déjà. »",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This course"
+          }
+        }
+      }
+    },
+    "Ce fichier a été créé par une version plus récente d’OptiHoraire (schéma %lld)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file was created by a newer version of OptiHoraire (schema %lld)."
+          }
+        }
+      }
+    },
+    "Ce fichier n’est pas un calendrier iCalendar (.ics)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file isn’t an iCalendar (.ics) calendar."
+          }
+        }
+      }
+    },
+    "Ce fichier utilise un ancien format (schéma %lld). Ouvrez-le une fois dans la version de bureau pour le mettre à jour." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file uses an old format (schema %lld). Open it once in the desktop version to update it."
+          }
+        }
+      }
+    },
+    "Ce local" : {
+      "comment" : "Sujet de « %@ existe déjà. »",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This room"
+          }
+        }
+      }
+    },
+    "Ce scénario de plus dépasserait la place offerte par iCloud pour la synchronisation. Supprimez un scénario ou allégez les données d’abord." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One more scenario would exceed the space iCloud offers for syncing. Delete a scenario or trim your data first."
+          }
+        }
+      }
+    },
+    "Ce scénario n’existe plus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This scenario no longer exists."
+          }
+        }
+      }
+    },
+    "Ce travail dépasserait la place offerte par iCloud pour la synchronisation. Supprimez d’anciens travaux faits ou allégez les données d’abord." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This assignment would exceed the space iCloud offers for syncing. Delete old completed assignments or trim your data first."
+          }
+        }
+      }
+    },
+    "Ce travail n’existe plus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This assignment no longer exists."
+          }
+        }
+      }
+    },
+    "Cet enseignant" : {
+      "comment" : "Sujet de « %@ existe déjà. »",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This teacher"
+          }
+        }
+      }
+    },
+    "Cet élève" : {
+      "comment" : "Sujet de « %@ existe déjà. »",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This student"
+          }
+        }
+      }
+    },
+    "Cette semaine" : {
+      "comment" : "Section de la liste des travaux",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Week"
+          }
+        }
+      }
+    },
+    "Chaque cours possède au moins un placement individuel, mais aucune combinaison complète n’a été trouvée. Vérifiez les conflits entre ressources partagées et les disponibilités communes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each course has at least one possible placement on its own, but no complete combination was found. Check conflicts between shared resources and common availability."
+          }
+        }
+      }
+    },
+    "Chaque durée doit être un multiple de 30 minutes entre 30 et %lld minutes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each duration must be a multiple of 30 minutes between 30 and %lld minutes."
+          }
+        }
+      }
+    },
+    "Choisissez un enseignant existant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose an existing teacher."
+          }
+        }
+      }
+    },
+    "Classe" : {
+      "comment" : "Type de local",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classroom"
+          }
+        }
+      }
+    },
+    "Compromis entre journées compactes et semaine régulière." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A compromise between compact days and an even week."
+          }
+        }
+      }
+    },
+    "Conflit de groupe : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section conflict: %@."
+          }
+        }
+      }
+    },
+    "Conflit de local : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room conflict: %@."
+          }
+        }
+      }
+    },
+    "Conflit d’enseignant : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teacher conflict: %@."
+          }
+        }
+      }
+    },
+    "Conflit d’élève : %@ (élève(s) %@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Student conflict: %1$@ (student(s) %2$@)."
+          }
+        }
+      }
+    },
+    "Conflits" : {
+      "comment" : "Critère de comparaison des scénarios",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflicts"
+          }
+        }
+      }
+    },
+    "Cours inconnu : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown course: %@."
+          }
+        }
+      }
+    },
+    "Demain" : {
+      "comment" : "Section de la liste des travaux",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomorrow"
+          }
+        }
+      }
+    },
+    "Demander" : {
+      "comment" : "Politique de chevauchement de l’agenda",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask"
+          }
+        }
+      }
+    },
+    "Des élèves sont inscrits à un groupe retiré (%@). Modifiez d’abord leurs inscriptions." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some students are enrolled in a removed section (%@). Change their enrollments first."
+          }
+        }
+      }
+    },
+    "Devoir" : {
+      "comment" : "Type de travail",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homework"
+          }
+        }
+      }
+    },
+    "Donnez un nom au scénario." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give the scenario a name."
+          }
+        }
+      }
+    },
+    "Donnez un titre au travail." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give the assignment a title."
+          }
+        }
+      }
+    },
+    "Déséquilibre des groupes" : {
+      "comment" : "Critère de comparaison des scénarios",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section Imbalance"
+          }
+        }
+      }
+    },
+    "Déséquilibre des journées" : {
+      "comment" : "Critère de comparaison des scénarios",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily Imbalance"
+          }
+        }
+      }
+    },
+    "Déverrouillez ou corrigez ces séances, puis relancez la génération." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock or fix these sessions, then generate again."
+          }
+        }
+      }
+    },
+    "En retard" : {
+      "comment" : "Section de la liste des travaux",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overdue"
+          }
+        }
+      }
+    },
+    "Enseignant %@ : %@ à donner, mais %@ de disponibilités." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teacher %1$@: %2$@ to teach, but %3$@ of availability."
+          }
+        }
+      }
+    },
+    "Enseignant inconnu pour le cours %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown teacher for course %@."
+          }
+        }
+      }
+    },
+    "Enseignant indisponible pour %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teacher unavailable for %@."
+          }
+        }
+      }
+    },
+    "Examen" : {
+      "comment" : "Type de travail",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exam"
+          }
+        }
+      }
+    },
+    "Faits" : {
+      "comment" : "Section de la liste des travaux : travaux terminés",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "Fichier invalide : %@" : {
+      "comment" : "Erreur d’import d’un fichier de bureau; %@ est le détail",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid file: %@"
+          }
+        }
+      }
+    },
+    "Groupe %@" : {
+      "comment" : "Groupe (section) d’un cours",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section %@"
+          }
+        }
+      }
+    },
+    "Générer des horaires" : {
+      "comment" : "Mode de l’app",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generate Schedules"
+          }
+        }
+      }
+    },
+    "Générez un horaire, puis ajoutez-le à votre emploi du temps avec vos autres engagements." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generate a schedule, then add it to your agenda alongside your other commitments."
+          }
+        }
+      }
+    },
+    "Gérer mon emploi du temps" : {
+      "comment" : "Mode de l’app",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage My Agenda"
+          }
+        }
+      }
+    },
+    "Horaire ou durée invalide pour %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid time or duration for %@."
+          }
+        }
+      }
+    },
+    "Il faut garder au moins un scénario." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You need to keep at least one scenario."
+          }
+        }
+      }
+    },
+    "Importez un ou plusieurs horaires et gardez votre semaine en ordre, chevauchements compris." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import one or more schedules and keep your week in order, overlaps included."
+          }
+        }
+      }
+    },
+    "Impossible de supprimer « %@ » : cet enseignant donne encore %@. Réassignez ces cours à un autre enseignant d’abord." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t delete “%1$@”: this teacher still teaches %2$@. Reassign these courses to another teacher first."
+          }
+        }
+      }
+    },
+    "Indiquez au moins un groupe." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter at least one section."
+          }
+        }
+      }
+    },
+    "Inscrivez l’élève à au moins un cours." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enroll the student in at least one course."
+          }
+        }
+      }
+    },
+    "La capacité doit être un entier positif." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The capacity must be a positive whole number."
+          }
+        }
+      }
+    },
+    "La capacité minimale doit être positive." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The minimum capacity must be positive."
+          }
+        }
+      }
+    },
+    "La limite de placements examinés a été atteinte; l’absence de solution n’est pas confirmée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The limit on placements examined was reached; it isn’t certain that no solution exists."
+          }
+        }
+      }
+    },
+    "Laboratoire" : {
+      "comment" : "Type de local",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lab"
+          }
+        }
+      }
+    },
+    "Le fichier ne contient pas de données OptiHoraire." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file doesn’t contain OptiHoraire data."
+          }
+        }
+      }
+    },
+    "Le groupe %@ n’existe pas dans %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section %1$@ doesn’t exist in %2$@."
+          }
+        }
+      }
+    },
+    "Le nom ne peut pas être vide." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The name can’t be empty."
+          }
+        }
+      }
+    },
+    "Lecture" : {
+      "comment" : "Type de travail (lecture à faire)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading"
+          }
+        }
+      }
+    },
+    "Les deux" : {
+      "comment" : "Mode de l’app",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Both"
+          }
+        }
+      }
+    },
+    "Les événements peuvent se superposer librement." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Events can overlap freely."
+          }
+        }
+      }
+    },
+    "Local inconnu : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown room: %@."
+          }
+        }
+      }
+    },
+    "Local indisponible pour %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room unavailable for %@."
+          }
+        }
+      }
+    },
+    "Locaux de type %@ : %@ demandées, %@ disponibles au total." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ rooms: %2$@ needed, %3$@ available in total."
+          }
+        }
+      }
+    },
+    "L’identifiant ne peut pas être vide." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The ID can’t be empty."
+          }
+        }
+      }
+    },
+    "Moins de trous" : {
+      "comment" : "Priorité de génération",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fewer Gaps"
+          }
+        }
+      }
+    },
+    "Numéro de séance invalide ou dupliqué pour %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid or duplicate session number for %@."
+          }
+        }
+      }
+    },
+    "OptiHoraire signale le chevauchement et vous laisse choisir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OptiHoraire flags the overlap and lets you decide."
+          }
+        }
+      }
+    },
+    "Plus tard" : {
+      "comment" : "Section de la liste des travaux",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        }
+      }
+    },
+    "Problèmes" : {
+      "comment" : "Critère de comparaison des scénarios",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problems"
+          }
+        }
+      }
+    },
+    "Projet" : {
+      "comment" : "Type de travail",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project"
+          }
+        }
+      }
+    },
+    "Refuser" : {
+      "comment" : "Politique de chevauchement de l’agenda",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refuse"
+          }
+        }
+      }
+    },
+    "Regroupe les cours pour limiter l’attente entre deux séances." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groups classes together to cut waiting time between sessions."
+          }
+        }
+      }
+    },
+    "Répartition" : {
+      "comment" : "Priorité de génération",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spread Out"
+          }
+        }
+      }
+    },
+    "Saisissez cours, enseignants, locaux et élèves ; OptiHoraire compose l’horaire de l’établissement." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter courses, teachers, rooms, and students; OptiHoraire builds the school’s schedule."
+          }
+        }
+      }
+    },
+    "Sans titre" : {
+      "comment" : "Événement importé sans titre",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untitled"
+          }
+        }
+      }
+    },
+    "Score" : {
+      "comment" : "Critère de comparaison des scénarios",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Score"
+          }
+        }
+      }
+    },
+    "Scénario" : {
+      "comment" : "Nom d’un scénario sans nom",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scenario"
+          }
+        }
+      }
+    },
+    "Scénario %@" : {
+      "comment" : "Nom par défaut d’un scénario : Scénario A, B…",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scenario %@"
+          }
+        }
+      }
+    },
+    "Scénario %lld" : {
+      "comment" : "Nom par défaut d’un scénario, au-delà de Z",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scenario %lld"
+          }
+        }
+      }
+    },
+    "Séance verrouillée %@ : le cours %@ n’existe plus." : {
+      "comment" : "Séance verrouillée dont le cours a été supprimé : identifiant de séance, code du cours",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locked session %1$@: course %2$@ no longer exists."
+          }
+        }
+      }
+    },
+    "Séance(s) manquante(s) pour %@ : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missing session(s) for %1$@: %2$@."
+          }
+        }
+      }
+    },
+    "Séances placées" : {
+      "comment" : "Critère de comparaison des scénarios",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions Placed"
+          }
+        }
+      }
+    },
+    "Séances verrouillées" : {
+      "comment" : "Critère de comparaison des scénarios",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locked Sessions"
+          }
+        }
+      }
+    },
+    "Tout l’établissement" : {
+      "comment" : "Portée : tout l’horaire",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whole School"
+          }
+        }
+      }
+    },
+    "Trous" : {
+      "comment" : "Critère de comparaison des scénarios",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gaps"
+          }
+        }
+      }
+    },
+    "Type de local incompatible pour %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incompatible room type for %@."
+          }
+        }
+      }
+    },
+    "Un scénario s’appelle déjà « %@ ». Choisissez un autre nom." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A scenario is already named “%@”. Choose another name."
+          }
+        }
+      }
+    },
+    "Un élève ne peut être inscrit qu’à un seul groupe de %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A student can be enrolled in only one section of %@."
+          }
+        }
+      }
+    },
+    "Un événement qui en chevauche un autre n’est pas ajouté." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An event that overlaps another one isn’t added."
+          }
+        }
+      }
+    },
+    "Vous gardez déjà %lld scénarios, le maximum. Supprimez-en un pour en créer un autre." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You already have %lld scenarios, the maximum. Delete one to create another."
+          }
+        }
+      }
+    },
+    "aucune plage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no time range"
+          }
+        }
+      }
+    },
+    "aujourd’hui" : {
+      "comment" : "Échéance d’un travail, en milieu de phrase",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "today"
+          }
+        }
+      }
+    },
+    "de %@ à %@" : {
+      "comment" : "Plage horaire lue par VoiceOver : de 8 h 30 à 10 h 30",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "from %1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "demain" : {
+      "comment" : "Échéance d’un travail, en milieu de phrase",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tomorrow"
+          }
+        }
+      }
+    },
+    "des élèves" : {
+      "comment" : "Ce que partagent deux séances verrouillées",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "students"
+          }
+        }
+      }
+    },
+    "disponibilités manquantes pour %@." : {
+      "comment" : "Détail d’une erreur de lecture d’un fichier de bureau; « %@ » est un nom de champ ou un identifiant",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "availability missing for %@."
+          }
+        }
+      }
+    },
+    "durées manquantes pour %@." : {
+      "comment" : "Détail d’une erreur de lecture d’un fichier de bureau; « %@ » est un nom de champ ou un identifiant",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "durations missing for %@."
+          }
+        }
+      }
+    },
+    "en retard" : {
+      "comment" : "État d’un travail lu par VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "overdue"
+          }
+        }
+      }
+    },
+    "enseignant" : {
+      "comment" : "Ressource partagée par deux cours",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "teacher"
+          }
+        }
+      }
+    },
+    "entrée « %@ » illisible." : {
+      "comment" : "Détail d’une erreur de lecture d’un fichier de bureau; « %@ » est un nom de champ ou un identifiant",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "entry “%@” can’t be read."
+          }
+        }
+      }
+    },
+    "fait" : {
+      "comment" : "État d’un travail lu par VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "done"
+          }
+        }
+      }
+    },
+    "groupes %@" : {
+      "comment" : "Ressource partagée par deux cours",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sections %@"
+          }
+        }
+      }
+    },
+    "hier" : {
+      "comment" : "Échéance d’un travail, en milieu de phrase",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yesterday"
+          }
+        }
+      }
+    },
+    "la section « %@ » est absente." : {
+      "comment" : "Détail d’une erreur de lecture d’un fichier de bureau; « %@ » est un nom de champ ou un identifiant",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the “%@” section is missing."
+          }
+        }
+      }
+    },
+    "le %@ %@" : {
+      "comment" : "Moment d’une séance : jour de la semaine, puis heures",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "on %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "le même cours" : {
+      "comment" : "Ce que partagent deux séances verrouillées",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the same course"
+          }
+        }
+      }
+    },
+    "le même enseignant" : {
+      "comment" : "Ce que partagent deux séances verrouillées",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the same teacher"
+          }
+        }
+      }
+    },
+    "le même local" : {
+      "comment" : "Ce que partagent deux séances verrouillées",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the same room"
+          }
+        }
+      }
+    },
+    "locaux %@" : {
+      "comment" : "Ressource partagée par deux cours",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rooms %@"
+          }
+        }
+      }
+    },
+    "type de local inconnu pour %@." : {
+      "comment" : "Détail d’une erreur de lecture d’un fichier de bureau; « %@ » est un nom de champ ou un identifiant",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unknown room type for %@."
+          }
+        }
+      }
+    },
+    "type de local « %@ » inconnu pour %@." : {
+      "comment" : "Détail d’une erreur de lecture d’un fichier de bureau; « %@ » est un nom de champ ou un identifiant",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unknown room type “%1$@” for %2$@."
+          }
+        }
+      }
+    },
+    "un groupe" : {
+      "comment" : "Ce que partagent deux séances verrouillées",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a section"
+          }
+        }
+      }
+    },
+    "un type de local par séance est requis pour %@." : {
+      "comment" : "Détail d’une erreur de lecture d’un fichier de bureau; « %@ » est un nom de champ ou un identifiant",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "one room type per session is required for %@."
+          }
+        }
+      }
+    },
+    "« %@ » est introuvable." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” can’t be found."
+          }
+        }
+      }
+    },
+    "« %@ » manquant pour %@." : {
+      "comment" : "Détail d’une erreur de lecture d’un fichier de bureau; « %@ » est un nom de champ ou un identifiant",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” missing for %2$@."
+          }
+        }
+      }
+    },
+    "Élève %@" : {
+      "comment" : "Élève désigné par son identifiant, sujet d’un diagnostic",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Student %@"
+          }
+        }
+      }
+    },
+    "Élève %@ inscrit à un cours inconnu : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Student %1$@ is enrolled in an unknown course: %2$@."
+          }
+        }
+      }
+    },
+    "Équilibrée" : {
+      "comment" : "Priorité de génération",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balanced"
+          }
+        }
+      }
+    },
+    "Étale la charge de façon égale du lundi au vendredi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spreads the load evenly from Monday to Friday."
+          }
+        }
+      }
+    },
+    "à remettre %@" : {
+      "comment" : "Échéance d’un devoir, en milieu de phrase; %@ est « demain à 23 h 59 »",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "due %@"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

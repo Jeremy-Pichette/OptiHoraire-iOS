@@ -100,14 +100,14 @@ public struct AgendaGrid: View {
                 onSelect: onSelect,
                 actions: actionProvider)
         }
-        .accessibilityRotor(Text("Jours")) {
+        .accessibilityRotor(Text("Jours", bundle: .module, comment: "Rotor VoiceOver des jours de la semaine")) {
             ForEach(days, id: \.self) { day in
-                AccessibilityRotorEntry(Text(Agenda.dayNames[day]), id: day, in: dayRotor)
+                AccessibilityRotorEntry(Text(verbatim: Agenda.dayNames[day]), id: day, in: dayRotor)
             }
         }
-        .accessibilityRotor(Text("Conflits")) {
+        .accessibilityRotor(Text("Conflits", bundle: .module, comment: "Rotor VoiceOver des événements en conflit")) {
             ForEach(conflicts, id: \.id) { event in
-                AccessibilityRotorEntry(Text(event.title), id: event.id, in: conflictRotor)
+                AccessibilityRotorEntry(Text(verbatim: event.title), id: event.id, in: conflictRotor)
             }
         }
     }
@@ -143,7 +143,7 @@ public struct AgendaGrid: View {
             AgendaDayHeader.sizer
             Color.clear.frame(width: 1, height: labelInset)
             ForEach(Array(hours.dropLast()), id: \.self) { hour in
-                Text(SpokenTime.clock(hour * 60))
+                Text(verbatim: SpokenTime.hourLabel(hour * 60))
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(Palette.secondaryStyle)
                     .fixedSize()
@@ -174,7 +174,7 @@ private struct AgendaDayHeader: View {
             AgendaDayHeaderContent(day: day, date: date, isToday: isToday)
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(isToday ? "Aujourd’hui, \(spoken)" : spoken)
+                .accessibilityLabel(todayLabel(isToday: isToday, name: spoken))
                 .accessibilityAddTraits(.isHeader)
         }
     }
@@ -248,6 +248,11 @@ private struct AgendaDayColumn: View {
 }
 
 extension AgendaEvent {
+    /// « lundi chaque semaine », « every Monday ».
+    static func weekly(_ dayName: String) -> String {
+        String(localized: "\(dayName) chaque semaine", bundle: .module, comment: "Événement hebdomadaire; %@ est le jour en milieu de phrase")
+    }
+
     /// Everything VoiceOver needs about an event, in reading order:
     /// "Soccer, mardi 9 décembre, de 18 h à 19 h 30, Parc Jarry,
     /// calendrier Sports, en conflit".
@@ -257,16 +262,19 @@ extension AgendaEvent {
             if let when = date ?? self.date {
                 parts.append(when.formatted(.dateTime.weekday(.wide).day().month(.wide)))
             } else {
-                parts.append("\(SpokenTime.day(day)) chaque semaine")
+                parts.append(Self.weekly(SpokenTime.day(day)))
             }
         }
         parts.append(SpokenTime.range(startMinute, endMinute))
         if !location.isEmpty { parts.append(location) }
-        if !calendar.isEmpty { parts.append("calendrier \(calendar)") }
+        if !calendar.isEmpty {
+            let name = calendar
+            parts.append(String(localized: "calendrier \(name)", bundle: .module, comment: "Calendrier d’un événement, lu par VoiceOver"))
+        }
         if isConflicting {
-            parts.append("en conflit")
+            parts.append(String(localized: "en conflit", bundle: .module, comment: "État d’un événement, lu par VoiceOver"))
         } else if allowsOverlap {
-            parts.append("chevauchement permis")
+            parts.append(String(localized: "chevauchement permis", bundle: .module, comment: "État d’un événement, lu par VoiceOver"))
         }
         return parts.joined(separator: ", ")
     }
@@ -379,12 +387,12 @@ private struct AgendaDayList: View {
         VStack(alignment: .leading, spacing: 20) {
             ForEach(days) { entry in
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(entry.date.formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalizedSentence)
+                    Text(verbatim: entry.date.formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalizedSentence)
                         .font(.title3.weight(.semibold))
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityRotorEntry(id: entry.day, in: dayRotor)
                     if entry.events.isEmpty {
-                        Text("Rien ce jour-là")
+                        Text("Rien ce jour-là", bundle: .module)
                             .font(.subheadline)
                             .foregroundStyle(Palette.secondaryStyle)
                     }
@@ -442,12 +450,12 @@ public struct EventRow: View {
                         .font(.body.weight(.medium))
                         .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 }
-                Text(subtitle)
+                Text(verbatim: subtitle)
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(Palette.secondaryStyle)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 if isConflicting {
-                    StatusBadge("Conflit", systemImage: "exclamationmark.triangle.fill")
+                    StatusBadge("Conflit", bundle: .module, systemImage: "exclamationmark.triangle.fill")
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -462,7 +470,7 @@ public struct EventRow: View {
             if let date = event.date {
                 parts.append(date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
             } else {
-                parts.append("\(Agenda.dayNames[event.day].lowercased()) chaque semaine")
+                parts.append(AgendaEvent.weekly(SpokenTime.day(event.day)))
             }
         }
         parts.append(event.timeRange)

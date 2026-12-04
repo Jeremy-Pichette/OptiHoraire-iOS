@@ -4,8 +4,8 @@ Hello,
 
 For back to school, OptiHoraire Plus is half price for the first year with the code RENTREE2027, valid until September 30.
 
-OptiHoraire imports your school’s timetable (.ics file) and your calendars, brings everything into one week and flags overlaps. It works on iPhone, iPad, Mac, Apple Watch, Apple TV and Apple Vision Pro, with no account and no ads. The app’s interface is in French.
+OptiHoraire imports your college’s schedule (.ics file) and your calendars, brings everything into one week and flags overlaps. With Plus, you also track assignments and exams, with reminders, and see the current session in a Live Activity on iPhone. It works on iPhone, iPad, Mac, Apple Watch, Apple TV and Apple Vision Pro, in English and French, with no account and no ads.
 
 To redeem the code: [REDEMPTION LINK FROM APP STORE CONNECT]
 
-The reduced price applies to the first year; the subscription then renews at the regular price unless cancelled in your Apple Account settings.
+The reduced price applies to the first year; the subscription then renews at the regular price unless canceled in your Apple Account settings.

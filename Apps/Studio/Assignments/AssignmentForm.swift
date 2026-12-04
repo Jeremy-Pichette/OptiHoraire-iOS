@@ -58,7 +58,7 @@ struct AssignmentForm: View {
                             Text("Cours retiré").tag(Optional(missing))
                         }
                     } label: {
-                        Text("Cours")
+                        Text(LocalizedStringResource("course.singular", defaultValue: "Cours", comment: "Un seul cours : champ ou paramètre"))
                     }
                 }
 
@@ -82,7 +82,7 @@ struct AssignmentForm: View {
                                     #endif
                                     .accessibilityLabel("Pondération, en pour cent")
                                     .accessibilityInputLabels([Text("Pondération")])
-                                Text("%")
+                                Text(verbatim: "%")
                                     .accessibilityHidden(true)
                             }
                         }
@@ -118,7 +118,7 @@ struct AssignmentForm: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(isNew ? "Nouveau travail" : "Travail")
+            .navigationTitle(isNew ? String(localized: "Nouveau travail") : String(localized: "Travail"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -136,7 +136,7 @@ struct AssignmentForm: View {
                 if isNew { focus = .title }
             }
             .onChange(of: weightOutOfRange) { _, outOfRange in
-                if outOfRange { Spoken.announce("La pondération va de 0 à 100 pour cent.") }
+                if outOfRange { Spoken.announce(String(localized: "La pondération va de 0 à 100 pour cent.")) }
             }
             .interactiveDismissDisabled(hasEdits)
             .haptic(.error, trigger: attempts)
@@ -147,7 +147,7 @@ struct AssignmentForm: View {
             ) {
                 Button("Supprimer", role: .destructive) {
                     store.removeAssignments([original.id])
-                    Spoken.announce("« \(original.title) » supprimé.")
+                    Spoken.announce(String(localized: "« \(original.title) » supprimé."))
                     dismiss()
                 }
             } message: {
@@ -182,8 +182,8 @@ struct AssignmentForm: View {
     private var canSave: Bool { !titleMissing && !weightOutOfRange }
 
     private var saveHint: String {
-        if titleMissing { return "Ajoutez un titre pour enregistrer." }
-        if weightOutOfRange { return "Mettez une pondération de 0 à 100 pour cent pour enregistrer." }
+        if titleMissing { return String(localized: "Ajoutez un titre pour enregistrer.") }
+        if weightOutOfRange { return String(localized: "Mettez une pondération de 0 à 100 pour cent pour enregistrer.") }
         return ""
     }
 

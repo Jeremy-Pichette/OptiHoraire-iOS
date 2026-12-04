@@ -74,7 +74,7 @@ public enum Generator {
         let lockFailures = lockProblems(locked, in: dataset)
         if !lockFailures.isEmpty {
             return .failed(
-                reasons: lockFailures + ["Déverrouillez ou corrigez ces séances, puis relancez la génération."],
+                reasons: lockFailures + [String(localized: "Déverrouillez ou corrigez ces séances, puis relancez la génération.", bundle: .module)],
                 statistics: nil)
         }
         if !Diagnostics.capacity(of: dataset).isEmpty {
@@ -96,16 +96,21 @@ public enum Generator {
         guard let best = search.best else {
             var reasons = Diagnostics.explainFailure(of: dataset)
             if !locked.isEmpty {
-                let pinned = locked.count == 1
-                    ? "la séance verrouillée\u{00A0}: déverrouillez-la"
-                    : "les \(locked.count) séances verrouillées\u{00A0}: déverrouillez-en"
-                reasons.insert(
-                    "Aucun horaire complet ne respecte \(pinned) pour laisser plus de place au reste.",
-                    at: 0)
+                let count = locked.count
+                let message = count == 1
+                    ? String(
+                        localized: "Aucun horaire complet ne respecte la séance verrouillée\u{00A0}: déverrouillez-la pour laisser plus de place au reste.",
+                        bundle: .module)
+                    : String(
+                        localized: "Aucun horaire complet ne respecte les \(count) séances verrouillées\u{00A0}: déverrouillez-en pour laisser plus de place au reste.",
+                        bundle: .module)
+                reasons.insert(message, at: 0)
             }
             if search.statistics.hitSearchLimit {
                 reasons.insert(
-                    "La limite de placements examinés a été atteinte; l’absence de solution n’est pas confirmée.",
+                    String(
+                        localized: "La limite de placements examinés a été atteinte; l’absence de solution n’est pas confirmée.",
+                        bundle: .module),
                     at: 0)
             }
             return .failed(reasons: reasons, statistics: search.statistics)
@@ -133,16 +138,16 @@ public enum Generator {
 
         for placement in locked {
             guard let course = dataset.course(placement.courseID) else {
-                problems.append("Séance verrouillée \(placement.id)\u{00A0}: le cours \(placement.courseID) n’existe plus.")
+                problems.append(String(localized: "Séance verrouillée \(placement.id)\u{00A0}: le cours \(placement.courseID) n’existe plus.", bundle: .module))
                 continue
             }
-            let name = "\(course.name) (\(course.id)), séance \(placement.session)"
+            let name = String(localized: "\(course.name) (\(course.id)), séance \(placement.session)", bundle: .module, comment: "Nom d’une séance verrouillée : nom du cours, code, numéro")
             guard seen.insert(placement.id).inserted else {
-                problems.append("\(name) est verrouillée deux fois.")
+                problems.append(String(localized: "\(name) est verrouillée deux fois.", bundle: .module))
                 continue
             }
             guard course.sessions.indices.contains(placement.session - 1) else {
-                problems.append("\(name)\u{00A0}: ce cours ne compte plus que \(course.sessions.count) séance(s).")
+                problems.append(String(localized: "\(name)\u{00A0}: ce cours ne compte plus que \(course.sessions.count) séance(s).", bundle: .module))
                 continue
             }
             let session = course.sessions[placement.session - 1]
@@ -151,26 +156,28 @@ public enum Generator {
                   session.slots > 0,
                   placement.start + session.slots <= Week.slotsPerDay
             else {
-                problems.append("\(name)\u{00A0}: avec sa durée actuelle, elle dépasse la journée.")
+                problems.append(String(localized: "\(name)\u{00A0}: avec sa durée actuelle, elle dépasse la journée.", bundle: .module))
                 continue
             }
             guard let room = dataset.room(placement.roomID) else {
-                problems.append("\(name)\u{00A0}: le local \(placement.roomID) n’existe plus.")
+                problems.append(String(localized: "\(name)\u{00A0}: le local \(placement.roomID) n’existe plus.", bundle: .module))
                 continue
             }
-            let when = "le \(Week.dayNames[placement.day].lowercased()) \(Week.timeRange(start: placement.start, length: session.slots))"
+            let dayName = Week.sentenceDayName(placement.day)
+            let times = Week.timeRange(start: placement.start, length: session.slots)
+            let when = String(localized: "le \(dayName) \(times)", bundle: .module, comment: "Moment d’une séance : jour de la semaine, puis heures")
             let span = WeekMask.span(day: placement.day, start: placement.start, length: session.slots)
             var holds = true
             if !room.accepts(course, session: session) {
-                problems.append("\(name)\u{00A0}: \(room.name) ne convient plus (type de local ou capacité).")
+                problems.append(String(localized: "\(name)\u{00A0}: \(room.name) ne convient plus (type de local ou capacité).", bundle: .module))
                 holds = false
             }
             if !room.availability.contains(span) {
-                problems.append("\(name)\u{00A0}: \(room.name) n’est pas disponible \(when).")
+                problems.append(String(localized: "\(name)\u{00A0}: \(room.name) n’est pas disponible \(when).", bundle: .module))
                 holds = false
             }
             if let teacher = dataset.teacher(course.teacherID), !teacher.availability.contains(span) {
-                problems.append("\(name)\u{00A0}: \(teacher.name) n’est pas disponible \(when).")
+                problems.append(String(localized: "\(name)\u{00A0}: \(teacher.name) n’est pas disponible \(when).", bundle: .module))
                 holds = false
             }
             if holds {
@@ -183,19 +190,20 @@ public enum Generator {
             for b in pinned[(index + 1)...] where a.span.intersects(b.span) {
                 var shared: [String] = []
                 if a.course.id == b.course.id {
-                    shared.append("le même cours")
+                    shared.append(String(localized: "le même cours", bundle: .module, comment: "Ce que partagent deux séances verrouillées"))
                 } else {
-                    if a.course.teacherID == b.course.teacherID { shared.append("le même enseignant") }
-                    if !Set(a.course.groups).isDisjoint(with: b.course.groups) { shared.append("un groupe") }
+                    if a.course.teacherID == b.course.teacherID { shared.append(String(localized: "le même enseignant", bundle: .module, comment: "Ce que partagent deux séances verrouillées")) }
+                    if !Set(a.course.groups).isDisjoint(with: b.course.groups) { shared.append(String(localized: "un groupe", bundle: .module, comment: "Ce que partagent deux séances verrouillées")) }
                     if !participants[a.course.id, default: []].isDisjoint(with: participants[b.course.id, default: []]) {
-                        shared.append("des élèves")
+                        shared.append(String(localized: "des élèves", bundle: .module, comment: "Ce que partagent deux séances verrouillées"))
                     }
                 }
-                if a.placement.roomID == b.placement.roomID { shared.append("le même local") }
+                if a.placement.roomID == b.placement.roomID { shared.append(String(localized: "le même local", bundle: .module, comment: "Ce que partagent deux séances verrouillées")) }
                 if !shared.isEmpty {
-                    problems.append(
-                        "\(a.name) et \(b.name) sont verrouillées au même moment alors qu’elles partagent "
-                            + shared.joined(separator: ", ") + ".")
+                    let resources = shared.formatted(.list(type: .and))
+                    problems.append(String(
+                        localized: "\(a.name) et \(b.name) sont verrouillées au même moment alors qu’elles partagent \(resources).",
+                        bundle: .module))
                 }
             }
         }
@@ -205,14 +213,14 @@ public enum Generator {
     /// Problems that make a search pointless, or `nil` when there are none.
     static func preconditionFailures(in dataset: Dataset) -> [String]? {
         if dataset.courses.isEmpty {
-            return ["Ajoutez au moins un cours avant la génération."]
+            return [String(localized: "Ajoutez au moins un cours avant la génération.", bundle: .module)]
         }
         if dataset.teachers.isEmpty || dataset.rooms.isEmpty {
-            return ["Ajoutez au moins un enseignant et un local compatibles."]
+            return [String(localized: "Ajoutez au moins un enseignant et un local compatibles.", bundle: .module)]
         }
         for course in dataset.courses {
             if dataset.teacher(course.teacherID) == nil {
-                return ["\(course.id) référence l’enseignant « \(course.teacherID) », qui n’existe pas."]
+                return [String(localized: "\(course.id) référence l’enseignant « \(course.teacherID) », qui n’existe pas.", bundle: .module)]
             }
             let valid = !course.sessions.isEmpty && course.sessions.allSatisfy {
                 $0.minutes > 0
@@ -220,7 +228,7 @@ public enum Generator {
                     && $0.slots <= Week.slotsPerDay
             }
             if !valid {
-                return ["\(course.id) a une durée incompatible avec le nombre de créneaux par jour."]
+                return [String(localized: "\(course.id) a une durée incompatible avec le nombre de créneaux par jour.", bundle: .module)]
             }
         }
         return nil

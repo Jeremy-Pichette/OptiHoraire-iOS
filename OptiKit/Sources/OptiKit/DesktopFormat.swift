@@ -19,13 +19,13 @@ public enum DesktopFormat {
         public var errorDescription: String? {
             switch self {
             case .notAnObject:
-                "Le fichier ne contient pas de données OptiHoraire."
+                String(localized: "Le fichier ne contient pas de données OptiHoraire.", bundle: .module)
             case .newerVersion(let version):
-                "Ce fichier a été créé par une version plus récente d’OptiHoraire (schéma \(version))."
+                String(localized: "Ce fichier a été créé par une version plus récente d’OptiHoraire (schéma \(version)).", bundle: .module)
             case .unsupportedVersion(let version):
-                "Ce fichier utilise un ancien format (schéma \(version)). Ouvrez-le une fois dans la version de bureau pour le mettre à jour."
+                String(localized: "Ce fichier utilise un ancien format (schéma \(version)). Ouvrez-le une fois dans la version de bureau pour le mettre à jour.", bundle: .module)
             case .invalid(let detail):
-                "Fichier invalide : \(detail)"
+                String(localized: "Fichier invalide : \(detail)", bundle: .module)
             }
         }
     }
@@ -45,7 +45,7 @@ public enum DesktopFormat {
         }
         let rooms = try records(root, "locaux") { id, info in
             guard let kind = try RoomKind(rawValue: string(info, "type", id)) else {
-                throw ReadError.invalid("type de local inconnu pour \(id).")
+                throw ReadError.invalid(String(localized: "type de local inconnu pour \(id).", bundle: .module, comment: "Détail d’une erreur de lecture d’un fichier de bureau; « %@ » est un nom de champ ou un identifiant"))
             }
             return try Room(
                 id: id,
@@ -191,32 +191,32 @@ public enum DesktopFormat {
         _ make: (String, [String: Any]) throws -> Record
     ) throws -> [Record] {
         guard let section = root[key] as? [String: Any] else {
-            if required { throw ReadError.invalid("la section « \(key) » est absente.") }
+            if required { throw ReadError.invalid(String(localized: "la section « \(key) » est absente.", bundle: .module, comment: "Détail d’une erreur de lecture d’un fichier de bureau; « %@ » est un nom de champ ou un identifiant")) }
             return []
         }
         return try section.keys
             .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
             .map { id in
                 guard let info = section[id] as? [String: Any] else {
-                    throw ReadError.invalid("entrée « \(id) » illisible.")
+                    throw ReadError.invalid(String(localized: "entrée « \(id) » illisible.", bundle: .module, comment: "Détail d’une erreur de lecture d’un fichier de bureau; « %@ » est un nom de champ ou un identifiant"))
                 }
                 return try make(id, info)
             }
     }
 
     private static func string(_ info: [String: Any], _ key: String, _ id: String) throws -> String {
-        guard let value = info[key] as? String else { throw ReadError.invalid("« \(key) » manquant pour \(id).") }
+        guard let value = info[key] as? String else { throw ReadError.invalid(String(localized: "« \(key) » manquant pour \(id).", bundle: .module, comment: "Détail d’une erreur de lecture d’un fichier de bureau; « %@ » est un nom de champ ou un identifiant")) }
         return value
     }
 
     private static func int(_ info: [String: Any], _ key: String, _ id: String) throws -> Int {
-        guard let value = info[key] as? Int else { throw ReadError.invalid("« \(key) » manquant pour \(id).") }
+        guard let value = info[key] as? Int else { throw ReadError.invalid(String(localized: "« \(key) » manquant pour \(id).", bundle: .module, comment: "Détail d’une erreur de lecture d’un fichier de bureau; « %@ » est un nom de champ ou un identifiant")) }
         return value
     }
 
     private static func availability(_ info: [String: Any], _ id: String) throws -> WeekMask {
         guard let pairs = info["disponibilites"] as? [[Int]] else {
-            throw ReadError.invalid("disponibilités manquantes pour \(id).")
+            throw ReadError.invalid(String(localized: "disponibilités manquantes pour \(id).", bundle: .module, comment: "Détail d’une erreur de lecture d’un fichier de bureau; « %@ » est un nom de champ ou un identifiant"))
         }
         var mask = WeekMask()
         for pair in pairs where pair.count == 2 && Week.days.contains(pair[0]) && Week.slots.contains(pair[1]) {
@@ -232,16 +232,16 @@ public enum DesktopFormat {
         } else if let single = info["duree_minutes"] as? Int {
             minutes = Array(repeating: single, count: info["seances_par_semaine"] as? Int ?? 1)
         } else {
-            throw ReadError.invalid("durées manquantes pour \(id).")
+            throw ReadError.invalid(String(localized: "durées manquantes pour \(id).", bundle: .module, comment: "Détail d’une erreur de lecture d’un fichier de bureau; « %@ » est un nom de champ ou un identifiant"))
         }
         let kinds = (info["types_locaux_seances"] as? [String])
             ?? Array(repeating: info["type_local"] as? String ?? "", count: minutes.count)
         guard kinds.count == minutes.count else {
-            throw ReadError.invalid("un type de local par séance est requis pour \(id).")
+            throw ReadError.invalid(String(localized: "un type de local par séance est requis pour \(id).", bundle: .module, comment: "Détail d’une erreur de lecture d’un fichier de bureau; « %@ » est un nom de champ ou un identifiant"))
         }
         return try zip(minutes, kinds).map { minutes, kind in
             guard let roomKind = RoomKind(rawValue: kind) else {
-                throw ReadError.invalid("type de local « \(kind) » inconnu pour \(id).")
+                throw ReadError.invalid(String(localized: "type de local « \(kind) » inconnu pour \(id).", bundle: .module, comment: "Détail d’une erreur de lecture d’un fichier de bureau; « %@ » est un nom de champ ou un identifiant"))
             }
             return Session(minutes: minutes, roomKind: roomKind)
         }

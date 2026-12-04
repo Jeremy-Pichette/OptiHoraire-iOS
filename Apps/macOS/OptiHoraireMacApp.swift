@@ -89,7 +89,9 @@ private struct HelpView: View {
         .formStyle(.grouped)
     }
 
-    private func topic(_ title: String, _ text: String) -> some View {
+    /// Keys, not strings: each title and paragraph is looked up in the
+    /// string catalog.
+    private func topic(_ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .font(.headline)

@@ -33,7 +33,7 @@ public struct Scenario: Identifiable, Codable, Hashable, Sendable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decodeIfPresent(String.self, forKey: .id) ?? UUID().uuidString
-        name = try container.decodeIfPresent(String.self, forKey: .name) ?? "Scénario"
+        name = try container.decodeIfPresent(String.self, forKey: .name) ?? String(localized: "Scénario", bundle: .module)
         createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt)
         schedule = try container.decodeIfPresent(Schedule.self, forKey: .schedule)
     }
@@ -52,17 +52,17 @@ public enum ScenarioError: Error, LocalizedError, Hashable, Sendable {
     public var message: String {
         switch self {
         case .limitReached:
-            "Vous gardez déjà \(Library.maximumScenarios)\u{00A0}scénarios, le maximum. Supprimez-en un pour en créer un autre."
+            String(localized: "Vous gardez déjà \(Library.maximumScenarios)\u{00A0}scénarios, le maximum. Supprimez-en un pour en créer un autre.", bundle: .module)
         case .emptyName:
-            "Donnez un nom au scénario."
+            String(localized: "Donnez un nom au scénario.", bundle: .module)
         case .nameTaken(let name):
-            "Un scénario s’appelle déjà «\u{00A0}\(name)\u{00A0}». Choisissez un autre nom."
+            String(localized: "Un scénario s’appelle déjà «\u{00A0}\(name)\u{00A0}». Choisissez un autre nom.", bundle: .module)
         case .notFound:
-            "Ce scénario n’existe plus."
+            String(localized: "Ce scénario n’existe plus.", bundle: .module)
         case .lastScenario:
-            "Il faut garder au moins un scénario."
+            String(localized: "Il faut garder au moins un scénario.", bundle: .module)
         case .tooLarge:
-            "Ce scénario de plus dépasserait la place offerte par iCloud pour la synchronisation. Supprimez un scénario ou allégez les données d’abord."
+            String(localized: "Ce scénario de plus dépasserait la place offerte par iCloud pour la synchronisation. Supprimez un scénario ou allégez les données d’abord.", bundle: .module)
         }
     }
 
@@ -80,7 +80,11 @@ extension Library {
     /// « Scénario A », « Scénario B »…, then « Scénario 27 ».
     static func scenarioName(at index: Int) -> String {
         let letters = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
-        return letters.indices.contains(index) ? "Scénario \(letters[index])" : "Scénario \(index + 1)"
+        guard letters.indices.contains(index) else {
+            return String(localized: "Scénario \(index + 1)", bundle: .module, comment: "Nom par défaut d’un scénario, au-delà de Z")
+        }
+        let letter = String(letters[index])
+        return String(localized: "Scénario \(letter)", bundle: .module, comment: "Nom par défaut d’un scénario : Scénario A, B…")
     }
 
     public var activeScenario: Scenario {
@@ -166,10 +170,10 @@ extension Library {
     /// « Scénario B (copie) », then « Scénario B (copie 2) »…
     private func copyName(of name: String) -> String {
         let base = String(name.prefix(Self.maximumNameLength - 12))
-        var candidate = "\(base) (copie)"
+        var candidate = String(localized: "\(base) (copie)", bundle: .module, comment: "Nom d’un scénario dupliqué")
         var number = 2
         while isNameTaken(candidate) {
-            candidate = "\(base) (copie \(number))"
+            candidate = String(localized: "\(base) (copie \(number))", bundle: .module, comment: "Nom d’un scénario dupliqué, deuxième copie et suivantes")
             number += 1
         }
         return candidate
@@ -241,14 +245,14 @@ public enum ScenarioCriterion: String, CaseIterable, Identifiable, Hashable, Sen
 
     public var label: String {
         switch self {
-        case .score: "Score"
-        case .gaps: "Trous"
-        case .weeklyImbalance: "Déséquilibre des groupes"
-        case .dailyImbalance: "Déséquilibre des journées"
-        case .conflicts: "Conflits"
-        case .problems: "Problèmes"
-        case .placed: "Séances placées"
-        case .locked: "Séances verrouillées"
+        case .score: String(localized: "Score", bundle: .module, comment: "Critère de comparaison des scénarios")
+        case .gaps: String(localized: "Trous", bundle: .module, comment: "Critère de comparaison des scénarios")
+        case .weeklyImbalance: String(localized: "Déséquilibre des groupes", bundle: .module, comment: "Critère de comparaison des scénarios")
+        case .dailyImbalance: String(localized: "Déséquilibre des journées", bundle: .module, comment: "Critère de comparaison des scénarios")
+        case .conflicts: String(localized: "Conflits", bundle: .module, comment: "Critère de comparaison des scénarios")
+        case .problems: String(localized: "Problèmes", bundle: .module, comment: "Critère de comparaison des scénarios")
+        case .placed: String(localized: "Séances placées", bundle: .module, comment: "Critère de comparaison des scénarios")
+        case .locked: String(localized: "Séances verrouillées", bundle: .module, comment: "Critère de comparaison des scénarios")
         }
     }
 
@@ -345,10 +349,10 @@ extension Library {
             totalSessions: total,
             lockedSessions: 0)
         guard let schedule = scenario.schedule else { return metrics }
-        let problems = Verifier.problems(in: schedule.placements, for: dataset)
+        let problems = Verifier.issues(in: schedule.placements, for: dataset)
         metrics.evaluation = Evaluator.evaluate(schedule.placements, in: dataset, priority: schedule.evaluation.priority)
         metrics.problems = problems.count
-        metrics.conflicts = problems.filter { $0.hasPrefix("Conflit") }.count
+        metrics.conflicts = problems.filter(\.isConflict).count
         metrics.placedSessions = schedule.placements.count
         metrics.lockedSessions = schedule.lockedPlacements.count
         metrics.schedulesCompared = schedule.statistics.schedulesCompared

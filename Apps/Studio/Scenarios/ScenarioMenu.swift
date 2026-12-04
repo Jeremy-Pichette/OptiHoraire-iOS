@@ -27,7 +27,7 @@ final class ScenarioCoordinator {
         }
         perform {
             let made = try store.duplicateScenario()
-            announce("«\u{00A0}\(made.name)\u{00A0}» créé à partir de l’horaire actuel, et affiché.")
+            announce(String(localized: "«\u{00A0}\(made.name)\u{00A0}» créé à partir de l’horaire actuel, et affiché."))
         }
     }
 
@@ -38,7 +38,7 @@ final class ScenarioCoordinator {
         }
         perform {
             let made = try store.duplicateScenario(scenario.id, activate: false)
-            announce("«\u{00A0}\(made.name)\u{00A0}» créé.")
+            announce(String(localized: "«\u{00A0}\(made.name)\u{00A0}» créé."))
         }
     }
 
@@ -46,7 +46,7 @@ final class ScenarioCoordinator {
         guard scenario.id != store.activeScenario.id else { return }
         perform {
             try store.activateScenario(scenario.id)
-            announce("«\u{00A0}\(scenario.name)\u{00A0}» affiché.")
+            announce(String(localized: "«\u{00A0}\(scenario.name)\u{00A0}» affiché."))
         }
     }
 
@@ -62,7 +62,7 @@ final class ScenarioCoordinator {
         perform {
             try store.removeScenario(scenario.id)
             AccessibilityNotification.Announcement(
-                "«\u{00A0}\(scenario.name)\u{00A0}» supprimé. «\u{00A0}\(store.activeScenario.name)\u{00A0}» est affiché.").post()
+                String(localized: "«\u{00A0}\(scenario.name)\u{00A0}» supprimé. «\u{00A0}\(store.activeScenario.name)\u{00A0}» est affiché.")).post()
         }
     }
 
@@ -140,8 +140,8 @@ struct ScenarioMenu: View {
         }
         .help("Scénarios\u{00A0}: \(store.activeScenario.name) affiché")
         .accessibilityLabel("Scénarios")
-        .accessibilityValue("\(store.activeScenario.name) affiché, \(PlanningSpeech.count(store.scenarios.count, "scénario", "scénarios")) en tout")
-        .accessibilityInputLabels(["Scénarios", "Scénario"])
+        .accessibilityValue("\(store.activeScenario.name) affiché, \(String(localized: "\(store.scenarios.count) scénarios")) en tout")
+        .accessibilityInputLabels([Text("Scénarios"), Text("Scénario")])
     }
 }
 
@@ -229,7 +229,8 @@ private struct ScenarioPresentations: ViewModifier {
     }
 
     private var deletionTitle: String {
-        "Supprimer «\u{00A0}\(coordinator.deleting?.name ?? "")\u{00A0}»\u{00A0}?"
+        let name = coordinator.deleting?.name ?? ""
+        return String(localized: "Supprimer «\u{00A0}\(name)\u{00A0}»\u{00A0}?")
     }
 }
 
@@ -246,10 +247,10 @@ private struct ScenarioNameForm: View {
     }
 
     var body: some View {
-        EditorChrome(title: "Renommer le scénario", save: save) {
+        EditorChrome(title: String(localized: "Renommer le scénario"), save: save) {
             Section {
                 TextField("Nom", text: $name, prompt: Text(scenario.name))
-                    .accessibilityInputLabels(["Nom", "Nom du scénario"])
+                    .accessibilityInputLabels([Text("Nom"), Text("Nom du scénario")])
             } footer: {
                 Text("Par exemple «\u{00A0}Labos le matin\u{00A0}» ou «\u{00A0}Sans cours le vendredi\u{00A0}».")
             }
@@ -259,6 +260,6 @@ private struct ScenarioNameForm: View {
     private func save() throws {
         try store.renameScenario(scenario.id, to: name)
         let saved = store.scenarios.first { $0.id == scenario.id }?.name ?? name
-        AccessibilityNotification.Announcement("Scénario renommé «\u{00A0}\(saved)\u{00A0}».").post()
+        AccessibilityNotification.Announcement(String(localized: "Scénario renommé «\u{00A0}\(saved)\u{00A0}».")).post()
     }
 }

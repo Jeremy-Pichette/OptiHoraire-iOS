@@ -29,40 +29,45 @@ enum UpgradeReason: Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .addCourse, .generate: "Plus de cours à planifier"
-        case .capability(.deviceCalendars): "Calendriers de l’appareil"
-        case .capability(.multipleCalendars): "Plusieurs calendriers"
-        case .capability(.agendaFromSchedule): "Horaire dans l’emploi du temps"
-        case .capability(.liveActivity): "Activité en direct"
-        case .capability(.assignments): "Devoirs et examens"
-        case .capability(.scenarios): "Scénarios"
-        case .discover: "Abonnements OptiHoraire"
+        case .addCourse, .generate: String(localized: "Plus de cours à planifier")
+        case .capability(.deviceCalendars): String(localized: "Calendriers de l’appareil")
+        case .capability(.multipleCalendars): String(localized: "Plusieurs calendriers")
+        case .capability(.agendaFromSchedule): String(localized: "Horaire dans l’emploi du temps")
+        case .capability(.liveActivity): String(localized: "Activité en direct")
+        case .capability(.assignments): String(localized: "Devoirs et examens")
+        case .capability(.scenarios): String(localized: "Scénarios")
+        case .discover: String(localized: "Abonnements OptiHoraire")
         }
     }
 
     var reason: String {
         let tier = requiredTier.title
+        let summary = requiredTier.planningSummary
         switch self {
         case .addCourse(let existing):
-            return "Vos données comptent \(PlanningSpeech.count(existing, "cours", "cours")), la limite de votre version. Avec \(tier), planifiez \(requiredTier.planningSummary)."
-        case .generate(let courses):
-            return "Vos données comptent \(PlanningSpeech.count(courses, "cours", "cours")). Tout reste visible et modifiable\u{00A0}; la génération demande \(tier), qui planifie \(requiredTier.planningSummary)."
+            let courses = String(localized: "\(existing) cours")
+            return String(localized: "Vos données comptent \(courses), la limite de votre version. Avec \(tier), planifiez \(summary).")
+        case .generate(let count):
+            let courses = String(localized: "\(count) cours")
+            return String(localized: "Vos données comptent \(courses). Tout reste visible et modifiable\u{00A0}; la génération demande \(tier), qui planifie \(summary).")
         case .capability(.deviceCalendars):
-            return "Importer directement les calendriers de cet appareil fait partie d’\(tier). L’import d’un fichier .ics reste gratuit."
+            return String(localized: "Importer directement les calendriers de cet appareil fait partie d’\(tier). L’import d’un fichier .ics reste gratuit.")
         case .capability(.multipleCalendars):
-            return "La version gratuite garde \(PlanningSpeech.count(PlanLimits.freeImportedCalendars, "calendrier importé", "calendriers importés")) à la fois, en plus de vos événements « \(PlanLimits.personalCalendarName) ». Retirez l’ancien dans Réglages, importez dans le même calendrier, ou passez à \(tier) pour les garder tous."
+            let calendars = String(localized: "\(PlanLimits.freeImportedCalendars) calendrier importé")
+            let personal = PlanLimits.personalCalendarName
+            return String(localized: "La version gratuite garde \(calendars) à la fois, en plus de vos événements « \(personal) ». Retirez l’ancien dans Réglages, importez dans le même calendrier, ou passez à \(tier) pour les garder tous.")
         case .capability(.agendaFromSchedule):
-            return "Ajouter l’horaire généré à votre emploi du temps fait partie d’\(tier)."
+            return String(localized: "Ajouter l’horaire généré à votre emploi du temps fait partie d’\(tier).")
         case .capability(.assignments):
-            return "Suivre devoirs, examens, lectures et projets, avec rappels et widget «\u{00A0}À remettre\u{00A0}», fait partie d’\(tier). Les travaux déjà saisis restent visibles et modifiables."
+            return String(localized: "Suivre devoirs, examens, lectures et projets, avec rappels et widget «\u{00A0}À remettre\u{00A0}», fait partie d’\(tier). Les travaux déjà saisis restent visibles et modifiables.")
         case .capability(.liveActivity):
-            return "Voir la séance en cours et la suivante sur l’écran verrouillé, dans la Dynamic Island et sur l’Apple Watch fait partie d’\(tier)."
+            return String(localized: "Voir la séance en cours et la suivante sur l’écran verrouillé, dans la Dynamic Island et sur l’Apple Watch fait partie d’\(tier).")
         case .capability(.scenarios):
-            return "Garder plusieurs scénarios d’horaire, les comparer et verrouiller des séances fait partie d’\(tier). Le scénario en cours reste visible et modifiable."
+            return String(localized: "Garder plusieurs scénarios d’horaire, les comparer et verrouiller des séances fait partie d’\(tier). Le scénario en cours reste visible et modifiable.")
         case .capability:
-            return "Cette fonction fait partie d’\(tier)."
+            return String(localized: "Cette fonction fait partie d’\(tier).")
         case .discover:
-            return "Tout votre emploi du temps au même endroit avec OptiHoraire Plus, ou tout un établissement à planifier avec OptiHoraire Pro."
+            return String(localized: "Tout votre emploi du temps au même endroit avec OptiHoraire Plus, ou tout un établissement à planifier avec OptiHoraire Pro.")
         }
     }
 
@@ -117,7 +122,7 @@ struct PlusNotice: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .title3) private var iconSize: CGFloat = 32
 
-    private var actionTitle: String { "Voir \(reason.requiredTier.title)" }
+    private var actionTitle: String { String(localized: "Voir \(reason.requiredTier.title)") }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -184,7 +189,8 @@ enum RecordLimit {
 
     /// Indice lu sur le bouton d’ajout une fois la limite atteinte.
     func addHint(count: Int) -> String {
-        "Demande \(reason(count: count).requiredTier.title)\u{00A0}: la limite de cours de votre version est atteinte."
+        let tier = reason(count: count).requiredTier.title
+        return String(localized: "Demande \(tier)\u{00A0}: la limite de cours de votre version est atteinte.")
     }
 }
 
@@ -196,11 +202,11 @@ extension AppMode {
         let plus = PlanLimits.plusCourses
         return switch self {
         case .planning:
-            "Gratuit jusqu’à \(free)\u{00A0}cours\u{00A0}; \(plus)\u{00A0}cours avec OptiHoraire Plus, sans limite avec OptiHoraire Pro."
+            String(localized: "Gratuit jusqu’à \(free)\u{00A0}cours\u{00A0}; \(plus)\u{00A0}cours avec OptiHoraire Plus, sans limite avec OptiHoraire Pro.")
         case .agenda:
-            "Gratuit avec un calendrier importé\u{00A0}; calendriers de l’appareil et calendriers multiples avec OptiHoraire Plus."
+            String(localized: "Gratuit avec un calendrier importé\u{00A0}; calendriers de l’appareil et calendriers multiples avec OptiHoraire Plus.")
         case .both:
-            "Gratuit jusqu’à \(free)\u{00A0}cours et un calendrier importé\u{00A0}; Plus complète l’emploi du temps et va jusqu’à \(plus)\u{00A0}cours, Pro planifie sans limite."
+            String(localized: "Gratuit jusqu’à \(free)\u{00A0}cours et un calendrier importé\u{00A0}; Plus complète l’emploi du temps et va jusqu’à \(plus)\u{00A0}cours, Pro planifie sans limite.")
         }
     }
 }

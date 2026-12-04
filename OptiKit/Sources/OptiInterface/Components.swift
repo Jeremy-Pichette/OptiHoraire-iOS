@@ -16,25 +16,35 @@ public nonisolated enum Metrics {
     }
 }
 
-/// Times as VoiceOver should say them, French style: "de 8 h 30 à 10 h".
-/// The digits-and-colon form ("08:30") is read letter by letter by some
-/// voices; this one is read as words.
+/// Times as VoiceOver should say them, in the user's language and time
+/// format: "de 8 h 30 à 10 h 30" in French, "from 8:30 AM to 10:30 AM" in
+/// English. The system's own time format is what voices read best.
 public nonisolated enum SpokenTime {
-    /// "8 h", "8 h 05", "14 h 30", with non-breaking spaces.
-    public static func clock(_ minute: Int) -> String {
-        let hour = minute / 60, rest = minute % 60
-        if rest == 0 { return "\(hour)\u{00A0}h" }
-        return "\(hour)\u{00A0}h\u{00A0}\(rest < 10 ? "0" : "")\(rest)"
+    /// "8 h 30", "14 h 30", "2:30 PM", as the locale writes a time.
+    public static func clock(_ minute: Int, locale: Locale = .current) -> String {
+        Week.clock(minute: minute, locale: locale)
     }
 
-    /// "de 8 h 30 à 10 h 30".
-    public static func range(_ start: Int, _ end: Int) -> String {
-        "de \(clock(start)) à \(clock(end))"
+    /// "de 8 h 30 à 10 h 30", "from 8:30 AM to 10:30 AM".
+    public static func range(_ start: Int, _ end: Int, locale: Locale = .current) -> String {
+        let from = clock(start, locale: locale)
+        let to = clock(end, locale: locale)
+        // Looked up in OptiKit's catalog, which any thread can read.
+        return String(
+            localized: "de \(from) à \(to)",
+            bundle: OptiKitResources.bundle,
+            locale: locale,
+            comment: "Plage horaire lue par VoiceOver : de 8 h 30 à 10 h 30")
     }
 
-    /// The day's name in the middle of a sentence: "lundi".
-    public static func day(_ index: Int) -> String {
-        Agenda.dayNames.indices.contains(index) ? Agenda.dayNames[index].lowercased() : ""
+    /// The day's name in the middle of a sentence: "lundi", "Monday".
+    public static func day(_ index: Int, locale: Locale = .current) -> String {
+        Week.sentenceDayName(index, locale: locale)
+    }
+
+    /// An hour on a time grid's edge: "8 h", "8 AM".
+    public static func hourLabel(_ minute: Int, locale: Locale = .current) -> String {
+        Week.hourLabel(minute: minute, locale: locale)
     }
 }
 
@@ -151,20 +161,32 @@ public struct ColorGlyph: View {
 /// A short status next to an item: "Conflit", "Chevauchement permis"…
 /// Always an icon and a word, never a color alone.
 public struct StatusBadge: View {
-    public var title: String
+    public var title: Text
     public var systemImage: String
     public var tint: Color
 
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// A title already in the user's language, shown as is.
     public init(_ title: String, systemImage: String, tint: Color = Palette.signal) {
-        self.title = title
+        self.title = Text(verbatim: title)
+        self.systemImage = systemImage
+        self.tint = tint
+    }
+
+    /// A title looked up in `bundle`'s string catalog (the app's by default).
+    public init(_ titleKey: LocalizedStringKey, bundle: Bundle?, systemImage: String, tint: Color = Palette.signal) {
+        self.title = Text(titleKey, bundle: bundle)
         self.systemImage = systemImage
         self.tint = tint
     }
 
     public var body: some View {
-        Label(title, systemImage: systemImage)
+        Label {
+            title
+        } icon: {
+            Image(systemName: systemImage)
+        }
             .font(.caption.weight(.semibold))
             .foregroundStyle(tint)
             .padding(.horizontal, 6)
@@ -210,10 +232,10 @@ public struct LessonRow: View {
                         .font(.headline)
                         .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 }
-                Text(showsDay ? "\(Week.dayNames[lesson.day]) · \(lesson.timeRange)" : lesson.timeRange)
+                Text(verbatim: showsDay ? "\(Week.dayNames[lesson.day]) · \(lesson.timeRange)" : lesson.timeRange)
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(Palette.secondaryStyle)
-                Text("\(lesson.roomName) · \(lesson.teacherName)")
+                Text(verbatim: "\(lesson.roomName) · \(lesson.teacherName)")
                     .font(.footnote)
                     .foregroundStyle(Palette.secondaryStyle)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
@@ -256,7 +278,7 @@ public struct LessonDetail: View {
                     .font(.title2.weight(.bold))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text("Séance \(lesson.placement.session) sur \(lesson.sessionCount)")
+                Text("Séance \(lesson.placement.session) sur \(lesson.sessionCount)", bundle: .module)
                     .font(.subheadline)
                     .foregroundStyle(Palette.secondaryStyle)
             }
@@ -267,17 +289,24 @@ public struct LessonDetail: View {
                 fact("hourglass", Week.duration(minutes: lesson.length * Week.minutesPerSlot))
                 fact("mappin.and.ellipse", lesson.roomName)
                 fact("person", lesson.teacherName)
-                fact("person.3", lesson.groups.count > 1
-                    ? "Groupes \(lesson.groups.joined(separator: ", "))"
-                    : "Groupe \(lesson.groups.first ?? "—")")
+                fact("person.3", groupsText)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private var groupsText: String {
+        if lesson.groups.count > 1 {
+            let list = lesson.groups.joined(separator: ", ")
+            return String(localized: "Groupes \(list)", bundle: .module)
+        }
+        let group = lesson.groups.first ?? "—"
+        return String(localized: "Groupe \(group)", bundle: .module)
+    }
+
     private func fact(_ symbol: String, _ text: String, spoken: String? = nil) -> some View {
         Label {
-            Text(text)
+            Text(verbatim: text)
                 .fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: symbol)
@@ -301,25 +330,33 @@ public struct ScopePicker: View {
     public var body: some View {
         let dataset = store.dataset
         Picker(selection: $store.scope) {
-            Text("Tout l’établissement").tag(Scope.everyone)
+            Text("Tout l’établissement", bundle: .module).tag(Scope.everyone)
             if !dataset.students.isEmpty {
-                Section("Élèves") {
-                    ForEach(dataset.students) { Text($0.name).tag(Scope.student($0.id)) }
+                Section {
+                    ForEach(dataset.students) { Text(verbatim: $0.name).tag(Scope.student($0.id)) }
+                } header: {
+                    Text("Élèves", bundle: .module)
                 }
             }
             if !dataset.groups.isEmpty {
-                Section("Groupes") {
-                    ForEach(dataset.groups, id: \.self) { Text("Groupe \($0)").tag(Scope.group($0)) }
+                Section {
+                    ForEach(dataset.groups, id: \.self) { Text("Groupe \($0)", bundle: .module).tag(Scope.group($0)) }
+                } header: {
+                    Text("Groupes", bundle: .module)
                 }
             }
             if !dataset.teachers.isEmpty {
-                Section("Enseignants") {
-                    ForEach(dataset.teachers) { Text($0.name).tag(Scope.teacher($0.id)) }
+                Section {
+                    ForEach(dataset.teachers) { Text(verbatim: $0.name).tag(Scope.teacher($0.id)) }
+                } header: {
+                    Text("Enseignants", bundle: .module)
                 }
             }
             if !dataset.rooms.isEmpty {
-                Section("Locaux") {
-                    ForEach(dataset.rooms) { Text($0.name).tag(Scope.room($0.id)) }
+                Section {
+                    ForEach(dataset.rooms) { Text(verbatim: $0.name).tag(Scope.room($0.id)) }
+                } header: {
+                    Text("Locaux", bundle: .module)
                 }
             }
         } label: {
@@ -341,15 +378,27 @@ public struct EmptySchedule: View {
 
     public var body: some View {
         ContentUnavailableView {
-            Label("Aucun horaire", systemImage: "calendar.badge.clock")
+            Label {
+                Text("Aucun horaire", bundle: .module)
+            } icon: {
+                Image(systemName: "calendar.badge.clock")
+            }
         } description: {
-            Text(hasData
-                 ? "Lancez la génération pour placer chaque séance de la semaine."
-                 : "Ajoutez des cours, des enseignants et des locaux, ou partez des données d’exemple.")
+            if hasData {
+                Text("Lancez la génération pour placer chaque séance de la semaine.", bundle: .module)
+            } else {
+                Text("Ajoutez des cours, des enseignants et des locaux, ou partez des données d’exemple.", bundle: .module)
+            }
         } actions: {
             if let action {
-                Button(hasData ? "Générer l’horaire" : "Utiliser les données d’exemple", action: action)
-                    .buttonStyle(.borderedProminent)
+                Button(action: action) {
+                    if hasData {
+                        Text("Générer l’horaire", bundle: .module)
+                    } else {
+                        Text("Utiliser les données d’exemple", bundle: .module)
+                    }
+                }
+                .buttonStyle(.borderedProminent)
             }
         }
     }

@@ -4,7 +4,7 @@ Bonjour,
 
 Pour la rentrée, OptiHoraire Plus est offert à moitié prix la première année avec le code RENTREE2027, valide jusqu’au 30 septembre.
 
-OptiHoraire importe l’horaire de votre cégep (fichier .ics) et vos calendriers, regroupe tout dans une seule semaine et signale les chevauchements. Il fonctionne sur iPhone, iPad, Mac, Apple Watch, Apple TV et Apple Vision Pro, sans compte et sans publicité.
+OptiHoraire importe l’horaire de votre cégep (fichier .ics) et vos calendriers, regroupe tout dans une seule semaine et signale les chevauchements. Avec Plus, vous suivez aussi vos devoirs et examens, avec rappels, et voyez la séance en cours dans une Activité en direct sur iPhone. Il fonctionne sur iPhone, iPad, Mac, Apple Watch, Apple TV et Apple Vision Pro, en français et en anglais, sans compte et sans publicité.
 
 Pour utiliser le code : [LIEN D’ÉCHANGE À COLLER DEPUIS APP STORE CONNECT]
 

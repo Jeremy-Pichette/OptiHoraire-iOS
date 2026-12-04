@@ -55,7 +55,7 @@ struct ImportPreview: View {
                     Section {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(clashing == 1 ? "1 événement en chevauche un autre" : "\(clashing) événements en chevauchent d’autres")
+                                Text("\(clashing) événements en chevauchent d’autres")
                                     .font(.headline)
                                 Text(policyNote(policy))
                                     .font(.subheadline)
@@ -90,7 +90,7 @@ struct ImportPreview: View {
                         Text("Événements")
                             .accessibilityAddTraits(.isHeader)
                         Spacer()
-                        Button(excluded.isEmpty ? "Tout décocher" : "Tout cocher") {
+                        Button(excluded.isEmpty ? String(localized: "Tout décocher") : String(localized: "Tout cocher")) {
                             if excluded.isEmpty {
                                 excluded = Set(pending.events.map(\.id))
                             } else {
@@ -132,22 +132,23 @@ struct ImportPreview: View {
 
     private var summary: String {
         let count = pending.events.count
-        var text = count == 1 ? "1 événement." : "\(count) événements."
+        let skipped = pending.skipped
+        var text = String(localized: "\(count) événements.")
         let weekly = pending.events.filter(\.isWeekly).count
         if weekly > 0 {
-            text += weekly == 1 ? " 1 revient chaque semaine." : " \(weekly) reviennent chaque semaine."
+            text += " " + String(localized: "\(weekly) reviennent chaque semaine.")
         }
-        if pending.skipped > 0 {
-            text += " \(pending.skipped) laissés de côté (journées entières, annulés ou passés)."
+        if skipped > 0 {
+            text += " " + String(localized: "\(skipped) laissés de côté (journées entières, annulés ou passés).")
         }
         return text
     }
 
     private func policyNote(_ policy: OverlapPolicy) -> String {
         switch policy {
-        case .refuse: "Avec la règle « Refuser », ils ne seront pas ajoutés. Changez la règle dans Réglages pour les garder."
-        case .ask: "Ils seront ajoutés et signalés : vous choisirez ensuite lesquels garder."
-        case .allow: "Ils seront ajoutés tels quels."
+        case .refuse: String(localized: "Avec la règle « Refuser », ils ne seront pas ajoutés. Changez la règle dans Réglages pour les garder.")
+        case .ask: String(localized: "Ils seront ajoutés et signalés : vous choisirez ensuite lesquels garder.")
+        case .allow: String(localized: "Ils seront ajoutés tels quels.")
         }
     }
 
@@ -160,9 +161,10 @@ struct ImportPreview: View {
     }
 
     private var addHint: String {
-        if includedCount == 0 { return "Cochez au moins un événement." }
-        if let blocked = blockedReason { return "Demande \(blocked.requiredTier.title)\u{00A0}; ouvre l’offre." }
-        return includedCount == 1 ? "Ajoute 1 événement." : "Ajoute \(includedCount) événements."
+        let count = includedCount
+        if count == 0 { return String(localized: "Cochez au moins un événement.") }
+        if let blocked = blockedReason { return String(localized: "Demande \(blocked.requiredTier.title)\u{00A0}; ouvre l’offre.") }
+        return String(localized: "Ajoute \(count) événements.")
     }
 
     /// Ce qu’il manque pour ajouter, selon l’origine et les calendriers déjà
@@ -197,7 +199,7 @@ struct ImportPreview: View {
             }
         let refused = store.importEvents(events)
         let added = events.count - refused.count
-        Spoken.announce(added == 1 ? "1 événement ajouté." : "\(added) événements ajoutés.")
+        Spoken.announce(String(localized: "\(added) événements ajoutés."))
         dismiss()
         finished(refused)
     }
@@ -235,18 +237,16 @@ private struct CandidateRow: View {
     private var clashText: String {
         guard let first = candidate.clashes.first else { return "" }
         let others = candidate.clashes.count - 1
-        switch others {
-        case 0: return "Chevauche « \(first.title) »"
-        case 1: return "Chevauche « \(first.title) » et 1 autre"
-        default: return "Chevauche « \(first.title) » et \(others) autres"
-        }
+        if others == 0 { return String(localized: "Chevauche « \(first.title) »") }
+        let more = String(localized: "et \(others) autres")
+        return String(localized: "Chevauche « \(first.title) » \(more)")
     }
 
     private var spokenLabel: String {
         var text = Spoken.event(candidate.event, showsDay: true)
         if !clashText.isEmpty {
             text += ". \(clashText)"
-            if policy == .refuse { text += ", ne sera pas ajouté" }
+            if policy == .refuse { text += ", " + String(localized: "ne sera pas ajouté") }
         }
         return text
     }
@@ -312,7 +312,7 @@ struct CalendarChooser: View {
                     } else {
                         Button("Suivant") { load() }
                             .disabled(selection.isEmpty)
-                            .accessibilityHint(selection.isEmpty ? "Choisissez au moins un calendrier." : "")
+                            .accessibilityHint(selection.isEmpty ? String(localized: "Choisissez au moins un calendrier.") : "")
                     }
                 }
             }
@@ -381,7 +381,7 @@ struct CalendarChooser: View {
 
     private func load() {
         let titles = sources?.filter { selection.contains($0.id) }.map(\.title) ?? []
-        let name = titles.count == 1 ? titles[0] : "Calendrier"
+        let name = titles.count == 1 ? titles[0] : String(localized: "Calendrier")
         let ids = selection
         let colorIndex = store.agenda.nextColorIndex
         isLoading = true
@@ -391,7 +391,8 @@ struct CalendarChooser: View {
             do {
                 let events = try await DeviceCalendars.events(in: ids, calendarName: name, colorIndex: colorIndex)
                 guard !events.isEmpty else {
-                    let text = "Aucun événement à l’horaire dans les \(DeviceCalendars.weeksAhead) prochaines semaines. Choisissez d’autres calendriers."
+                    let weeks = DeviceCalendars.weeksAhead
+                    let text = String(localized: "Aucun événement à l’horaire dans les \(weeks) prochaines semaines. Choisissez d’autres calendriers.")
                     notice = text
                     Spoken.announce(text)
                     return

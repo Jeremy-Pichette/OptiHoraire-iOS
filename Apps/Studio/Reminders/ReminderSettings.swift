@@ -93,10 +93,11 @@ struct ReminderSettingsSection: View {
 
     private var footer: String {
         if isEnabled, !isDenied {
-            let base = "Une notification \(LessonReminders.validLead(lead))\u{00A0}minutes avant chaque séance des \(LessonReminders.windowDays)\u{00A0}prochains jours\u{00A0}: l’emploi du temps ou l’horaire généré, selon l’utilisation choisie. Tout reste sur l’appareil."
-            return base
+            let minutes = LessonReminders.validLead(lead)
+            let days = LessonReminders.windowDays
+            return String(localized: "Une notification \(minutes)\u{00A0}minutes avant chaque séance des \(days)\u{00A0}prochains jours\u{00A0}: l’emploi du temps ou l’horaire généré, selon l’utilisation choisie. Tout reste sur l’appareil.")
         }
-        return "Recevez une notification avant chaque cours, avec l’heure et le local. Gratuit, et tout reste sur l’appareil."
+        return String(localized: "Recevez une notification avant chaque cours, avec l’heure et le local. Gratuit, et tout reste sur l’appareil.")
     }
 
     // MARK: État
@@ -128,9 +129,10 @@ struct ReminderSettingsSection: View {
         isRequesting = false
         isEnabled = granted
         if granted {
-            Spoken.announce("Rappels activés, \(LessonReminders.validLead(lead)) minutes avant chaque séance.")
+            let minutes = LessonReminders.validLead(lead)
+            Spoken.announce(String(localized: "Rappels activés, \(minutes) minutes avant chaque séance."))
         } else {
-            Spoken.announce("Les notifications sont désactivées pour OptiHoraire.")
+            Spoken.announce(String(localized: "Les notifications sont désactivées pour OptiHoraire."))
         }
     }
 

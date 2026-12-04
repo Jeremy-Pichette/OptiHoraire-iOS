@@ -1,6 +1,6 @@
 import Foundation
 
-/// Explains, in plain French, why no schedule can be found.
+/// Explains, in plain words, why no schedule can be found.
 public enum Diagnostics {
     /// Necessary conditions checked by simple arithmetic: if a student, a
     /// group, a teacher or a room type needs more hours than it has available,
@@ -30,14 +30,18 @@ public enum Diagnostics {
                 }
             }
             guard required > available.count else { return }
-            messages.append(
-                "\(subject) : \(Week.hours(required)) de cours par semaine, mais seulement "
-                    + "\(Week.hours(available.count)) où enseignant et local sont libres en même temps "
-                    + "(\(describeRange(available))). Il manque au moins \(Week.hours(required - available.count)).")
+            let needed = Week.hours(required)
+            let free = Week.hours(available.count)
+            let range = describeRange(available)
+            let missing = Week.hours(required - available.count)
+            messages.append(String(
+                localized: "\(subject) : \(needed) de cours par semaine, mais seulement \(free) où enseignant et local sont libres en même temps (\(range)). Il manque au moins \(missing).",
+                bundle: .module,
+                comment: "Diagnostic de capacité. 1 : « Élève X » ou « Groupe X »; 2, 3, 5 : durées; 4 : plage horaire"))
         }
 
         for student in dataset.students {
-            compare("Élève \(student.id)", student.courseIDs.sorted())
+            compare(String(localized: "Élève \(student.id)", bundle: .module), student.courseIDs.sorted())
         }
 
         var coursesByGroup: [String: [String]] = [:]
@@ -47,7 +51,7 @@ public enum Diagnostics {
             }
         }
         for (group, courseIDs) in coursesByGroup.sorted(by: { $0.key < $1.key }) where courseIDs.count > 1 {
-            compare("Groupe \(group)", courseIDs)
+            compare(String(localized: "Groupe \(group)", bundle: .module), courseIDs)
         }
 
         for teacher in dataset.teachers {
@@ -55,9 +59,11 @@ public enum Diagnostics {
                 .filter { $0.teacherID == teacher.id }
                 .reduce(0) { $0 + $1.weeklySlots }
             if required > teacher.availability.count {
-                messages.append(
-                    "Enseignant \(teacher.id) : \(Week.hours(required)) à donner, "
-                        + "mais \(Week.hours(teacher.availability.count)) de disponibilités.")
+                let needed = Week.hours(required)
+                let free = Week.hours(teacher.availability.count)
+                messages.append(String(
+                    localized: "Enseignant \(teacher.id) : \(needed) à donner, mais \(free) de disponibilités.",
+                    bundle: .module))
             }
         }
 
@@ -71,16 +77,19 @@ public enum Diagnostics {
                 .filter { $0.kind == kind }
                 .reduce(0) { $0 + $1.availability.count }
             if required > available {
-                messages.append(
-                    "Locaux de type \(kind.rawValue) : \(Week.hours(required)) demandées, "
-                        + "\(Week.hours(available)) disponibles au total.")
+                let kindName = kind.label.lowercased()
+                let needed = Week.hours(required)
+                let free = Week.hours(available)
+                messages.append(String(
+                    localized: "Locaux de type \(kindName) : \(needed) demandées, \(free) disponibles au total.",
+                    bundle: .module))
             }
         }
 
         if !messages.isEmpty {
-            messages.append(
-                "Aucun horaire ne peut exister avec ces données : élargissez les disponibilités "
-                    + "des enseignants ou des locaux, puis relancez la génération.")
+            messages.append(String(
+                localized: "Aucun horaire ne peut exister avec ces données : élargissez les disponibilités des enseignants ou des locaux, puis relancez la génération.",
+                bundle: .module))
         }
         return messages
     }
@@ -89,10 +98,10 @@ public enum Diagnostics {
     /// pairs of courses compete for.
     public static func explainFailure(of dataset: Dataset) -> [String] {
         if dataset.courses.isEmpty {
-            return ["Ajoutez au moins un cours avant de générer un horaire."]
+            return [String(localized: "Ajoutez au moins un cours avant de générer un horaire.", bundle: .module)]
         }
         if dataset.teachers.isEmpty || dataset.rooms.isEmpty {
-            return ["Ajoutez au moins un enseignant et un local compatibles."]
+            return [String(localized: "Ajoutez au moins un enseignant et un local compatibles.", bundle: .module)]
         }
 
         var messages: [String] = []
@@ -100,7 +109,7 @@ public enum Diagnostics {
 
         for course in dataset.courses {
             guard let teacher = dataset.teacher(course.teacherID) else {
-                messages.append("\(course.id) : enseignant « \(course.teacherID) » introuvable.")
+                messages.append(String(localized: "\(course.id) : enseignant « \(course.teacherID) » introuvable.", bundle: .module))
                 blocked = true
                 continue
             }
@@ -109,10 +118,10 @@ public enum Diagnostics {
             }
             if !stuck.isEmpty {
                 let numbers = stuck.map { String($0 + 1) }.joined(separator: ", ")
-                messages.append(
-                    "\(course.id) : aucune option de placement pour la ou les séances \(numbers); "
-                        + "aucun local compatible ou des disponibilités incompatibles. "
-                        + "Vérifiez les types de local, capacités et durées.")
+                messages.append(String(
+                    localized: "\(course.id) : aucune option de placement pour la ou les séances \(numbers); aucun local compatible ou des disponibilités incompatibles. Vérifiez les types de local, capacités et durées.",
+                    bundle: .module,
+                    comment: "1 : code du cours; 2 : numéros de séances séparés par des virgules"))
                 blocked = true
             }
         }
@@ -121,10 +130,9 @@ public enum Diagnostics {
         let shared = sharedResources(in: dataset)
         let capacity = capacity(of: dataset)
         if capacity.isEmpty {
-            messages.append(
-                "Chaque cours possède au moins un placement individuel, mais aucune combinaison "
-                    + "complète n’a été trouvée. Vérifiez les conflits entre ressources partagées "
-                    + "et les disponibilités communes.")
+            messages.append(String(
+                localized: "Chaque cours possède au moins un placement individuel, mais aucune combinaison complète n’a été trouvée. Vérifiez les conflits entre ressources partagées et les disponibilités communes.",
+                bundle: .module))
         } else {
             messages += capacity
         }
@@ -133,7 +141,7 @@ public enum Diagnostics {
     }
 
     static func describeRange(_ mask: WeekMask) -> String {
-        guard let bounds = mask.slotBounds else { return "aucune plage" }
+        guard let bounds = mask.slotBounds else { return String(localized: "aucune plage", bundle: .module) }
         return "\(Week.time(atSlot: bounds.lowerBound))-\(Week.time(atSlot: bounds.upperBound))"
     }
 
@@ -166,22 +174,25 @@ public enum Diagnostics {
             for b in courses[(index + 1)...] {
                 var reasons: [String] = []
                 if a.teacherID == b.teacherID {
-                    reasons.append("enseignant")
+                    reasons.append(String(localized: "enseignant", bundle: .module, comment: "Ressource partagée par deux cours"))
                 }
                 let groups = Set(a.groups).intersection(b.groups)
                 if !groups.isEmpty {
-                    reasons.append("groupes " + groups.sorted().joined(separator: ", "))
+                    let list = groups.sorted().joined(separator: ", ")
+                    reasons.append(String(localized: "groupes \(list)", bundle: .module, comment: "Ressource partagée par deux cours"))
                 }
                 let students = participants[a.id, default: []].intersection(participants[b.id, default: []])
                 if !students.isEmpty {
-                    reasons.append("\(students.count) élève(s)")
+                    reasons.append(String(localized: "\(students.count) élève(s)", bundle: .module, comment: "Ressource partagée par deux cours"))
                 }
                 let rooms = compatibleRooms(a).intersection(compatibleRooms(b))
                 if !rooms.isEmpty {
-                    reasons.append("locaux " + rooms.sorted().joined(separator: ", "))
+                    let list = rooms.sorted().joined(separator: ", ")
+                    reasons.append(String(localized: "locaux \(list)", bundle: .module, comment: "Ressource partagée par deux cours"))
                 }
                 if !reasons.isEmpty {
-                    lines.append("\(a.id) / \(b.id) partagent : \(reasons.joined(separator: ", ")).")
+                    let shared = reasons.joined(separator: ", ")
+                    lines.append(String(localized: "\(a.id) / \(b.id) partagent : \(shared).", bundle: .module))
                 }
             }
         }

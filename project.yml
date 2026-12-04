@@ -48,6 +48,12 @@ targets:
       # The Control Center control's intent must also live in the app.
       - Apps/Widgets/OpenScheduleFromControlIntent.swift
       - path: Resources/iOS.xcassets
+      - path: Resources/Localizable.xcstrings
+        buildPhase: resources
+      - path: Resources/InfoPlist.xcstrings
+        buildPhase: resources
+      - path: Resources/AppShortcuts.xcstrings
+        buildPhase: resources
     dependencies:
       - package: OptiKit
         product: OptiKit
@@ -74,6 +80,8 @@ targets:
         NSSupportsLiveActivities: true
         NSCalendarsFullAccessUsageDescription: OptiHoraire lit les calendriers que vous choisissez pour les ajouter à votre emploi du temps. Rien n’est modifié ni envoyé ailleurs.
         CFBundleDisplayName: OptiHoraire
+        # French is the development language; English (US) is the second.
+        CFBundleLocalizations: [fr, en]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.education
@@ -107,6 +115,10 @@ targets:
       - Apps/Widgets
       - Apps/Shared
       - path: Resources/Widgets.xcassets
+      - path: Resources/Localizable.xcstrings
+        buildPhase: resources
+      - path: Resources/InfoPlist.xcstrings
+        buildPhase: resources
     dependencies:
       - package: OptiKit
         product: OptiKit
@@ -125,6 +137,8 @@ targets:
       path: Support/Widgets/Info.plist
       properties:
         CFBundleDisplayName: OptiHoraire
+        # French is the development language; English (US) is the second.
+        CFBundleLocalizations: [fr, en]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         OptiAppGroup: $(OPTI_APP_GROUP)
@@ -143,6 +157,12 @@ targets:
       - Apps/watchOS
       - Apps/Intents
       - path: Resources/Watch.xcassets
+      - path: Resources/Localizable.xcstrings
+        buildPhase: resources
+      - path: Resources/InfoPlist.xcstrings
+        buildPhase: resources
+      - path: Resources/AppShortcuts.xcstrings
+        buildPhase: resources
     dependencies:
       - package: OptiKit
         product: OptiKit
@@ -158,6 +178,8 @@ targets:
       path: Support/watchOS/Info.plist
       properties:
         CFBundleDisplayName: OptiHoraire
+        # French is the development language; English (US) is the second.
+        CFBundleLocalizations: [fr, en]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKApplication: true
@@ -176,6 +198,12 @@ targets:
       - Apps/Intents
       - Apps/macOS
       - path: Resources/Mac.xcassets
+      - path: Resources/Localizable.xcstrings
+        buildPhase: resources
+      - path: Resources/InfoPlist.xcstrings
+        buildPhase: resources
+      - path: Resources/AppShortcuts.xcstrings
+        buildPhase: resources
     dependencies:
       - package: OptiKit
         product: OptiKit
@@ -192,6 +220,8 @@ targets:
       properties:
         NSCalendarsFullAccessUsageDescription: OptiHoraire lit les calendriers que vous choisissez pour les ajouter à votre emploi du temps. Rien n’est modifié ni envoyé ailleurs.
         CFBundleDisplayName: OptiHoraire
+        # French is the development language; English (US) is the second.
+        CFBundleLocalizations: [fr, en]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.education
@@ -215,6 +245,10 @@ targets:
     sources:
       - Apps/tvOS
       - path: Resources/TV.xcassets
+      - path: Resources/Localizable.xcstrings
+        buildPhase: resources
+      - path: Resources/InfoPlist.xcstrings
+        buildPhase: resources
     dependencies:
       - package: OptiKit
         product: OptiKit
@@ -229,6 +263,8 @@ targets:
       path: Support/tvOS/Info.plist
       properties:
         CFBundleDisplayName: OptiHoraire
+        # French is the development language; English (US) is the second.
+        CFBundleLocalizations: [fr, en]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false

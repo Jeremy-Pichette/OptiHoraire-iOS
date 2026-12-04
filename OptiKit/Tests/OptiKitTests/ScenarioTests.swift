@@ -57,7 +57,9 @@ private func failureReasons(_ outcome: GenerationOutcome) -> [String]? {
         let pin = Placement(courseID: "ESP-0008", session: 1, day: 0, start: 2, roomID: "A-201")
         let outcome = Generator.run(.sample, options: GenerationOptions(seed: 1), locked: [pin])
         let reasons = failureReasons(outcome)
-        #expect(reasons?.contains { $0.contains("Mme García") && $0.contains("lundi") } == true)
+        // The day comes from the calendar, in the test machine's language.
+        let monday = Week.sentenceDayName(0)
+        #expect(reasons?.contains { $0.contains("Mme García") && $0.contains(monday) } == true)
         if case .failed(_, let statistics) = outcome {
             #expect(statistics == nil, "Un verrou impossible n’a pas besoin de recherche.")
         }
@@ -69,16 +71,17 @@ private func failureReasons(_ outcome: GenerationOutcome) -> [String]? {
             Placement(courseID: "FRA-0002", session: 1, day: 1, start: 1, roomID: "A-202"),
         ]
         let reasons = failureReasons(Generator.run(.sample, locked: pins))
-        #expect(reasons?.contains { $0.contains("le même enseignant") } == true)
+        let sameTeacher = String(localized: "le même enseignant", bundle: OptiKitResources.bundle)
+        #expect(reasons?.contains { $0.contains("FRA-0001") && $0.contains("FRA-0002") && $0.contains(sameTeacher) } == true)
     }
 
     @Test func `a lock on a removed course or an unsuitable room fails`() {
         let gone = Placement(courseID: "XYZ-9999", session: 1, day: 0, start: 0, roomID: "A-201")
-        #expect(failureReasons(Generator.run(.sample, locked: [gone]))?.contains { $0.contains("n’existe plus") } == true)
+        #expect(failureReasons(Generator.run(.sample, locked: [gone]))?.contains { $0.contains("XYZ-9999") } == true)
 
         // A classroom session pinned in a laboratory.
         let lab = Placement(courseID: "MAT-2001", session: 1, day: 1, start: 4, roomID: "B-110")
-        #expect(failureReasons(Generator.run(.sample, locked: [lab]))?.contains { $0.contains("ne convient plus") } == true)
+        #expect(failureReasons(Generator.run(.sample, locked: [lab]))?.contains { $0.contains("MAT-2001") && $0.contains("Laboratoire B-110") } == true)
     }
 
     @Test func `valid locks report no problem`() {
@@ -104,7 +107,10 @@ private func failureReasons(_ outcome: GenerationOutcome) -> [String]? {
         #expect(failureReasons(Generator.run(dataset, options: GenerationOptions(seed: 3))) == nil)
         let pin = Placement(courseID: "A", session: 1, day: 0, start: 1, roomID: "R")
         let reasons = failureReasons(Generator.run(dataset, options: GenerationOptions(seed: 3), locked: [pin]))
-        #expect(reasons?.first?.contains("séance verrouillée") == true)
+        let expected = String(
+            localized: "Aucun horaire complet ne respecte la séance verrouillée\u{00A0}: déverrouillez-la pour laisser plus de place au reste.",
+            bundle: OptiKitResources.bundle)
+        #expect(reasons?.first == expected)
     }
 
     @Test func `locking and unlocking through the library`() throws {
@@ -140,7 +146,7 @@ private func failureReasons(_ outcome: GenerationOutcome) -> [String]? {
     @Test func `a new library has one active scenario`() {
         let library = Library(modifiedAt: fixedDate)
         #expect(library.scenarios.count == 1)
-        #expect(library.activeScenario.name == "Scénario A")
+        #expect(library.activeScenario.name == Library.scenarioName(at: 0))
         #expect(library.activeScenarioID == Scenario.primaryID)
         #expect(library == Library(modifiedAt: fixedDate))
     }
@@ -150,7 +156,7 @@ private func failureReasons(_ outcome: GenerationOutcome) -> [String]? {
         let first = try #require(library.schedule?.placements.first)
         library.setLocked(true, placementID: first.id)
         let copy = try library.duplicateScenario(now: fixedDate)
-        #expect(copy.name == "Scénario B")
+        #expect(copy.name == Library.scenarioName(at: 1))
         #expect(library.activeScenarioID == copy.id)
         var other = try generated(seed: 99)
         other.generatedAt = fixedDate
@@ -161,7 +167,7 @@ private func failureReasons(_ outcome: GenerationOutcome) -> [String]? {
         let data = try library.encoded()
         let decoded = try Library.decode(data)
         #expect(decoded == library)
-        #expect(decoded.scenarios.map(\.name) == ["Scénario A", "Option du soir"])
+        #expect(decoded.scenarios.map(\.name) == [Library.scenarioName(at: 0), "Option du soir"])
         #expect(decoded.scenarios[0].schedule?.lockedIDs == [first.id])
         #expect(decoded.schedule == other)
 
@@ -185,7 +191,7 @@ private func failureReasons(_ outcome: GenerationOutcome) -> [String]? {
 
         let opened = try Library.decode(old)
         #expect(opened.scenarios.count == 1)
-        #expect(opened.activeScenario.name == "Scénario A")
+        #expect(opened.activeScenario.name == Library.scenarioName(at: 0))
         #expect(opened.schedule == current.schedule)
         #expect(opened.dataset == current.dataset)
         #expect(opened == current)
@@ -228,15 +234,15 @@ private func failureReasons(_ outcome: GenerationOutcome) -> [String]? {
         // Renaming to its own name, differently cased, is fine.
         try library.renameScenario(copy.id, to: "SCÉNARIO B")
         #expect(library.scenario(copy.id)?.name == "SCÉNARIO B")
-        #expect(library.nextScenarioName == "Scénario C")
+        #expect(library.nextScenarioName == Library.scenarioName(at: 2))
     }
 
     @Test func `duplicating another scenario names it as a copy`() throws {
         var library = try makeLibrary()
         let copy = try library.duplicateScenario(Scenario.primaryID, activate: false, now: fixedDate)
-        #expect(copy.name == "Scénario B")
+        #expect(copy.name == Library.scenarioName(at: 1))
         let second = try library.duplicateScenario(copy.id, activate: false, now: fixedDate)
-        #expect(second.name == "Scénario B (copie)")
+        #expect(second.name.hasPrefix(Library.scenarioName(at: 1)) && second.name != copy.name)
         #expect(library.activeScenarioID == Scenario.primaryID)
         #expect(library.scenario(second.id)?.schedule == library.schedule)
     }
@@ -367,7 +373,7 @@ private func failureReasons(_ outcome: GenerationOutcome) -> [String]? {
         let merged = local.merging(olderFormatCopy: remote)
         #expect(!merged.isFromOlderVersion)
         #expect(merged.scenarios.map(\.id) == local.scenarios.map(\.id))
-        #expect(merged.scenarios.map(\.name) == ["Scénario A", "Option du soir"])
+        #expect(merged.scenarios.map(\.name) == [Library.scenarioName(at: 0), "Option du soir"])
         #expect(merged.activeScenarioID == local.activeScenarioID)
         #expect(merged.schedule?.placements == edited.schedule?.placements)
         #expect(merged.scenario(secondary.id)?.schedule == secondary.schedule)
@@ -429,7 +435,7 @@ private func failureReasons(_ outcome: GenerationOutcome) -> [String]? {
         try local.saveAssignment(Assignment(title: "Lecture", kind: .reading, due: later))
 
         let merged = local.merging(olderFormatCopy: remote)
-        #expect(merged.scenarios.map(\.name) == ["Scénario A", "Option du matin"])
+        #expect(merged.scenarios.map(\.name) == [Library.scenarioName(at: 0), "Option du matin"])
         #expect(merged.lockedPlacements.isEmpty)
         #expect(merged.assignments == local.assignments)
     }

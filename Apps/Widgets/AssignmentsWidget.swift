@@ -58,17 +58,26 @@ nonisolated struct AssignmentsEntry: TimelineEntry {
             let day = calendar.date(byAdding: .day, value: days, to: today) ?? today
             return calendar.date(byAdding: .minute, value: minute, to: day) ?? day
         }
+        // Sample names follow the device language (gallery only).
+        let chemistry = String(localized: "Chimie générale", comment: "Exemple de cours (galerie de widgets)")
+        let literature = String(localized: "Littérature québécoise", comment: "Exemple de cours (galerie de widgets)")
+        let calculus = String(localized: "Calcul différentiel", comment: "Exemple de cours (galerie de widgets)")
+        let college = String(localized: "Cégep", comment: "Exemple de nom de calendrier (galerie de widgets)")
         let events = [
-            AgendaEvent(title: "Chimie générale", day: 0, startMinute: 510, endMinute: 630, calendar: "Cégep", colorIndex: 0),
-            AgendaEvent(title: "Littérature québécoise", day: 1, startMinute: 645, endMinute: 735, calendar: "Cégep", colorIndex: 1),
-            AgendaEvent(title: "Calcul différentiel", day: 2, startMinute: 795, endMinute: 915, calendar: "Cégep", colorIndex: 2),
+            AgendaEvent(title: chemistry, day: 0, startMinute: 510, endMinute: 630, calendar: college, colorIndex: 0),
+            AgendaEvent(title: literature, day: 1, startMinute: 645, endMinute: 735, calendar: college, colorIndex: 1),
+            AgendaEvent(title: calculus, day: 2, startMinute: 795, endMinute: 915, calendar: college, colorIndex: 2),
         ]
         let prefix = AssignmentCourse.agendaPrefix
         let assignments = [
-            Assignment(title: "Rapport de laboratoire", courseID: prefix + "Chimie générale", kind: .project, due: due(1, 23 * 60 + 59), weight: 15),
-            Assignment(title: "Examen 2", courseID: prefix + "Calcul différentiel", kind: .exam, due: due(3, 13 * 60 + 15), weight: 25),
-            Assignment(title: "Lire « Kamouraska »", courseID: prefix + "Littérature québécoise", kind: .reading, due: due(5, 10 * 60 + 45)),
-            Assignment(title: "Exercices 4.1 à 4.3", courseID: prefix + "Calcul différentiel", kind: .homework, due: due(6, 8 * 60)),
+            Assignment(title: String(localized: "Rapport de laboratoire", comment: "Exemple de travail (galerie de widgets)"),
+                       courseID: prefix + chemistry, kind: .project, due: due(1, 23 * 60 + 59), weight: 15),
+            Assignment(title: String(localized: "Examen 2", comment: "Exemple de travail (galerie de widgets)"),
+                       courseID: prefix + calculus, kind: .exam, due: due(3, 13 * 60 + 15), weight: 25),
+            Assignment(title: String(localized: "Lire « Kamouraska »", comment: "Exemple de travail (galerie de widgets)"),
+                       courseID: prefix + literature, kind: .reading, due: due(5, 10 * 60 + 45)),
+            Assignment(title: String(localized: "Exercices 4.1 à 4.3", comment: "Exemple de travail (galerie de widgets)"),
+                       courseID: prefix + calculus, kind: .homework, due: due(6, 8 * 60)),
         ]
         let library = Library(agenda: AgendaBook(events: events), assignments: assignments)
         return AssignmentsEntry(date: date, library: library, pending: library.pendingAssignments())
@@ -242,7 +251,11 @@ struct AssignmentsWidgetView: View {
             Spacer(minLength: 0)
             if entry.overdueCount > 0 {
                 // Une icône et un nombre : le retard ne repose pas sur le rouge.
-                Label("\(entry.overdueCount)", systemImage: "exclamationmark.circle.fill")
+                Label {
+                    Text(entry.overdueCount, format: .number)
+                } icon: {
+                    Image(systemName: "exclamationmark.circle.fill")
+                }
                     .foregroundStyle(renderingMode == .fullColor ? AnyShapeStyle(Palette.signal) : AnyShapeStyle(.primary))
                     .widgetAccentable()
             }
@@ -278,24 +291,33 @@ struct AssignmentsWidgetView: View {
     }
 
     private func dueLine(_ assignment: Assignment) -> String {
-        if assignment.isOverdue(at: entry.date) { return "En retard" }
+        if assignment.isOverdue(at: entry.date) {
+            return String(localized: "En retard", comment: "État d’un travail dont l’échéance est passée")
+        }
         return AssignmentWording.due(assignment.due, relativeTo: entry.date)
     }
 
     /// « 3 à remettre, 1 en retard ».
     private var countLine: String {
         let count = entry.pending.count
-        var line = "\(count) à remettre"
-        if entry.overdueCount > 0 { line += ", \(entry.overdueCount) en retard" }
-        return line
+        let overdue = entry.overdueCount
+        if overdue > 0 {
+            return String(localized: "\(count) à remettre, \(overdue) en retard",
+                          comment: "Widget : nombre de travaux à remettre, puis nombre en retard")
+        }
+        return String(localized: "\(count) à remettre", comment: "Widget : nombre de travaux à remettre")
     }
 
     /// Ce que VoiceOver lit : le nombre, puis le prochain travail, heures en
     /// toutes lettres.
     private var summary: String {
-        guard let first = entry.pending.first else { return "Rien à remettre" }
+        guard let first = entry.pending.first else {
+            return String(localized: "Rien à remettre", comment: "Aucun travail à remettre")
+        }
         let course = entry.library.assignmentCourse(first.courseID)?.name
-        return "\(countLine). Prochain\u{00A0}: \(AssignmentWording.spoken(first, course: course, now: entry.date))"
+        let spoken = AssignmentWording.spoken(first, course: course, now: entry.date)
+        return String(localized: "\(countLine). Prochain\u{00A0}: \(spoken)",
+                      comment: "VoiceOver, widget : le décompte, puis le prochain travail")
     }
 
     @ViewBuilder

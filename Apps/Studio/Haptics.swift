@@ -40,24 +40,29 @@ extension View {
     }
 }
 
-/// Spoken forms for VoiceOver: « de 8 h 30 à 10 h 30 » rather than the
-/// digits and dash shown on screen.
+/// Spoken forms for VoiceOver: « de 8 h 30 à 10 h 30 » (« from 8:30 AM to
+/// 10:30 AM ») rather than the digits and dash shown on screen.
 enum Spoken {
+    /// The time of day in the user's locale: « 8 h 30 », « 8:30 AM ».
     static func time(_ minute: Int) -> String {
-        let hours = minute / 60
-        let minutes = minute % 60
-        return minutes == 0 ? "\(hours) h" : "\(hours) h \(String(format: "%02d", minutes))"
+        let calendar = Calendar.current
+        let day = calendar.startOfDay(for: .now)
+        let date = calendar.date(byAdding: .minute, value: minute, to: day) ?? day
+        return date.formatted(date: .omitted, time: .shortened)
     }
 
     static func range(_ start: Int, _ end: Int) -> String {
-        "de \(time(start)) à \(time(end))"
+        String(localized: "de \(time(start)) à \(time(end))")
     }
 
     static func day(of event: AgendaEvent) -> String {
         if let date = event.date {
             return date.formatted(.dateTime.weekday(.wide).day().month(.wide))
         }
-        return "chaque \(Agenda.dayNames[event.day].lowercased())"
+        // Agenda days start on Monday (0); weekdaySymbols on Sunday.
+        let symbols = Calendar.current.weekdaySymbols
+        let name = symbols[(event.day + 1) % symbols.count]
+        return String(localized: "chaque \(name)")
     }
 
     /// One sentence for a whole event: title, when, where, and its state.
@@ -66,8 +71,8 @@ enum Spoken {
         if showsDay { parts.append(day(of: event)) }
         parts.append(range(event.startMinute, event.endMinute))
         if !event.location.isEmpty { parts.append(event.location) }
-        if event.allowsOverlap { parts.append("peut en chevaucher d’autres") }
-        if isConflicting { parts.append("en conflit") }
+        if event.allowsOverlap { parts.append(String(localized: "peut en chevaucher d’autres")) }
+        if isConflicting { parts.append(String(localized: "en conflit")) }
         return parts.joined(separator: ", ")
     }
 

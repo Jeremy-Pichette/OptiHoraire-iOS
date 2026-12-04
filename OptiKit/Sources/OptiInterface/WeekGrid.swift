@@ -84,9 +84,9 @@ public struct WeekGrid: View {
                 lessons: lessons, palette: palette, rotor: dayRotor,
                 onSelect: onSelect, actions: actionProvider)
         }
-        .accessibilityRotor(Text("Jours")) {
+        .accessibilityRotor(Text("Jours", bundle: .module, comment: "Rotor VoiceOver des jours de la semaine")) {
             ForEach(Array(Week.days), id: \.self) { day in
-                AccessibilityRotorEntry(Text(Week.dayNames[day]), id: day, in: dayRotor)
+                AccessibilityRotorEntry(Text(verbatim: Week.dayNames[day]), id: day, in: dayRotor)
             }
         }
     }
@@ -122,7 +122,7 @@ public struct WeekGrid: View {
             WeekDayHeader.sizer
             Color.clear.frame(width: 1, height: labelInset)
             ForEach(Array(stride(from: 0, to: Week.slotsPerDay, by: 2)), id: \.self) { slot in
-                Text(SpokenTime.clock(Week.firstMinute + slot * Week.minutesPerSlot))
+                Text(verbatim: SpokenTime.hourLabel(Week.firstMinute + slot * Week.minutesPerSlot))
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(Palette.secondaryStyle)
                     .fixedSize()
@@ -143,7 +143,7 @@ private struct WeekDayHeader: View {
     let day: Int
 
     static var sizer: some View {
-        Text(Week.shortDayNames[0])
+        Text(verbatim: Week.shortDayNames[0])
             .font(.subheadline.weight(.bold))
             .lineLimit(1)
             .padding(.bottom, 8)
@@ -159,10 +159,16 @@ private struct WeekDayHeader: View {
                 .frame(maxWidth: .infinity)
                 .padding(.bottom, 8)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(isToday ? "Aujourd’hui, \(Week.dayNames[day])" : Week.dayNames[day])
+                .accessibilityLabel(todayLabel(isToday: isToday, name: Week.dayNames[day]))
                 .accessibilityAddTraits(.isHeader)
         }
     }
+}
+
+/// A day heading as VoiceOver reads it: "Aujourd’hui, lundi"-style when it
+/// is today, the plain name otherwise.
+func todayLabel(isToday: Bool, name: String) -> Text {
+    isToday ? Text("Aujourd’hui, \(name)", bundle: .module, comment: "En-tête de jour lu par VoiceOver") : Text(verbatim: name)
 }
 
 /// A name that never truncates: the full word, the abbreviation, then the
@@ -173,9 +179,9 @@ struct DayName: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            Text(full).lineLimit(1).fixedSize()
-            Text(short).lineLimit(1).fixedSize()
-            Text(short).lineLimit(1).minimumScaleFactor(0.5)
+            Text(verbatim: full).lineLimit(1).fixedSize()
+            Text(verbatim: short).lineLimit(1).fixedSize()
+            Text(verbatim: short).lineLimit(1).minimumScaleFactor(0.5)
         }
     }
 }
@@ -264,7 +270,7 @@ struct GridEntry<Content: View>: View {
                     .contentShape(MinimumHitShape(minHeight: Metrics.minimumHitTarget))
             }
             .gridButtonStyle()
-            .accessibilityHint("Affiche les détails.")
+            .accessibilityHint(Text("Affiche les détails.", bundle: .module))
             .scheduleActions(actions)
         } else {
             content
@@ -472,12 +478,12 @@ private struct WeekDayList: View {
                     .filter { $0.day == day }
                     .sorted { ($0.start, $0.end) < ($1.start, $1.end) }
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(Week.dayNames[day])
+                    Text(verbatim: Week.dayNames[day])
                         .font(.title3.weight(.semibold))
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityRotorEntry(id: day, in: rotor)
                     if todays.isEmpty {
-                        Text("Aucune séance")
+                        Text("Aucune séance", bundle: .module)
                             .font(.subheadline)
                             .foregroundStyle(Palette.secondaryStyle)
                     }

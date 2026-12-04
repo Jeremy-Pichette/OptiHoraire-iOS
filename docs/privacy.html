@@ -3,25 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacy policy — OptiHoraire</title>
+<title>Privacy Policy — OptiHoraire</title>
 <meta name="description" content="OptiHoraire collects no data. What the app keeps, where, and how to erase it.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f2efe8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="style.css">
-<link rel="alternate" hreflang="fr-CA" href="confidentialite.html">
+<link rel="canonical" href="https://jeremy-pichette.github.io/OptiHoraire-iOS/privacy.html">
+<link rel="alternate" hreflang="fr-CA" href="https://jeremy-pichette.github.io/OptiHoraire-iOS/confidentialite.html">
+<link rel="alternate" hreflang="en" href="https://jeremy-pichette.github.io/OptiHoraire-iOS/privacy.html">
+<link rel="alternate" hreflang="x-default" href="https://jeremy-pichette.github.io/OptiHoraire-iOS/confidentialite.html">
 </head>
 <body>
 <div class="page">
 <a class="skip" href="#contenu">Skip to content</a>
 <header class="site">
-  <a class="brand" href="index.html"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect class="i" x="0" y="14.64" width="16.57" height="70.71"/><rect class="i" x="20.86" y="0" width="16.57" height="22.86"/><rect class="i" x="20.86" y="77.14" width="16.57" height="22.86"/><rect class="i" x="41.72" y="0" width="16.57" height="22.86"/><rect class="i" x="41.72" y="77.14" width="16.57" height="22.86"/><rect class="i" x="62.57" y="0" width="16.57" height="22.86"/><rect class="i" x="62.57" y="77.14" width="16.57" height="22.86"/><rect class="i" x="83.43" y="14.64" width="16.57" height="45.71"/><rect class="r" x="83.43" y="64.64" width="16.57" height="20.71"/></svg>OptiHoraire</a>
+  <a class="brand" href="en/index.html"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect class="i" x="0" y="14.64" width="16.57" height="70.71"/><rect class="i" x="20.86" y="0" width="16.57" height="22.86"/><rect class="i" x="20.86" y="77.14" width="16.57" height="22.86"/><rect class="i" x="41.72" y="0" width="16.57" height="22.86"/><rect class="i" x="41.72" y="77.14" width="16.57" height="22.86"/><rect class="i" x="62.57" y="0" width="16.57" height="22.86"/><rect class="i" x="62.57" y="77.14" width="16.57" height="22.86"/><rect class="i" x="83.43" y="14.64" width="16.57" height="45.71"/><rect class="r" x="83.43" y="64.64" width="16.57" height="20.71"/></svg>OptiHoraire</a>
   <nav class="site" aria-label="Pages">
     <ul>
-      <li><a href="index.html#english">About and support</a></li>
+      <li><a href="en/index.html">About and support</a></li>
       <li><a href="privacy.html" aria-current="page">Privacy</a></li>
-      <li><a href="accessibilite.html" hreflang="fr-CA">Accessibility (French)</a></li>
+      <li><a href="en/accessibility.html">Accessibility</a></li>
+    </ul>
+  </nav>
+  <nav class="lang" aria-label="Language">
+    <ul>
       <li><a href="confidentialite.html" lang="fr-CA" hreflang="fr-CA">Français</a></li>
+      <li><a href="privacy.html" lang="en" hreflang="en" aria-current="true">English</a></li>
     </ul>
   </nav>
 </header>
@@ -43,9 +51,10 @@
   <h2>What the app keeps</h2>
   <p>Only what you give it:</p>
   <ul>
-    <li>planning data: courses, teachers, rooms, students, enrolments, availability and generated timetables;</li>
-    <li>your schedule: events you enter or import (title, location, notes, day and times), the names of their source calendars, and the overlap setting;</li>
-    <li>your preferences: the chosen use (planning, schedule or both) and the timetable shown on the device.</li>
+    <li>planning data: courses, teachers, rooms, students, enrolments, availability, generated schedules, scenarios and locked sessions;</li>
+    <li>your agenda: events you enter or import (title, location, notes, day and times), the names of their source calendars, and the overlap setting;</li>
+    <li>your assignments and exams: title, course, type, due date, notes, weight and status (done or not);</li>
+    <li>your preferences: the chosen use (planning, agenda or both), the schedule shown on the device, and your reminder and Live Activity settings.</li>
   </ul>
   <p>This data may include people’s names (students, teachers). You remain responsible for what you enter and for having permission to do so.</p>
 
@@ -56,27 +65,30 @@
   <p>To keep your devices in step, the app copies your data and the chosen use to the iCloud key-value storage of your Apple Account. This copy is handled by Apple under its own <a href="https://www.apple.com/legal/privacy/">privacy policy</a>; only OptiHoraire on devices signed in to your account can read it. The developer can neither read nor retrieve it. If you don’t use iCloud, the data stays on the device.</p>
 
   <h2>Calendar access</h2>
-  <p>The app asks for access to your calendars only when you choose to import from Calendar. It then reads the calendars you select, over the next ten weeks, and copies into your schedule the title, location, notes, day and times of events that are not all-day. It never changes, creates or deletes anything in Calendar.</p>
+  <p>The app asks for access to your calendars only when you choose to import from Calendar. It then reads the calendars you select, over the next ten weeks, and copies into your agenda the title, location, notes, day and times of events that are not all-day. It never changes, creates or deletes anything in Calendar.</p>
   <p>You can revoke this access at any time: Settings › Privacy &amp; Security › Calendars on iPhone, iPad and Apple Vision Pro; System Settings › Privacy &amp; Security › Calendars on Mac. Apple TV and Apple Watch never access it.</p>
 
   <h2>Files</h2>
-  <p>The app opens only the files you choose (<code>.ics</code> schedules, <code>donnees.json</code> from the desktop version) and creates files only when you ask (PDF, <code>donnees.json</code>). What you do with them afterwards, such as sharing them, is up to you.</p>
+  <p>The app opens only the files you choose (<code>.ics</code> calendars, <code>donnees.json</code> from the desktop version) and creates files only when you ask (PDF, <code>donnees.json</code>). What you do with them afterwards, such as sharing them, is up to you.</p>
 
   <h2>Subscription</h2>
   <p>The OptiHoraire Plus and Pro subscriptions are sold and billed by Apple. Payment, your contact details and your purchase history are handled by Apple under its own policy. The app checks on the device, through Apple’s purchase services, whether a subscription is active; it sends nothing to the developer, who only receives sales reports from Apple that do not identify you.</p>
 
+  <h2>Reminders and Live Activity</h2>
+  <p>Class reminders and assignment reminders are local notifications scheduled on the device by the app; no notification server is used. The Live Activity on iPhone is started and updated by the app itself, without push notifications. Their content (course name, time, room, assignment title) may appear on the Lock Screen depending on your notification settings; you can turn them off in the app’s settings or in the system settings.</p>
+
   <h2>Siri, Shortcuts and widgets</h2>
-  <p>The “next class” and “today’s classes” actions read your timetable on the device to answer. Siri’s voice processing is handled by Apple under its own terms. Widgets read the same local data.</p>
+  <p>The “next class” and “today’s classes” actions read your schedule on the device to answer. Siri’s voice processing is handled by Apple under its own terms. The Next Class and Due widgets read the same local data.</p>
 
   <h2>Children</h2>
   <p>The app collects no personal information, including from children, and contains no ads.</p>
 
   <h2>Erasing your data</h2>
   <ul>
-    <li>One event: open it and choose “Supprimer l’événement” (Delete event).</li>
-    <li>An imported calendar: the app’s Réglages (Settings) › Calendriers › Retirer (Remove).</li>
-    <li>Everything: in Horaire généré (Generated timetable), Plus menu › “Tout effacer” (Erase all). This also replaces the iCloud copy, so it applies to all your devices.</li>
-    <li>Deleting the app removes its files from the device. Use “Tout effacer” first if you also want to empty the iCloud copy.</li>
+    <li>One event: open it and choose “Delete Event”.</li>
+    <li>An imported calendar: the app’s Settings › Calendars › Remove.</li>
+    <li>Everything: in Generated Schedule, More menu › “Erase All”. This also replaces the iCloud copy, so it applies to all your devices.</li>
+    <li>Deleting the app removes its files from the device. Use “Erase All” first if you also want to empty the iCloud copy.</li>
   </ul>
 
   <h2>Your rights</h2>
@@ -90,7 +102,7 @@
 </main>
 
 <footer class="site">
-  <p>© 2026 Jérémy Pichette · <a href="index.html#english">Home</a> · <a href="confidentialite.html" lang="fr-CA" hreflang="fr-CA">Politique en français</a></p>
+  <p>© 2026 Jérémy Pichette · <a href="en/">Home</a> · <a href="en/accessibility.html">Accessibility</a> · <a href="confidentialite.html" lang="fr-CA" hreflang="fr-CA">Politique en français</a></p>
 </footer>
 </div>
 </body>

@@ -6,8 +6,8 @@ public enum RoomKind: String, Codable, CaseIterable, Hashable, Sendable {
 
     public var label: String {
         switch self {
-        case .classroom: "Classe"
-        case .lab: "Laboratoire"
+        case .classroom: String(localized: "Classe", bundle: .module, comment: "Type de local")
+        case .lab: String(localized: "Laboratoire", bundle: .module, comment: "Type de local")
         }
     }
 }
@@ -177,17 +177,17 @@ public enum Priority: String, Codable, CaseIterable, Hashable, Sendable {
 
     public var label: String {
         switch self {
-        case .balanced: "Équilibrée"
-        case .fewerGaps: "Moins de trous"
-        case .spread: "Répartition"
+        case .balanced: String(localized: "Équilibrée", bundle: .module, comment: "Priorité de génération")
+        case .fewerGaps: String(localized: "Moins de trous", bundle: .module, comment: "Priorité de génération")
+        case .spread: String(localized: "Répartition", bundle: .module, comment: "Priorité de génération")
         }
     }
 
     public var summary: String {
         switch self {
-        case .balanced: "Compromis entre journées compactes et semaine régulière."
-        case .fewerGaps: "Regroupe les cours pour limiter l’attente entre deux séances."
-        case .spread: "Étale la charge de façon égale du lundi au vendredi."
+        case .balanced: String(localized: "Compromis entre journées compactes et semaine régulière.", bundle: .module)
+        case .fewerGaps: String(localized: "Regroupe les cours pour limiter l’attente entre deux séances.", bundle: .module)
+        case .spread: String(localized: "Étale la charge de façon égale du lundi au vendredi.", bundle: .module)
         }
     }
 

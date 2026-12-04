@@ -1,30 +1,37 @@
-OptiHoraire ne nécessite aucun compte ni connexion.
+OptiHoraire requires no account and no sign-in.
 
-Pour tester rapidement :
-1. Au premier lancement, choisissez « Les deux », puis Continuer.
-2. Onglet « Horaire généré » › menu Plus (⋯) › « Charger les données d’exemple ».
-3. Touchez « Générer » (⌘G sur Mac), puis « Générer » dans la feuille : l’horaire s’affiche.
-4. Onglet « Emploi du temps » › Importer › « Horaire généré » pour l’ajouter à l’agenda.
-   « Depuis Calendrier… » demande l’accès aux calendriers (lecture seule) ; rien n’est écrit.
-   Ces deux imports font partie d’OptiHoraire Plus : sans abonnement, l’offre s’affiche.
+The app is available in English and French; it follows the device language.
+Labels below are given in English, with the French label in parentheses.
 
-Apple TV et Apple Watch affichent les données synchronisées par iCloud (même compte) ;
-sur Apple TV, l’onglet « Générer » fonctionne aussi après le chargement des données sur un autre appareil.
-Siri : « Prochain cours dans OptiHoraire » (français).
+Quick test:
+1. On first launch, choose "Both" ("Les deux"), then Continue ("Continuer").
+2. "Generated Schedule" tab ("Horaire généré") › More menu (⋯) › "Load Sample Data"
+   ("Charger les données d’exemple").
+3. Tap "Generate" ("Générer"; ⌘G on Mac), then "Generate" in the sheet: the schedule appears.
+4. "Agenda" tab ("Emploi du temps") › Import ("Importer") › "Generated Schedule" to add it
+   to the agenda. "From Calendar…" ("Depuis Calendrier…") asks for calendar access
+   (read-only); nothing is written. Both imports are part of OptiHoraire Plus: without a
+   subscription, the offer appears.
 
-Gratuit : consultation, iCloud, emploi du temps de base (saisie, un calendrier .ics,
-chevauchements), planification jusqu’à 10 cours. Les données d’exemple (8 cours)
-restent sous cette limite.
-OptiHoraire Plus : calendriers de l’appareil, plusieurs calendriers importés, ajout de
-l’horaire généré, devoirs et examens, planification jusqu’à 40 cours.
-OptiHoraire Pro : tout Plus, planification illimitée et scénarios d’horaire.
-Mensuel ou annuel, essai gratuit de 14 jours.
-Écran d’abonnement : onglet « Réglages » › section « Abonnement » › « Découvrir Plus et Pro »
-(Mac : OptiHoraire › Réglages…, ⌘,). Il s’ouvre aussi depuis toute fonction réservée,
-par exemple en ajoutant un 11e cours. « Restaurer les achats » et « Utiliser un code » sont
-dans la même section. Testable avec un compte bac à sable.
+Apple TV and Apple Watch show the data synced through iCloud (same account); on Apple TV,
+the Generate tab also works once the data has been loaded on another device.
+Siri: ask for your next class in OptiHoraire (in French: "Prochain cours dans OptiHoraire").
 
-Aucune donnée n’est collectée : pas de serveur, pas d’analyse ; synchronisation par
-le stockage clé-valeur iCloud de l’utilisateur. Interface en français seulement.
+Free: viewing, iCloud, class reminders, basic agenda (manual entry, one .ics calendar,
+overlaps), planning with up to 10 courses. The sample data (8 courses) stays under this limit.
+OptiHoraire Plus: device calendars, several imported calendars, adding the generated
+schedule, assignments and exams (with reminders and the Due widget), the Live Activity on
+iPhone, planning with up to 40 courses.
+OptiHoraire Pro: everything in Plus, unlimited planning and schedule scenarios
+(compare scenarios, lock sessions).
+Monthly or yearly, 14-day free trial.
+Subscription screen: "Settings" tab ("Réglages") › "Subscription" section ("Abonnement") ›
+"Explore Plus and Pro" ("Découvrir Plus et Pro") (Mac: OptiHoraire › Settings…, ⌘,).
+It also opens from any locked feature, for example when adding an 11th course.
+"Restore Purchases" ("Restaurer les achats") and "Redeem Code" ("Utiliser un code") are in
+the same section. Testable with a sandbox account.
 
-Contact : Jérémy Pichette, jj.p1114@icloud.com
+No data is collected: no server, no analytics; sync uses the user's own iCloud key-value
+storage. Reminders are local notifications scheduled on the device.
+
+Contact: Jérémy Pichette, jj.p1114@icloud.com

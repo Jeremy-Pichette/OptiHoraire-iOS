@@ -29,6 +29,25 @@ jobs:
       - name: swift test
         run: swift test --package-path OptiKit
 
+  localization:
+    name: Traduction anglaise
+    runs-on: macos-26
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: XcodeGen
+        run: brew install xcodegen && xcodegen generate
+      - name: Extraire les textes de l’app
+        run: |
+          xcodebuild -exportLocalizations -project OptiHoraire.xcodeproj \
+            -localizationPath "$RUNNER_TEMP/l10n" -exportLanguage en \
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/export.log" 2>&1 || { tail -40 "$RUNNER_TEMP/export.log"; exit 1; }
+      - name: Textes sans traduction anglaise
+        run: python3 Tools/l10n_report.py "$RUNNER_TEMP/l10n"
+
   apps:
     name: ${{ matrix.name }}
     runs-on: macos-26

@@ -1,4 +1,6 @@
-OptiHoraire compose des horaires scolaires et vous aide à tenir votre propre emploi du temps. Au premier lancement, choisissez l’usage qui vous convient : générer des horaires, gérer votre emploi du temps, ou les deux. Ce choix se modifie en tout temps dans Réglages.
+OptiHoraire compose des horaires scolaires et vous aide à tenir votre propre emploi du temps. L’app est offerte en français et en anglais.
+
+Au premier lancement, choisissez l’usage qui vous convient : générer des horaires, gérer votre emploi du temps, ou les deux. Ce choix se modifie en tout temps dans Réglages.
 
 GÉNÉRER DES HORAIRES
 • Saisissez les cours (séances hebdomadaires, durée, classe ou laboratoire, groupes, capacité minimale), les enseignants, les locaux et les élèves avec leurs inscriptions.
@@ -6,13 +8,17 @@ GÉNÉRER DES HORAIRES
 • OptiHoraire construit plusieurs horaires valides et garde le meilleur selon la priorité choisie : équilibrée, moins de trous ou répartition égale. Un tirage reproductible redonne le même résultat.
 • Si aucun horaire n’est possible, l’app explique pourquoi.
 • Consultez l’horaire de l’établissement, d’un groupe, d’un élève, d’un enseignant ou d’un local, en grille ou en liste, et exportez-le en PDF.
+• Avec Pro : des scénarios d’horaire à comparer côte à côte, et des séances verrouillées qui gardent leur place quand vous régénérez le reste.
 • Échangez vos données avec la version de bureau grâce au fichier donnees.json.
 
 GÉRER MON EMPLOI DU TEMPS
 • Importez un fichier .ics, comme l’horaire fourni par votre école.
 • Importez les événements des calendriers de l’appareil que vous choisissez. OptiHoraire les lit sans jamais les modifier.
 • Ajoutez l’horaire généré et vos propres événements.
-• Décidez quoi faire quand deux événements se chevauchent : refuser, demander ou autoriser. Les conflits se règlent dans une liste.
+• Décidez quoi faire quand deux événements se chevauchent : refuser, demander ou autoriser.
+• Recevez un rappel avant chaque cours, avec l’heure et le local.
+• Devoirs et examens : échéances, rappels, retards en premier, widget « À remettre ».
+• Sur iPhone, l’Activité en direct montre la séance en cours et la suivante à l’écran verrouillé et dans la Dynamic Island.
 
 SUR TOUS VOS APPAREILS
 • iPhone et iPad, avec une barre latérale sur grand écran.
@@ -25,13 +31,13 @@ SUR TOUS VOS APPAREILS
 Les données passent d’un appareil à l’autre par votre compte iCloud.
 
 GRATUIT, PLUS ET PRO
-• Gratuit : consultation partout (semaine, widgets, Apple Watch, Apple TV, Siri), synchronisation iCloud, emploi du temps de base (événements saisis à la main, un calendrier .ics importé, chevauchements) et planification jusqu’à 10 cours.
-• OptiHoraire Plus : l’emploi du temps complet, avec les calendriers de l’appareil, plusieurs calendriers importés et l’ajout de l’horaire généré, et la planification jusqu’à 40 cours.
-• OptiHoraire Pro : tout Plus, et la planification sans limite de cours.
-Un abonnement couvre l’iPhone, l’iPad, le Mac, l’Apple Watch, l’Apple TV et l’Apple Vision Pro.
+• Gratuit : consultation partout (semaine, widgets, Apple Watch, Apple TV, Siri), synchronisation iCloud, rappels avant les cours, emploi du temps de base (événements saisis à la main, un calendrier .ics importé, chevauchements) et planification jusqu’à 10 cours.
+• OptiHoraire Plus : l’emploi du temps complet (calendriers de l’appareil, plusieurs calendriers importés, horaire généré), les devoirs et examens, l’Activité en direct et la planification jusqu’à 40 cours.
+• OptiHoraire Pro : tout Plus, la planification sans limite de cours et les scénarios.
+Un abonnement couvre tous vos appareils Apple.
 
 CONFIDENTIALITÉ
-Aucun compte, aucune publicité, aucun suivi. OptiHoraire ne collecte aucune donnée : tout reste sur vos appareils et dans votre propre iCloud, auquel le développeur n’a pas accès. L’interface est en français.
+Aucun compte, aucune publicité, aucun suivi. OptiHoraire ne collecte aucune donnée : tout reste sur vos appareils et dans votre propre iCloud, auquel le développeur n’a pas accès.
 
 ABONNEMENTS
 Plus et Pro sont offerts au mois ou à l’année, avec un essai gratuit de 14 jours pour un premier abonnement ; à la fin de l’essai, l’abonnement commence, sauf annulation au moins 24 heures avant. Plus peut être partagé avec votre groupe Partage familial. Le paiement est porté à votre compte Apple à la confirmation de l’achat. L’abonnement se renouvelle automatiquement au même prix, sauf s’il est annulé au moins 24 heures avant la fin de la période en cours. Gérez-le ou annulez-le dans les réglages de votre compte Apple.

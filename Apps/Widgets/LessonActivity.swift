@@ -97,9 +97,9 @@ struct LessonActivityPhase {
 
     var statusWord: String {
         switch kind {
-        case .now: "En cours"
-        case .upcoming: "À venir"
-        case .next: "Ensuite"
+        case .now: String(localized: "En cours", comment: "État : se déroule maintenant")
+        case .upcoming: String(localized: "À venir", comment: "État : commence bientôt")
+        case .next: String(localized: "Ensuite", comment: "État : ce qui suit")
         }
     }
 
@@ -114,33 +114,53 @@ struct LessonActivityPhase {
     /// « Fin à 10 h 30 », « Début à 8 h 30 ».
     func timeCaption(_ item: Item) -> String {
         switch kind {
-        case .now: "Fin à \(Self.time(item.end))"
-        case .upcoming: "Début à \(Self.time(item.start))"
+        case .now: String(localized: "Fin à \(Self.time(item.end))", comment: "Activité en direct : heure de fin")
+        case .upcoming: String(localized: "Début à \(Self.time(item.start))", comment: "Activité en direct : heure de début")
         case .next: "\(Self.time(item.start))–\(Self.time(item.end))"
         }
     }
 
     /// « Ensuite · 10 h 45 · Littérature · A-110 ».
     func followingLine(_ item: Item) -> String {
-        let place = item.place.isEmpty ? "" : " · \(item.place)"
-        return "Ensuite · \(Self.time(item.start)) · \(item.title)\(place)"
+        let start = Self.time(item.start)
+        if item.place.isEmpty {
+            return String(localized: "Ensuite · \(start) · \(item.title)",
+                          comment: "Activité en direct : ce qui suit (heure, titre)")
+        }
+        return String(localized: "Ensuite · \(start) · \(item.title) · \(item.place)",
+                      comment: "Activité en direct : ce qui suit (heure, titre, lieu)")
+    }
+
+    /// « Ensuite : Littérature, local A-110, à 10 h 45 », for VoiceOver.
+    static func spokenFollowing(_ item: Item) -> String {
+        String(localized: "Ensuite\u{00A0}: \(item.title)\(spokenPlace(item)), à \(time(item.start))",
+               comment: "VoiceOver : ce qui suit (titre, lieu précédé d’une virgule ou rien, heure)")
     }
 
     /// What VoiceOver reads, hours in full: « En cours : Chimie, local
     /// C-305, se termine à 10 h 30. Ensuite : … »
     var spokenSummary: String {
-        guard let item else { return "Journée terminée\u{00A0}: rien d’autre aujourd’hui." }
+        guard let item else {
+            return String(localized: "Journée terminée\u{00A0}: rien d’autre aujourd’hui.",
+                          comment: "VoiceOver, Activité en direct : plus rien aujourd’hui")
+        }
+        let place = Self.spokenPlace(item)
+        let start = Self.time(item.start)
+        let end = Self.time(item.end)
         var text: String
         switch kind {
         case .now:
-            text = "En cours\u{00A0}: \(item.title)\(Self.spokenPlace(item)), se termine à \(Self.time(item.end))"
+            text = String(localized: "En cours\u{00A0}: \(item.title)\(place), se termine à \(end)",
+                          comment: "VoiceOver : en cours (titre, lieu précédé d’une virgule ou rien, heure de fin)")
         case .upcoming:
-            text = "À venir\u{00A0}: \(item.title)\(Self.spokenPlace(item)), de \(Self.time(item.start)) à \(Self.time(item.end))"
+            text = String(localized: "À venir\u{00A0}: \(item.title)\(place), de \(start) à \(end)",
+                          comment: "VoiceOver : à venir (titre, lieu précédé d’une virgule ou rien, début, fin)")
         case .next:
-            text = "Ensuite\u{00A0}: \(item.title)\(Self.spokenPlace(item)), de \(Self.time(item.start)) à \(Self.time(item.end))"
+            text = String(localized: "Ensuite\u{00A0}: \(item.title)\(place), de \(start) à \(end)",
+                          comment: "VoiceOver : ce qui suit (titre, lieu précédé d’une virgule ou rien, début, fin)")
         }
         if let following {
-            text += ". Ensuite\u{00A0}: \(following.title)\(Self.spokenPlace(following)), à \(Self.time(following.start))"
+            text += ". " + Self.spokenFollowing(following)
         }
         return text + "."
     }
@@ -148,15 +168,25 @@ struct LessonActivityPhase {
     var spokenTime: String {
         guard let item else { return "" }
         switch kind {
-        case .now: return "Se termine à \(Self.time(item.end))"
-        case .upcoming: return "Commence à \(Self.time(item.start))"
-        case .next: return "De \(Self.time(item.start)) à \(Self.time(item.end))"
+        case .now:
+            return String(localized: "Se termine à \(Self.time(item.end))", comment: "VoiceOver : heure de fin")
+        case .upcoming:
+            return String(localized: "Commence à \(Self.time(item.start))", comment: "VoiceOver : heure de début")
+        case .next:
+            return String(localized: "De \(Self.time(item.start)) à \(Self.time(item.end))",
+                          comment: "VoiceOver : plage horaire (début, fin)")
         }
     }
 
     static func spokenPlace(_ item: Item) -> String {
         guard !item.place.isEmpty else { return "" }
-        return item.isCourse ? ", local \(item.place)" : ", \(item.place)"
+        return item.isCourse
+            ? String(localized: ", local \(item.place)", comment: "VoiceOver : le local d’un cours, ajouté après son titre")
+            : ", \(item.place)"
+    }
+
+    static var dayOverWord: String {
+        String(localized: "Journée terminée", comment: "Activité en direct : plus rien aujourd’hui")
     }
 
     static func time(_ date: Date) -> String {
@@ -381,7 +411,7 @@ private struct LessonIslandLeading: View {
         .padding(.leading, 4)
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(phase.item == nil ? "Journée terminée" : phase.statusWord)
+        .accessibilityLabel(phase.item == nil ? LessonActivityPhase.dayOverWord : phase.statusWord)
     }
 }
 
@@ -436,7 +466,7 @@ private struct LessonIslandCenter: View {
         }
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(phase.item.map { "\($0.title)\(LessonActivityPhase.spokenPlace($0))" } ?? "Journée terminée")
+        .accessibilityLabel(phase.item.map { "\($0.title)\(LessonActivityPhase.spokenPlace($0))" } ?? LessonActivityPhase.dayOverWord)
     }
 }
 
@@ -454,7 +484,7 @@ private struct LessonIslandBottom: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .privacySensitive(!following.isCourse)
-                    .accessibilityLabel("Ensuite\u{00A0}: \(following.title)\(LessonActivityPhase.spokenPlace(following)), à \(LessonActivityPhase.time(following.start))")
+                    .accessibilityLabel(LessonActivityPhase.spokenFollowing(following))
             }
         }
         .padding(.horizontal, 4)
@@ -475,7 +505,9 @@ private struct LessonCompactLeading: View {
         }
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(phase.item.map { "\(phase.statusWord)\u{00A0}: \($0.title)" } ?? "Journée terminée")
+        .accessibilityLabel(phase.item.map {
+            String(localized: "\(phase.statusWord)\u{00A0}: \($0.title)", comment: "VoiceOver : état, puis titre")
+        } ?? LessonActivityPhase.dayOverWord)
     }
 }
 
@@ -520,7 +552,7 @@ private struct LessonMinimal: View {
         }
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(phase.item.map { "\($0.title), \(phase.spokenTime.lowercased())" } ?? "Journée terminée")
+        .accessibilityLabel(phase.item.map { "\($0.title), \(phase.spokenTime)" } ?? LessonActivityPhase.dayOverWord)
     }
 }
 #endif

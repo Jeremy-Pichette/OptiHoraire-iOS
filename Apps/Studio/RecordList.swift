@@ -43,8 +43,8 @@ enum RecordSort: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .name: "Nom"
-        case .identifier: "Identifiant"
+        case .name: String(localized: "Nom")
+        case .identifier: String(localized: "Identifiant")
         }
     }
 }
@@ -125,7 +125,7 @@ struct RecordList<Record: Identifiable & Searchable, Row: View, Editor: View>: V
                     Text(alert ?? "")
                 }
                 .confirmationDialog(
-                    "Supprimer \(PlanningSpeech.count(pendingDeletion.count, "élément", "éléments"))\u{00A0}?",
+                    "Supprimer \(pendingDeletion.count) éléments\u{00A0}?",
                     isPresented: Binding(get: { !pendingDeletion.isEmpty }, set: { if !$0 { pendingDeletion = [] } }),
                     titleVisibility: .visible
                 ) {
@@ -226,7 +226,7 @@ struct RecordList<Record: Identifiable & Searchable, Row: View, Editor: View>: V
             Button("Modifier", systemImage: "pencil") { open(record) }
         }
         if !ids.isEmpty {
-            Button(ids.count == 1 ? "Supprimer" : "Supprimer \(PlanningSpeech.count(ids.count, "élément", "éléments"))",
+            Button(ids.count == 1 ? String(localized: "Supprimer") : String(localized: "Supprimer \(ids.count) éléments"),
                    systemImage: "trash", role: .destructive) {
                 requestDelete(ids)
             }
@@ -245,7 +245,7 @@ struct RecordList<Record: Identifiable & Searchable, Row: View, Editor: View>: V
                 }
                 .disabled(selection.isEmpty)
                 .keyboardShortcut(.delete, modifiers: .command)
-                .accessibilityInputLabels(["Supprimer", "Supprimer la sélection"])
+                .accessibilityInputLabels([Text("Supprimer"), Text("Supprimer la sélection")])
             } else {
                 addButton
             }
@@ -257,7 +257,7 @@ struct RecordList<Record: Identifiable & Searchable, Row: View, Editor: View>: V
         #if !os(macOS)
         if !records.isEmpty {
             ToolbarItem(placement: .topBarLeading) {
-                Button(editMode.isEditing ? "OK" : "Sélectionner") {
+                Button(editMode.isEditing ? String(localized: "OK") : String(localized: "Sélectionner")) {
                     selection = []
                     editMode = editMode.isEditing ? .inactive : .active
                 }
@@ -272,7 +272,7 @@ struct RecordList<Record: Identifiable & Searchable, Row: View, Editor: View>: V
             .disabled(addBlockedReason != nil)
             .help(addBlockedReason ?? (isAtLimit ? limit?.addHint(count: records.count) ?? newLabel : newLabel))
             .accessibilityHint(isAtLimit ? limit?.addHint(count: records.count) ?? "" : "")
-            .accessibilityInputLabels(["Ajouter", newLabel])
+            .accessibilityInputLabels([Text("Ajouter"), Text(newLabel)])
     }
 
     private var sortMenu: some View {
@@ -286,7 +286,7 @@ struct RecordList<Record: Identifiable & Searchable, Row: View, Editor: View>: V
             Label("Trier", systemImage: "arrow.up.arrow.down")
         }
         .help("Trier par \(sort.label.lowercased())")
-        .accessibilityInputLabels(["Trier", "Trier par"])
+        .accessibilityInputLabels([Text("Trier"), Text("Trier par")])
     }
 
     // MARK: Data
@@ -320,7 +320,7 @@ struct RecordList<Record: Identifiable & Searchable, Row: View, Editor: View>: V
     /// « É » and « E » share a header, as in Contacts.
     private static func initial(of record: Record) -> String {
         guard let first = record.sortName.first else { return "#" }
-        let letter = String(first).folding(options: [.diacriticInsensitive, .caseInsensitive], locale: PlanningSpeech.locale).uppercased()
+        let letter = String(first).folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current).uppercased()
         return letter.first?.isLetter == true ? letter : "#"
     }
 
@@ -375,7 +375,7 @@ struct RecordList<Record: Identifiable & Searchable, Row: View, Editor: View>: V
         if !failures.isEmpty {
             alert = failures.joined(separator: "\n")
         } else if removed > 1 {
-            AccessibilityNotification.Announcement("\(PlanningSpeech.count(removed, "élément supprimé", "éléments supprimés"))").post()
+            AccessibilityNotification.Announcement(String(localized: "\(removed) éléments supprimés")).post()
         }
         #if !os(macOS)
         if records.isEmpty { editMode = .inactive }
