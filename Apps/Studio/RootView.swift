@@ -18,6 +18,9 @@ struct RootView: View {
     @Environment(Entitlements.self) private var entitlements
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
     @SceneStorage("destination") private var destination: Destination = .agenda
     @AppStorage("tabCustomization") private var customization = TabViewCustomization()
 
@@ -92,14 +95,17 @@ struct RootView: View {
                         TeachersScreen()
                     }
                     .customizationID("onglet.enseignants")
+                    .defaultVisibility(secondaryTabVisibility, for: .tabBar)
                     Tab("Locaux", systemImage: "door.left.hand.open", value: Destination.rooms) {
                         RoomsScreen()
                     }
                     .customizationID("onglet.locaux")
+                    .defaultVisibility(secondaryTabVisibility, for: .tabBar)
                     Tab("Élèves", systemImage: "graduationcap", value: Destination.students) {
                         StudentsScreen()
                     }
                     .customizationID("onglet.eleves")
+                    .defaultVisibility(secondaryTabVisibility, for: .tabBar)
                 }
                 .customizationID("section.donnees")
             }
@@ -107,9 +113,22 @@ struct RootView: View {
                 SettingsScreen()
             }
             .customizationID("onglet.reglages")
+            .defaultVisibility(secondaryTabVisibility, for: .tabBar)
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabViewCustomization($customization)
+    }
+
+    /// Barre d’onglets large (iPad, iPhone Duo déplié) : elle affiche tous
+    /// les onglets côte à côte et les tasse. On n’y garde que les principaux ;
+    /// les autres restent dans la barre latérale et la personnalisation.
+    /// Sur iPhone (largeur compacte), rien ne change.
+    private var secondaryTabVisibility: Visibility {
+        #if os(iOS)
+        horizontalSizeClass == .regular ? .hidden : .automatic
+        #else
+        .automatic
+        #endif
     }
 
     /// Travaux en retard, pour la pastille de l’onglet.
