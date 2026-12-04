@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import OptiInterface
 
@@ -19,6 +20,7 @@ struct OptiHoraireMacApp: App {
                 .environment(entitlements)
                 .screenshotSupport()
                 .frame(minWidth: 820, minHeight: 560)
+                .onAppear(perform: ScreenshotWindow.fit)
         }
         .defaultSize(width: 1240, height: 820)
         .windowToolbarStyle(.unified)
@@ -101,5 +103,38 @@ private struct HelpView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// Captures App Store : avec `-screenshots`, la fenêtre prend la plus grande
+/// taille Mac acceptée par App Store Connect (16:10) qui tient à l’écran,
+/// pour que la capture n’ait ni bandes ni déformation.
+private enum ScreenshotWindow {
+    /// Tailles acceptées, en pixels, de la plus grande à la plus petite.
+    private static let accepted: [CGSize] = [
+        CGSize(width: 2880, height: 1800), CGSize(width: 2560, height: 1600),
+        CGSize(width: 1440, height: 900), CGSize(width: 1280, height: 800),
+    ]
+
+    static func fit() {
+        guard ScreenshotSupport.isActive else { return }
+        Task { @MainActor in
+            // Laisse à la fenêtre le temps de s’afficher.
+            try? await Task.sleep(for: .milliseconds(300))
+            guard let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }),
+                  let visible = (window.screen ?? NSScreen.main)?.visibleFrame
+            else { return }
+            let scale = window.backingScaleFactor
+            let size = accepted
+                .map { CGSize(width: $0.width / scale, height: $0.height / scale) }
+                .first { $0.width <= visible.width && $0.height <= visible.height }
+                ?? {
+                    // Écran trop petit : le plus grand 16:10 qui tient.
+                    let width = min(visible.width, visible.height * 1.6).rounded(.down)
+                    return CGSize(width: width, height: (width / 1.6).rounded(.down))
+                }()
+            let origin = CGPoint(x: visible.midX - size.width / 2, y: visible.midY - size.height / 2)
+            window.setFrame(NSRect(origin: origin, size: size), display: true)
+        }
     }
 }

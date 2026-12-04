@@ -20,8 +20,13 @@ on:
         description: "Régler l’horloge de la machine au mercredi 9 décembre 2026, 10 h (heure de l’Est)"
         type: boolean
         default: true
+      refaire:
+        description: "Appareils à capturer dans ce flux"
+        type: choice
+        options: [tout, vision-pro-et-mac, rien]
+        default: tout
       reprendre_run:
-        description: "Assembler seulement : numéro d’un flux précédent dont on reprend les parties (laisser vide pour tout refaire)"
+        description: "Numéro d’un flux précédent dont les captures complètent celles-ci (facultatif)"
         type: string
         default: ""
 
@@ -36,10 +41,37 @@ env:
   DATE_UTC: "120915002026.00"
 
 jobs:
+  # Liste des appareils (simulateurs) à capturer, selon « refaire ».
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      cibles: ${{ steps.liste.outputs.cibles }}
+    steps:
+      - id: liste
+        env:
+          REFAIRE: ${{ inputs.refaire || 'tout' }}
+        run: |
+          python3 -I - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os
+          cibles = [
+              {"dossier": "iPhone 6,9 po", "partie": "iphone-69", "appareil": "iPhone 17 Pro Max", "runtime": "iOS", "bibliotheque": True},
+              {"dossier": "iPhone 6,3 po", "partie": "iphone-63", "appareil": "iPhone 17 Pro", "runtime": "iOS"},
+              {"dossier": "iPad 13 po", "partie": "ipad-13", "appareil": "iPad Pro 13-inch (M5)", "runtime": "iOS"},
+              {"dossier": "Apple Vision Pro", "partie": "vision-pro", "appareil": "Apple Vision Pro", "runtime": "xrOS", "plateforme": "visionOS"},
+          ]
+          refaire = os.environ["REFAIRE"]
+          if refaire == "rien":
+              cibles = []
+          elif refaire == "vision-pro-et-mac":
+              cibles = [c for c in cibles if c["partie"] == "vision-pro"]
+          print("cibles=" + json.dumps(cibles, ensure_ascii=False))
+          PY
+
   # iPhone (6,9 po et 6,3 po), iPad 13 po et Apple Vision Pro : la même app,
   # la même cible de tests UI.
   appareils:
-    if: ${{ !inputs.reprendre_run }}
+    needs: plan
+    if: ${{ needs.plan.outputs.cibles != '[]' }}
     name: ${{ matrix.cible.dossier }} (${{ matrix.langue }})
     runs-on: macos-26
     timeout-minutes: 75
@@ -47,25 +79,7 @@ jobs:
       fail-fast: false
       matrix:
         langue: [fr-CA, en-US]
-        cible:
-          - dossier: "iPhone 6,9 po"
-            partie: iphone-69
-            appareil: "iPhone 17 Pro Max"
-            runtime: iOS
-            bibliotheque: true
-          - dossier: "iPhone 6,3 po"
-            partie: iphone-63
-            appareil: "iPhone 17 Pro"
-            runtime: iOS
-          - dossier: "iPad 13 po"
-            partie: ipad-13
-            appareil: "iPad Pro 13-inch (M5)"
-            runtime: iOS
-          - dossier: "Apple Vision Pro"
-            partie: vision-pro
-            appareil: "Apple Vision Pro"
-            runtime: xrOS
-            plateforme: visionOS
+        cible: ${{ fromJSON(needs.plan.outputs.cibles) }}
         # Ajoute aux combinaisons de chaque langue les arguments de xcodebuild.
         include:
           - langue: fr-CA
@@ -130,8 +144,27 @@ jobs:
       - name: Captures
         run: |
           set -o pipefail
-          mkdir -p "brut/${{ matrix.langue }}/${{ matrix.cible.dossier }}"
-          TEST_RUNNER_CAPTURES_DIR="$GITHUB_WORKSPACE/brut/${{ matrix.langue }}/${{ matrix.cible.dossier }}" \
+          DIR="$GITHUB_WORKSPACE/brut/${{ matrix.langue }}/${{ matrix.cible.dossier }}"
+          mkdir -p "$DIR"
+          # Apple Vision Pro : le test dépose <nom>.demande, on répond par
+          # <nom>.png pris avec simctl (XCUIScreen y rend 1 × 1 pixel).
+          if [ "${{ matrix.cible.runtime }}" = xrOS ]; then
+            (
+              while true; do
+                for demande in "$DIR"/*.demande; do
+                  [ -e "$demande" ] || continue
+                  nom=$(basename "$demande" .demande)
+                  if xcrun simctl io "$UDID" screenshot --type=png "$DIR/.$nom.png" >/dev/null 2>&1; then
+                    mv "$DIR/.$nom.png" "$DIR/$nom.png"
+                  fi
+                  rm -f "$demande"
+                done
+                sleep 0.5
+              done
+            ) &
+            echo "VEILLEUR=$!" >> "$GITHUB_ENV"
+          fi
+          TEST_RUNNER_CAPTURES_DIR="$DIR" \
           xcodebuild test-without-building \
             -project OptiHoraire.xcodeproj \
             -scheme OptiHoraireCaptures \
@@ -143,6 +176,10 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | xcbeautify --renderer github-actions \
             || echo "::warning::Certains tests de capture ont échoué ; les captures obtenues sont conservées."
+          [ -z "${VEILLEUR:-}" ] || kill "$VEILLEUR" 2>/dev/null || true
+          rm -f "$DIR"/*.demande
+          ls -la "$DIR"
+          file "$DIR"/*.png 2>/dev/null || true
       - name: Horloge rétablie
         if: always() && inputs.figer_horloge
         run: |
@@ -195,7 +232,7 @@ jobs:
   apple-tv:
     name: Apple TV (${{ matrix.langue }})
     needs: appareils
-    if: ${{ always() && !inputs.reprendre_run }}
+    if: ${{ always() && (inputs.refaire || 'tout') == 'tout' }}
     runs-on: macos-26
     timeout-minutes: 60
     strategy:
@@ -294,7 +331,7 @@ jobs:
   apple-watch:
     name: Apple Watch (${{ matrix.langue }})
     needs: appareils
-    if: ${{ always() && !inputs.reprendre_run }}
+    if: ${{ always() && (inputs.refaire || 'tout') == 'tout' }}
     runs-on: macos-26
     timeout-minutes: 45
     strategy:
@@ -380,7 +417,7 @@ jobs:
   # une équipe. Au mieux : l’automatisation de l’interface peut être
   # refusée sur la machine de la CI.
   mac:
-    if: ${{ !inputs.reprendre_run }}
+    if: ${{ (inputs.refaire || 'tout') != 'rien' }}
     name: Mac (${{ matrix.langue }})
     runs-on: macos-26
     timeout-minutes: 60
@@ -418,6 +455,23 @@ jobs:
       - name: Automatisation de l’interface
         run: |
           sudo automationmodetool enable-automationmode-without-authentication || true
+      - name: Écran plus grand (si la machine le permet)
+        continue-on-error: true
+        run: |
+          system_profiler SPDisplaysDataType | grep -iE "resolution|retina|display" || true
+          brew install displayplacer >/dev/null 2>&1 || exit 0
+          displayplacer list | tee "$RUNNER_TEMP/ecrans.txt" | grep -E "Persistent screen id|Resolution:|res:" | head -40 || true
+          ID=$(awk '/Persistent screen id:/ {print $4; exit}' "$RUNNER_TEMP/ecrans.txt")
+          [ -n "$ID" ] || exit 0
+          # La plus grande définition 16:10 offerte d’au moins 1440 × 900.
+          MODE=$(grep -oE "res:[0-9]+x[0-9]+ hz:[0-9]+ color_depth:[0-9]+( scaling:on)?" "$RUNNER_TEMP/ecrans.txt" \
+            | awk -F'[: x]' '{w=$2; h=$3; if (w*10 == h*16 && w >= 1440) print w*h, $0}' | sort -rn | head -1 | cut -d' ' -f2-)
+          if [ -n "$MODE" ]; then
+            displayplacer "id:$ID $MODE origin:(0,0) degree:0" || true
+          else
+            echo "Aucun mode 16:10 d’au moins 1440 × 900 : écran conservé."
+          fi
+          system_profiler SPDisplaysDataType | grep -iE "resolution" || true
       - name: Horloge figée
         if: inputs.figer_horloge
         run: |
@@ -481,10 +535,30 @@ jobs:
     permissions:
       actions: read
     steps:
-      - uses: actions/download-artifact@v4
+      # Captures d’un flux précédent (facultatif), puis celles de ce flux par-dessus.
+      - name: Base (parties du flux repris)
+        if: inputs.reprendre_run
+        continue-on-error: true
+        uses: actions/download-artifact@v4
         with:
-          run-id: ${{ inputs.reprendre_run || github.run_id }}
+          run-id: ${{ inputs.reprendre_run }}
           github-token: ${{ github.token }}
+          pattern: partie-*
+          merge-multiple: true
+          path: brut
+      - name: Base (paquet final du flux repris)
+        if: inputs.reprendre_run
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.reprendre_run }}
+          github-token: ${{ github.token }}
+          name: captures-app-store
+          path: brut
+      - name: Parties de ce flux
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
           pattern: partie-*
           merge-multiple: true
           path: brut
@@ -501,14 +575,23 @@ jobs:
               "iPad 13 po": (2064, 2752), "Apple Vision Pro": (3840, 2160),
               "Apple TV": (3840, 2160), "Apple Watch": (416, 496), "Mac": (2880, 1800),
           }
+          MAC_SIZES = [(2880, 1800), (2560, 1600), (1440, 900), (1280, 800)]
           brut, out = pathlib.Path("brut"), pathlib.Path("captures")
           for src in sorted(brut.glob("*/*/*.png")):
               lang, device = src.parent.parent.name, src.parent.name
               if device not in SIZES:
                   print(f"::warning::Dossier inconnu : {lang}/{device}")
                   continue
-              W, H = SIZES[device]
               image = Image.open(src).convert("RGBA")
+              # Une image minuscule ou d’une seule couleur est une capture ratée.
+              if min(image.size) < 100 or all(lo == hi for lo, hi in image.convert("RGB").getextrema()):
+                  print(f"::warning::Capture vide ignorée : {src} ({image.width}×{image.height})")
+                  continue
+              W, H = SIZES[device]
+              if device == "Mac":
+                  # La plus grande taille Mac acceptée que la source couvre sans agrandir,
+                  # sinon la plus petite (1280 × 800).
+                  W, H = next(((mw, mh) for mw, mh in MAC_SIZES if image.width >= mw and image.height >= mh), MAC_SIZES[-1])
               background = Image.new("RGBA", image.size, "white")
               image = Image.alpha_composite(background, image).convert("RGB")
               w, h = image.size

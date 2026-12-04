@@ -224,7 +224,26 @@ final class ScreenshotTests: XCTestCase {
     }
 
     @MainActor private func capture(_ name: String, app: XCUIApplication) {
-        #if os(macOS)
+        let folder: URL? = ProcessInfo.processInfo.environment["CAPTURES_DIR"]
+            .flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
+        if let folder {
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+
+        #if os(visionOS)
+        // Sur Apple Vision Pro, XCUIScreen rend une image de 1 × 1 pixel. On
+        // demande la capture au workflow, qui la prend avec `simctl io
+        // screenshot` ; sans réponse, on se rabat sur la fenêtre.
+        if let folder, let png = requestSimulatorScreenshot(name, in: folder) {
+            let attachment = XCTAttachment(contentsOfFile: png)
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            return
+        }
+        let window = app.windows.firstMatch
+        let screenshot = window.exists ? window.screenshot() : XCUIScreen.main.screenshot()
+        #elseif os(macOS)
         let window = app.windows.firstMatch
         let screenshot = window.exists ? window.screenshot() : XCUIScreen.main.screenshot()
         #else
@@ -236,10 +255,26 @@ final class ScreenshotTests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
 
-        if let directory = ProcessInfo.processInfo.environment["CAPTURES_DIR"], !directory.isEmpty {
-            let folder = URL(fileURLWithPath: directory, isDirectory: true)
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        if let folder {
             try? screenshot.pngRepresentation.write(to: folder.appendingPathComponent("\(name).png"))
         }
     }
+
+    #if os(visionOS)
+    /// Dépose `<nom>.demande` dans le dossier des captures et attend que le
+    /// workflow y écrive `<nom>.png` (20 s au plus).
+    @MainActor private func requestSimulatorScreenshot(_ name: String, in folder: URL) -> URL? {
+        let request = folder.appendingPathComponent("\(name).demande")
+        let png = folder.appendingPathComponent("\(name).png")
+        try? FileManager.default.removeItem(at: png)
+        guard (try? Data().write(to: request)) != nil else { return nil }
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline {
+            if FileManager.default.fileExists(atPath: png.path) { return png }
+            pause(0.25)
+        }
+        try? FileManager.default.removeItem(at: request)
+        return nil
+    }
+    #endif
 }
