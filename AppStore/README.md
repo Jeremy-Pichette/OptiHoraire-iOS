@@ -200,7 +200,7 @@ saisie, génération, import, achat de l’abonnement) se font avec elle.
 | Texte plus grand | à vérifier | à vérifier | n/a | à vérifier | à vérifier | à vérifier |
 | Interface sombre | **oui** (couleurs système, icône sombre) | **oui** | **oui** | **oui** | **oui** (`UIUserInterfaceStyle Automatic`) | à vérifier |
 | Différencier sans couleur | à vérifier | à vérifier | à vérifier | à vérifier | à vérifier | à vérifier |
-| Contraste suffisant | à vérifier | à vérifier | à vérifier | à vérifier | à vérifier | à vérifier |
+| Contraste suffisant | **oui** (mesuré) | **oui** (mesuré) | **oui** (mesuré) | **oui** (mesuré) | à vérifier | à vérifier |
 | Réduire les animations | à vérifier | à vérifier | à vérifier | à vérifier | à vérifier | à vérifier |
 | Sous-titres | **Non** (aucun contenu vidéo ou audio) | Non | Non | Non | Non | Non |
 | Audiodescription | **Non** (sans objet) | Non | Non | Non | Non | Non |
@@ -220,8 +220,15 @@ fondus avec « Réduire les animations ».
   d’abonnement) sur chaque appareil ; Apple TV et Apple Watch compris.
 - Texte plus grand : AX5 sur iPhone/iPad, aucune information vitale tronquée
   (grille de la semaine, widget, montre).
-- Contraste : 4,5:1 pour le texte, en clair et en sombre, couleurs de cours
-  comprises (le jaune et le menthe de `Palette` sont les plus à risque).
+- Contraste : mesuré le 5 décembre 2026 (formule WCAG 2.x), en clair, en
+  sombre et avec « Augmenter le contraste ». Les 8 couleurs de cours servent
+  de marques (pastilles, filets, pictogrammes), jamais de texte : minimum
+  3,83:1 sur fond groupé clair (sarcelle), exigé 3:1. Texte des blocs teintés :
+  minimum 9,51:1 ; texte secondaire (`Palette.secondaryText`) sur bloc teinté :
+  minimum 5,77:1 ; rouge de signal en texte : minimum 5,37:1 ; exigé 4,5:1.
+  Apple Watch (lavis de couleur à 35 % sur noir) : texte 12:1, secondaire
+  5,4:1, pictogrammes 4:1. Reste à voir : Apple TV et le verre de Vision Pro,
+  dont le fond varie avec la pièce.
 - Contrôle vocal : chaque bouton atteignable par son nom ou par « Afficher
   les numéros ».
 - Réduire les animations : aucune translation restante.
