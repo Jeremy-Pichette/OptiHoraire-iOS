@@ -18,9 +18,6 @@ struct RootView: View {
     @Environment(Entitlements.self) private var entitlements
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    #endif
     @SceneStorage("destination") private var destination: Destination = .agenda
     /// Barre étroite : la liste ouverte dans l’onglet « Données ».
     @SceneStorage("donnees") private var dataSection: Destination = .courses
@@ -37,7 +34,6 @@ struct RootView: View {
                         fitDataDestination()
                     }
                     .onChange(of: mode) { _, mode in fixDestination(for: mode) }
-                    .onChange(of: usesCompactTabs) { fitDataDestination() }
                     .transition(.opacity)
             } else {
                 ModeChooser()
@@ -130,11 +126,13 @@ struct RootView: View {
         .tabViewCustomization($customization)
     }
 
-    /// Barre d’onglets étroite (iPhone, y compris l’iPhone Duo) : cinq
-    /// onglets au plus. iPad, Mac et Vision Pro gardent la barre latérale.
+    /// Barre d’onglets d’iPhone : cinq onglets au plus. Selon l’appareil et
+    /// non la classe de taille : l’iPhone Duo déplié se dit « régulier » mais
+    /// garde la barre d’iPhone, qui tassait alors les neuf onglets. iPad, Mac
+    /// et Vision Pro gardent la barre latérale.
     private var usesCompactTabs: Bool {
         #if os(iOS)
-        horizontalSizeClass == .compact
+        UIDevice.current.userInterfaceIdiom == .phone
         #else
         false
         #endif
