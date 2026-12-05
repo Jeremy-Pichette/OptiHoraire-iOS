@@ -8,7 +8,7 @@ GÉNÉRER DES HORAIRES
 • OptiHoraire construit plusieurs horaires valides et garde le meilleur selon la priorité choisie : équilibrée, moins de trous ou répartition égale. Un tirage reproductible redonne le même résultat.
 • Si aucun horaire n’est possible, l’app explique pourquoi.
 • Consultez l’horaire de l’établissement, d’un groupe, d’un élève, d’un enseignant ou d’un local, en grille ou en liste, et exportez-le en PDF.
-• Avec Pro : des scénarios d’horaire à comparer côte à côte, et des séances verrouillées qui gardent leur place quand vous régénérez le reste.
+• Des scénarios d’horaire à comparer côte à côte, et des séances verrouillées qui gardent leur place quand vous régénérez le reste.
 • Échangez vos données avec la version de bureau grâce au fichier donnees.json.
 
 GÉRER MON EMPLOI DU TEMPS
@@ -30,16 +30,10 @@ SUR TOUS VOS APPAREILS
 • Siri et Raccourcis : « Prochain cours dans OptiHoraire ».
 Les données passent d’un appareil à l’autre par votre compte iCloud.
 
-GRATUIT, PLUS ET PRO
-• Gratuit : consultation partout (semaine, widgets, Apple Watch, Apple TV, Siri), synchronisation iCloud, rappels avant les cours, emploi du temps de base (événements saisis à la main, un calendrier .ics importé, chevauchements) et planification jusqu’à 10 cours.
-• OptiHoraire Plus : l’emploi du temps complet (calendriers de l’appareil, plusieurs calendriers importés, horaire généré), les devoirs et examens, l’Activité en direct et la planification jusqu’à 40 cours.
-• OptiHoraire Pro : tout Plus, la planification sans limite de cours et les scénarios.
-Un abonnement couvre tous vos appareils Apple.
+GRATUIT
+Toutes les fonctions sont offertes gratuitement, sur tous vos appareils Apple.
 
 CONFIDENTIALITÉ
 Aucun compte, aucune publicité, aucun suivi. OptiHoraire ne collecte aucune donnée : tout reste sur vos appareils et dans votre propre iCloud, auquel le développeur n’a pas accès.
-
-ABONNEMENTS
-Plus et Pro sont offerts au mois ou à l’année, avec un essai gratuit de 14 jours pour un premier abonnement ; à la fin de l’essai, l’abonnement commence, sauf annulation au moins 24 heures avant. Plus peut être partagé avec votre groupe Partage familial. Le paiement est porté à votre compte Apple à la confirmation de l’achat. L’abonnement se renouvelle automatiquement au même prix, sauf s’il est annulé au moins 24 heures avant la fin de la période en cours. Gérez-le ou annulez-le dans les réglages de votre compte Apple.
 Conditions d’utilisation : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Politique de confidentialité : https://jeremy-pichette.github.io/OptiHoraire-iOS/confidentialite.html

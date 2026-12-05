@@ -35,6 +35,7 @@ private struct StorePromotions: ViewModifier {
         #else
         content
             .task {
+                guard SubscriptionSales.isEnabled else { return }
                 // Un achat commencé sur la fiche App Store : la feuille de
                 // paiement du système montre le prix et demande confirmation.
                 for await intent in PurchaseIntent.intents {

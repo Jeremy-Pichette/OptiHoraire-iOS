@@ -8,7 +8,7 @@ GENERATE SCHEDULES
 • OptiHoraire builds several valid schedules and keeps the best one for the priority you choose: balanced, fewer gaps, or an even spread. A fixed seed reproduces the same result.
 • When no schedule is possible, the app explains why.
 • View the schedule for the whole school, a section, a student, a teacher or a room, as a grid or a list, and export it as a PDF.
-• With Pro, try scenarios: keep several versions of the schedule, compare them side by side, and lock sessions so they keep their day, time and room when you generate the rest again.
+• Try scenarios: keep several versions of the schedule, compare them side by side, and lock sessions so they keep their day, time and room when you generate the rest again.
 • Exchange data with the desktop version through its donnees.json file.
 
 MANAGE MY AGENDA
@@ -30,16 +30,10 @@ ON ALL YOUR DEVICES
 • Siri and Shortcuts: ask for your next class or today’s classes.
 Your data moves between devices through your iCloud account.
 
-FREE, PLUS AND PRO
-• Free: viewing everywhere (week, widgets, Apple Watch, Apple TV, Siri), iCloud sync, class reminders, a basic agenda (events entered by hand, one imported .ics calendar, overlap handling) and planning with up to 10 courses.
-• OptiHoraire Plus: the full agenda, with device calendars, several imported calendars and the generated schedule; assignments and exams with their reminders; the Live Activity; and planning with up to 40 courses.
-• OptiHoraire Pro: everything in Plus, plus unlimited planning and scenarios.
-One subscription covers iPhone, iPad, Mac, Apple Watch, Apple TV and Apple Vision Pro.
+FREE
+Every feature is free, on all your Apple devices.
 
 PRIVACY
 No account, no ads, no tracking. OptiHoraire collects no data: everything stays on your devices and in your own iCloud, which the developer cannot access.
-
-SUBSCRIPTIONS
-Plus and Pro are offered monthly or yearly, with a 14-day free trial for new subscribers; when the trial ends, the subscription starts unless canceled at least 24 hours before. Plus can be shared with your Family Sharing group. Payment is charged to your Apple Account at confirmation of purchase. The subscription renews automatically at the same price unless it is canceled at least 24 hours before the end of the current period. Manage or cancel it in your Apple Account settings.
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://jeremy-pichette.github.io/OptiHoraire-iOS/privacy.html

@@ -16,7 +16,9 @@ struct SettingsScreen: View {
     var body: some View {
         NavigationStack {
             Form {
-                plusSection
+                if SubscriptionSales.isEnabled {
+                    plusSection
+                }
 
                 Section {
                     Picker("Utilisation", selection: mode) {
@@ -71,6 +73,10 @@ struct SettingsScreen: View {
                 // Rappels de devoirs (Assignments/AssignmentReminders.swift).
                 AssignmentReminderSettingsSection(offer: $offer)
                 LiveActivitySettingsSection(offer: $offer)
+
+                if !SubscriptionSales.isEnabled {
+                    aboutSection
+                }
             }
             .formStyle(.grouped)
             .navigationTitle("Réglages")
@@ -182,6 +188,16 @@ struct SettingsScreen: View {
             Text("Abonnement")
         } footer: {
             Text("Gratuit pour tous\u{00A0}: consulter l’horaire, les widgets, la montre, l’Apple TV, Siri, la synchronisation iCloud, l’emploi du temps avec un calendrier importé et la planification jusqu’à \(PlanLimits.freeCourses)\u{00A0}cours. Plus\u{00A0}: l’emploi du temps complet, les devoirs et examens, et jusqu’à \(PlanLimits.plusCourses)\u{00A0}cours. Pro\u{00A0}: la planification sans limite.")
+        }
+    }
+
+    /// Sans vente d’abonnements, la politique de confidentialité garde sa
+    /// place (elle était dans la section Abonnement).
+    private var aboutSection: some View {
+        Section {
+            Link(destination: Legal.privacyURL) {
+                Label("Politique de confidentialité", systemImage: "hand.raised")
+            }
         }
     }
 

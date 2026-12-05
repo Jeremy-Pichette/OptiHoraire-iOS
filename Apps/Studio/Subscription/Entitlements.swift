@@ -103,6 +103,16 @@ nonisolated enum Capability: CaseIterable, Sendable {
     }
 }
 
+/// La vente des abonnements. Désactivée pour l’instant : sans inscription
+/// aux fichiers de la TPS/TVH et de la TVQ, l’accord « Apps payantes »
+/// d’App Store Connect ne peut pas être activé. Tant que c’est `false`, tout
+/// est ouvert à tous (niveau Pro), aucun écran d’offre ni lien d’achat
+/// n’apparaît et StoreKit n’est jamais interrogé. Remettre à `true` dans la
+/// version qui vendra Plus et Pro.
+nonisolated enum SubscriptionSales {
+    static let isEnabled = false
+}
+
 /// Les quatre produits du groupe « OptiHoraire ».
 nonisolated enum SubscriptionProducts {
     static let plusMonthly = "ca.jeremypichette.optihoraire.plus.monthly"
@@ -272,7 +282,8 @@ final class Entitlements {
             status = .free
             return
         }
-        if ScreenshotSupport.isActive {
+        // Vente désactivée : tout est ouvert, sans rien demander à StoreKit.
+        if ScreenshotSupport.isActive || !SubscriptionSales.isEnabled {
             status = .subscribed(Subscription(
                 productID: SubscriptionProducts.proYearly, isFamilyShared: false,
                 expirationDate: nil, isFreeTrial: false, willAutoRenew: true))
@@ -293,7 +304,7 @@ final class Entitlements {
 
     /// Relit les droits en cours. Fonctionne hors ligne (copie locale signée).
     func refresh() async {
-        guard !ScreenshotSupport.isActive else { return }
+        guard !ScreenshotSupport.isActive, SubscriptionSales.isEnabled else { return }
         var best: Subscription?
         for await result in Transaction.currentEntitlements {
             // Une transaction non vérifiée n’ouvre rien.

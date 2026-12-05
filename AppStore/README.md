@@ -264,6 +264,16 @@ URL d’accessibilité (facultative) : `docs/accessibilite.html`. L’API n’ac
 
 ## 8. Abonnements (*Monétisation › Abonnements*)
 
+> **Version 1.0 : vente désactivée.** Sans inscription aux fichiers de la TPS/TVH et de
+> la TVQ, l’accord « Apps payantes » ne peut pas être activé. La 1.0 sort donc gratuite :
+> `SubscriptionSales.isEnabled = false` (`Apps/Studio/Subscription/Entitlements.swift`)
+> ouvre tout à tous, sans écran d’offre ni appel à StoreKit, et la fiche, les notes de
+> revue et les pages Web ne parlent plus d’abonnement. Les abonnements restent configurés
+> dans App Store Connect, retirés de la vente et hors de la soumission. Pour les vendre
+> (1.1 ou après) : activer l’accord, remettre `isEnabled` à `true`, rétablir les blocs
+> « GRATUIT, PLUS ET PRO » et « ABONNEMENTS » de la description (historique Git) et
+> joindre les abonnements à la soumission.
+
 Décisions (4 décembre 2026) : deux niveaux dès la 1.0, dans un seul groupe.
 
 | Gratuit | OptiHoraire Plus | OptiHoraire Pro |

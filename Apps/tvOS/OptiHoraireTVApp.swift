@@ -267,7 +267,7 @@ private struct TVAssignmentsScreen: View {
                     Label("Tout est fait", systemImage: "checkmark.circle")
                 }
             } description: {
-                Text("Les devoirs et examens se saisissent sur l’iPhone, l’iPad ou le Mac, avec OptiHoraire Plus.")
+                Text("Les devoirs et examens se saisissent sur l’iPhone, l’iPad ou le Mac.")
             }
         } else {
             ScrollView {
