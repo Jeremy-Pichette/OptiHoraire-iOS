@@ -65,14 +65,14 @@ struct RootView: View {
     private func tabs(for mode: AppMode) -> some View {
         TabView(selection: $destination) {
             if mode.includesAgenda {
-                Tab("Emploi du temps", systemImage: "calendar", value: .agenda) {
+                Tab(agendaTitle, systemImage: "calendar", value: .agenda) {
                     AgendaScreen()
                 }
                 .badge(store.agenda.conflicts.count)
                 .customizationID("onglet.agenda")
             }
             if mode.includesPlanning {
-                Tab("Horaire généré", systemImage: "square.grid.3x3.topleft.filled", value: .schedule) {
+                Tab(scheduleTitle, systemImage: "square.grid.3x3.topleft.filled", value: .schedule) {
                     ScheduleScreen()
                 }
                 .customizationID("onglet.horaire")
@@ -80,7 +80,7 @@ struct RootView: View {
             // Devoirs et examens (OptiHoraire Plus) : visible dans tous les
             // modes ; sans abonnement, l’écran explique l’offre et garde les
             // travaux déjà saisis.
-            Tab("Devoirs et examens", systemImage: "checklist", value: .assignments) {
+            Tab(assignmentsTitle, systemImage: "checklist", value: .assignments) {
                 AssignmentsScreen()
             }
             .badge(overdueAssignments)
@@ -137,6 +137,12 @@ struct RootView: View {
         false
         #endif
     }
+
+    // Noms courts dans la barre d’iPhone : les noms complets, côte à côte,
+    // s’y touchaient (iPhone Duo surtout). La barre latérale garde les longs.
+    private var agendaTitle: LocalizedStringKey { usesCompactTabs ? "Agenda" : "Emploi du temps" }
+    private var scheduleTitle: LocalizedStringKey { usesCompactTabs ? "Horaire" : "Horaire généré" }
+    private var assignmentsTitle: LocalizedStringKey { usesCompactTabs ? "Devoirs" : "Devoirs et examens" }
 
     /// La liste affichée dans l’onglet « Données » de la barre étroite.
     @ViewBuilder private var dataScreen: some View {

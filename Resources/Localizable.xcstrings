@@ -1992,6 +1992,17 @@
         }
       }
     },
+    "Agenda" : {
+      "comment" : "Onglet de la barre d’iPhone (nom court)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agenda"
+          }
+        }
+      }
+    },
     "Agenda personnel" : {
       "comment" : "Mac, aide : titre de rubrique",
       "localizations" : {
@@ -3307,6 +3318,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "From Calendar…"
+          }
+        }
+      }
+    },
+    "Devoirs" : {
+      "comment" : "Onglet de la barre d’iPhone (nom court)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assignments"
           }
         }
       }
