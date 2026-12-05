@@ -361,6 +361,8 @@ schemes:
       config: Debug
       language: fr
       region: CA
+      # Les prix de l’écran d’abonnement (capture 07-abonnement).
+      storeKitConfiguration: Resources/OptiHoraire.storekit
       targets:
         - OptiHoraireUITests
   OptiHoraireTVCaptures:

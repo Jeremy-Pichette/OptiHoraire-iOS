@@ -75,6 +75,10 @@ struct SettingsScreen: View {
             .formStyle(.grouped)
             .navigationTitle("Réglages")
             .upgradeOffer($offer)
+            .onAppear {
+                // Capture de l’écran d’abonnement pour la revue.
+                if ScreenshotSupport.showsSubscription { offer = .discover }
+            }
             // Codes d’offre (iOS, iPadOS, visionOS, macOS 15).
             .offerCodeRedemption(isPresented: $redeemsCode) { _ in
                 Task { await entitlements.refresh() }

@@ -42,6 +42,8 @@ nonisolated enum ScreenshotID {
     static let courseList = "donnees.cours"
     /// CoursesScreen : chaque ligne de cours.
     static let courseRow = "donnees.cours.ligne"
+    /// PlusPaywall : le bouton d’achat (actif une fois les formules chargées).
+    static let subscriptionPurchase = "abonnement.acheter"
 }
 
 /// Arguments de lancement reconnus par le crochet.
@@ -53,6 +55,9 @@ nonisolated enum ScreenshotArgument {
     /// Avec `-screenshots` : suivi d’une valeur de `RootView.Destination`
     /// (agenda, schedule, courses…), l’onglet ouvert au lancement.
     static let destination = "-screenshots-onglet"
+    /// Avec `-screenshots` et l’onglet Réglages : ouvre l’offre d’abonnement
+    /// (capture demandée par la revue de chaque abonnement).
+    static let subscription = "-screenshots-abonnement"
 }
 
 #if !OPTI_UITESTS
@@ -69,6 +74,9 @@ enum ScreenshotSupport {
     static var isActive: Bool { arguments.contains(ScreenshotArgument.enable) }
 
     private static var showsWelcome: Bool { isActive && arguments.contains(ScreenshotArgument.welcome) }
+
+    /// `-screenshots-abonnement` : Réglages ouvre l’offre au lancement.
+    static var showsSubscription: Bool { isActive && arguments.contains(ScreenshotArgument.subscription) }
 
     /// L’onglet demandé par `-screenshots-onglet`, s’il y en a un.
     static var destination: RootView.Destination? {

@@ -235,6 +235,7 @@ struct PlusPaywall: View {
                       || selectedID == entitlements.subscription?.productID)
             .accessibilityHint(purchaseSummary ?? "")
             .accessibilityInputLabels([Text(purchaseTitle), Text("S’abonner")])
+            .accessibilityIdentifier(ScreenshotID.subscriptionPurchase)
 
             if let purchaseSummary {
                 Text(purchaseSummary)

@@ -125,6 +125,20 @@ final class ScreenshotTests: XCTestCase {
         capture("04-cours", app: app)
     }
 
+    #if os(iOS)
+    /// L’offre d’abonnement, prix compris (fichier StoreKit du schéma) : la
+    /// capture que demande la revue de chaque abonnement.
+    @MainActor func test07Abonnement() {
+        let app = launch(tab: "settings", extra: [ScreenshotArgument.subscription])
+        let buy = element(ScreenshotID.subscriptionPurchase, in: app)
+        _ = buy.waitForExistence(timeout: 30)
+        let deadline = Date().addingTimeInterval(30)
+        while !buy.isEnabled, Date() < deadline { pause(0.5) }
+        pause(1)
+        capture("07-abonnement", app: app)
+    }
+    #endif
+
     @MainActor func test05Generation() {
         // Plus d’horaires à comparer : la progression reste visible un moment.
         let app = launch(tab: "schedule", extra: ["-schedulesToCompare", "600", "-searchLimit", "400000"])
