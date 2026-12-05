@@ -6,18 +6,18 @@ Abonnements : ca.jeremypichette.optihoraire.pro.monthly, ca.jeremypichette.optih
 Image : aucune pour l’instant (facultative : 3840 × 2160)
 
 --- fr-CA et fr-FR ---
-En-tête :
+En-tête (66 caractères au plus) :
 Ce que vous gardez, ce qui change
 
-Corps :
-Votre horaire, vos données et la synchronisation iCloud restent gratuits. Sans Pro, les scénarios d’horaire ne sont plus offerts et la planification revient à 10 cours. OptiHoraire Plus en garde jusqu’à 40.
+Corps (144 caractères au plus) :
+Horaire, données et iCloud restent gratuits. Sans Pro, plus de scénarios d’horaire et la limite passe à 10 cours (40 avec Plus).
 
 --- en-US ---
-Header:
+Header (66 characters max):
 What You Keep, What Changes
 
-Body:
-Your schedule, your data, and iCloud sync stay free. Without Pro, schedule scenarios are no longer available and planning goes back to 10 courses. OptiHoraire Plus keeps up to 40.
+Body (144 characters max):
+Your schedule, data, and iCloud sync stay free. Without Pro, schedule scenarios end and planning drops to 10 courses (40 with Plus).
 
 --- Offres de rétention (à créer dans chaque abonnement, puis à joindre au message) ---
 

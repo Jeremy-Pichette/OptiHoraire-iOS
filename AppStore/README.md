@@ -545,7 +545,7 @@ Manager ou Marketing ; source : aide d’App Store Connect et annonce Apple du
 (sur demande) sert seulement à choisir le message abonné par abonné.
 
 - 10 messages au plus par app, un seul actif par abonnement ; un message peut
-  couvrir plusieurs abonnements. En-tête et corps obligatoires, dans chaque
+  couvrir plusieurs abonnements. En-tête (66 caractères au plus) et corps (144 au plus) obligatoires, dans chaque
   langue de la fiche (fr-CA, fr-FR, en-US) ; image facultative 3840 × 2160 ou
   5244 × 2950.
 - **Aucun prix ni rabais dans le texte** (refus de la revue) : seulement ce que
