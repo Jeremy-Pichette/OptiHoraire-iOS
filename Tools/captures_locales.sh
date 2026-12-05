@@ -57,6 +57,11 @@ if [ ! -x "$TRAVAIL/venv/bin/python" ]; then
   python3 -m venv "$TRAVAIL/venv" && "$TRAVAIL/venv/bin/pip" install --quiet pillow
 fi
 xcodegen generate --quiet
+# Prix de l’écran d’abonnement (07-abonnement) : XcodeGen ne sait pas mettre
+# un fichier StoreKit dans l’action Test d’un schéma.
+schema=OptiHoraire.xcodeproj/xcshareddata/xcschemes/OptiHoraireCaptures.xcscheme
+grep -q StoreKitConfigurationFileReference "$schema" || perl -0pi -e \
+  's#(      </CommandLineArguments>\n   </TestAction>)#      </CommandLineArguments>\n      <StoreKitConfigurationFileReference\n         identifier = "../../Resources/OptiHoraire.storekit">\n      </StoreKitConfigurationFileReference>\n   </TestAction>#' "$schema"
 
 # Horloge : réglée une seule fois, avant de démarrer les simulateurs,
 # et remise à l’heure à la fin, même en cas d’interruption (Ctrl-C).

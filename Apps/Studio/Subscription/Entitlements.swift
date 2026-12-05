@@ -267,6 +267,11 @@ final class Entitlements {
 
     init() {
         // Captures d’écran App Store : tout est ouvert, aucun verrou visible.
+        // Sauf pour la capture de l’offre, qui montre l’app sans abonnement.
+        if ScreenshotSupport.showsSubscription {
+            status = .free
+            return
+        }
         if ScreenshotSupport.isActive {
             status = .subscribed(Subscription(
                 productID: SubscriptionProducts.proYearly, isFamilyShared: false,

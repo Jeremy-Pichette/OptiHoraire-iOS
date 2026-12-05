@@ -361,8 +361,9 @@ schemes:
       config: Debug
       language: fr
       region: CA
-      # Les prix de l’écran d’abonnement (capture 07-abonnement).
-      storeKitConfiguration: Resources/OptiHoraire.storekit
+      # La capture 07-abonnement a besoin des prix de Resources/OptiHoraire.storekit
+      # dans l’action Test du schéma. XcodeGen ne sait pas l’y mettre : après
+      # « xcodegen generate », Tools/captures_locales.sh l’ajoute au .xcscheme.
       targets:
         - OptiHoraireUITests
   OptiHoraireTVCaptures:
