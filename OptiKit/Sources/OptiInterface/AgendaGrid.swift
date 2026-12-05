@@ -21,7 +21,7 @@ public struct AgendaGrid: View {
 
     @ScaledMetric(relativeTo: .caption2) private var typeScale: CGFloat = 1
     @ScaledMetric(relativeTo: .caption2) private var minimumColumnWidth: CGFloat = 56
-    @ScaledMetric(relativeTo: .caption2) private var labelInset: CGFloat = 7
+    @ScaledMetric(relativeTo: .caption2) private var labelInset: CGFloat = 10
     @Namespace private var dayRotor
     @Namespace private var conflictRotor
 
@@ -45,9 +45,9 @@ public struct AgendaGrid: View {
         #if os(tvOS)
         68
         #elseif os(macOS)
-        48
-        #else
         52
+        #else
+        58
         #endif
     }
 
@@ -151,7 +151,7 @@ public struct AgendaGrid: View {
                     .frame(height: hourHeight, alignment: .top)
             }
         }
-        .padding(.trailing, 6)
+        .padding(.trailing, 8)
         .accessibilityHidden(true)
     }
 }
@@ -236,8 +236,8 @@ private struct AgendaDayColumn: View {
                             date: date)
                     }
                     .accessibilityRotorEntry(id: event.id, in: conflictRotor)
-                    .frame(width: max(laneWidth - 2, 0), height: max(height - 2, 0))
-                    .offset(x: CGFloat(lane.index) * laneWidth + 1, y: CGFloat(event.startMinute - origin) * perMinute + 1)
+                    .frame(width: max(laneWidth - BlockSpacing.horizontal, 0), height: max(height - BlockSpacing.vertical, 0))
+                    .offset(x: CGFloat(lane.index) * laneWidth + BlockSpacing.horizontal / 2, y: CGFloat(event.startMinute - origin) * perMinute + BlockSpacing.vertical / 2)
                 }
                 AgendaNowLine(date: date, origin: origin, span: hours.count - 1, perMinute: perMinute)
             }
@@ -300,12 +300,12 @@ public struct EventBlock: View {
 
     public var body: some View {
         let color = Palette.calendarColor(event.colorIndex)
-        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
         let high = contrast == .increased
         HStack(spacing: 0) {
             color.frame(width: high ? 4 : 3)
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(alignment: .firstTextBaseline, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
                     if isConflicting {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundStyle(Palette.signal)
@@ -324,8 +324,8 @@ public struct EventBlock: View {
                         .lineLimit(1)
                 }
             }
-            .padding(.horizontal, 4)
-            .padding(.vertical, 3)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 5)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .foregroundStyle(.primary)

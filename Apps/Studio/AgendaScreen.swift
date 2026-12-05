@@ -195,7 +195,7 @@ struct AgendaScreen: View {
     /// The grid scrolls vertically; a horizontal swipe anywhere changes week.
     private func weekGrid(events: [AgendaEvent], conflicting: Set<UUID>, conflictCount: Int) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 20) {
                 weekBar
                 if conflictCount > 0 {
                     ConflictBanner(count: conflictCount, inList: false) { showsConflicts = true }
@@ -211,7 +211,8 @@ struct AgendaScreen: View {
                 .id(weekStart)
                 .transition(weekTransition)
             }
-            .padding()
+            .padding(.horizontal, Spacing.screenMargin)
+            .padding(.vertical, 16)
         }
         .accessibilityIdentifier(ScreenshotID.agendaContent)
         #if os(iOS)

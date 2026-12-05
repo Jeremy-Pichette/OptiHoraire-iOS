@@ -34,7 +34,7 @@ public struct WeekGrid: View {
 
     @ScaledMetric(relativeTo: .caption2) private var typeScale: CGFloat = 1
     @ScaledMetric(relativeTo: .caption2) private var minimumColumnWidth: CGFloat = 64
-    @ScaledMetric(relativeTo: .caption2) private var labelInset: CGFloat = 7
+    @ScaledMetric(relativeTo: .caption2) private var labelInset: CGFloat = 10
     @Namespace private var dayRotor
 
     public init(
@@ -57,9 +57,9 @@ public struct WeekGrid: View {
         #if os(tvOS)
         34
         #elseif os(macOS)
-        24
-        #else
         26
+        #else
+        30
         #endif
     }
 
@@ -130,7 +130,7 @@ public struct WeekGrid: View {
                     .frame(height: slotHeight * 2, alignment: .top)
             }
         }
-        .padding(.trailing, 6)
+        .padding(.trailing, 8)
         .accessibilityHidden(true)
     }
 }
@@ -217,8 +217,8 @@ private struct DayColumn: View {
                             compact: lane.count > 1,
                             symbol: palette.symbol(for: lesson.courseName))
                     }
-                    .frame(width: max(laneWidth - 2, 0), height: max(CGFloat(lesson.length) * slotHeight - 2, 0))
-                    .offset(x: CGFloat(lane.index) * laneWidth + 1, y: CGFloat(lesson.start) * slotHeight + 1)
+                    .frame(width: max(laneWidth - BlockSpacing.horizontal, 0), height: max(CGFloat(lesson.length) * slotHeight - BlockSpacing.vertical, 0))
+                    .offset(x: CGFloat(lane.index) * laneWidth + BlockSpacing.horizontal / 2, y: CGFloat(lesson.start) * slotHeight + BlockSpacing.vertical / 2)
                 }
                 if showsNow {
                     NowLine(day: day, slotHeight: slotHeight)
@@ -384,12 +384,12 @@ public struct LessonBlock: View {
     }
 
     public var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
         let high = contrast == .increased
         HStack(spacing: 0) {
             color.frame(width: high ? 4 : 3)
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(alignment: .firstTextBaseline, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
                     ColorGlyph(color: color, symbol: symbol)
                     Text(lesson.courseName)
                         .font(.caption2.weight(.semibold))
@@ -402,8 +402,8 @@ public struct LessonBlock: View {
                         .lineLimit(1)
                 }
             }
-            .padding(.horizontal, 4)
-            .padding(.vertical, 3)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 5)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .foregroundStyle(.primary)
@@ -418,6 +418,12 @@ public struct LessonBlock: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(lesson.spokenDescription())
     }
+}
+
+/// The gap around each block on a time grid, so neighbours never touch.
+enum BlockSpacing {
+    static let horizontal: CGFloat = 4
+    static let vertical: CGFloat = 3
 }
 
 // MARK: - Now

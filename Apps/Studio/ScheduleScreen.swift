@@ -35,6 +35,8 @@ struct ScheduleScreen: View {
                 .navigationTitle(store.scope.title(in: store.dataset))
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
+                // Le sélecteur de portée affiche déjà ce nom à côté.
+                .toolbar(removing: .title)
                 #endif
                 .toolbar { toolbar }
         }
@@ -114,7 +116,7 @@ struct ScheduleScreen: View {
             let palette = Palette(store.dataset)
             let locked = store.lessons(for: .everyone).filter(\.isLocked)
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 24) {
                     if store.scenarios.count > 1 {
                         ActiveScenarioLine(name: store.activeScenario.name, count: store.scenarios.count) {
                             scenarios.compare(entitlements: entitlements)
@@ -142,7 +144,8 @@ struct ScheduleScreen: View {
                             .accessibilityIdentifier(ScreenshotID.weekGrid)
                     }
                 }
-                .padding()
+                .padding(.horizontal, Spacing.screenMargin)
+                .padding(.vertical, 16)
                 .frame(maxWidth: 1100)
                 .frame(maxWidth: .infinity)
             }
@@ -327,8 +330,9 @@ private struct ScheduleSummary: View {
             stat("\(schedule.evaluation.score)", String(localized: "score · \(schedule.evaluation.priority.label.lowercased())"),
                  spoken: String(localized: "Score \(schedule.evaluation.score), priorité \(schedule.evaluation.priority.label.lowercased())"))
         }
-        .padding(.vertical, 12)
-        .background(.fill.quinary, in: .rect(cornerRadius: 14, style: .continuous))
+        .padding(.vertical, 16)
+        .padding(.horizontal, 8)
+        .background(.fill.quinary, in: .rect(cornerRadius: 16, style: .continuous))
     }
 
     @ViewBuilder
@@ -336,12 +340,12 @@ private struct ScheduleSummary: View {
         if stacked {
             Divider().padding(.horizontal)
         } else {
-            Divider().frame(height: 32)
+            Divider().frame(height: 36)
         }
     }
 
     private func stat(_ value: String, _ caption: String, spoken: String) -> some View {
-        VStack(spacing: 2) {
+        VStack(spacing: 4) {
             Text(value)
                 .font(.title3.weight(.semibold).monospacedDigit())
                 .contentTransition(reduceMotion ? .identity : .numericText())
@@ -577,4 +581,11 @@ struct PlanningMenuCommands: Commands {
             .disabled(planning?.compareScenarios == nil)
         }
     }
+}
+
+/// Shared spacing for the full-width screens (horaire, emploi du temps).
+enum Spacing {
+    /// The space between the screen's edges and its content: a little more
+    /// than the system's 16 pt, so the grids don't run to the edges.
+    static let screenMargin: CGFloat = 20
 }
