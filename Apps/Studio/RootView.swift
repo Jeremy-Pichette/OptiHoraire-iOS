@@ -196,14 +196,19 @@ struct DataSectionTitleMenu: ViewModifier {
 
     func body(content: Content) -> some View {
         if let selection {
-            content.toolbarTitleMenu {
-                Picker("Données", selection: selection) {
-                    Label("Cours", systemImage: "books.vertical").tag(RootView.Destination.courses)
-                    Label("Enseignants", systemImage: "person.2").tag(RootView.Destination.teachers)
-                    Label("Locaux", systemImage: "door.left.hand.open").tag(RootView.Destination.rooms)
-                    Label("Élèves", systemImage: "graduationcap").tag(RootView.Destination.students)
+            content
+                #if os(iOS)
+                // Le chevron du menu ne paraît qu’à côté d’un titre en ligne.
+                .navigationBarTitleDisplayMode(.inline)
+                #endif
+                .toolbarTitleMenu {
+                    Picker("Données", selection: selection) {
+                        Label("Cours", systemImage: "books.vertical").tag(RootView.Destination.courses)
+                        Label("Enseignants", systemImage: "person.2").tag(RootView.Destination.teachers)
+                        Label("Locaux", systemImage: "door.left.hand.open").tag(RootView.Destination.rooms)
+                        Label("Élèves", systemImage: "graduationcap").tag(RootView.Destination.students)
+                    }
                 }
-            }
         } else {
             content
         }
