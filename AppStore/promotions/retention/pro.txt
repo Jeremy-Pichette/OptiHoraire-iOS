@@ -1,0 +1,34 @@
+Message de rétention — OptiHoraire Pro
+(Monétisation › Abonnements › Messages de rétention ; voir README, section 9.8)
+
+Nom de référence : retention-pro
+Abonnements : ca.jeremypichette.optihoraire.pro.monthly, ca.jeremypichette.optihoraire.pro.yearly
+Image : aucune pour l’instant (facultative : 3840 × 2160)
+
+--- fr-CA et fr-FR ---
+En-tête :
+Ce que vous gardez, ce qui change
+
+Corps :
+Votre horaire, vos données et la synchronisation iCloud restent gratuits. Sans Pro, les scénarios d’horaire ne sont plus offerts et la planification revient à 10 cours. OptiHoraire Plus en garde jusqu’à 40.
+
+--- en-US ---
+Header:
+What You Keep, What Changes
+
+Body:
+Your schedule, your data, and iCloud sync stay free. Without Pro, schedule scenarios are no longer available and planning goes back to 10 courses. OptiHoraire Plus keeps up to 40.
+
+--- Offres de rétention (à créer dans chaque abonnement, puis à joindre au message) ---
+
+1) pro-monthly-retention-40
+   Abonnement : ca.jeremypichette.optihoraire.pro.monthly
+   Type : Paiement à l’utilisation, 2 mois, environ 40 % de rabais
+   Durée payée minimale : 2 mois
+   Délai entre deux offres : 12 mois
+
+2) pro-yearly-retention-30
+   Abonnement : ca.jeremypichette.optihoraire.pro.yearly
+   Type : Paiement initial, 1 an, environ 30 % de rabais
+   Durée payée minimale : 1 an
+   Délai entre deux offres : 12 mois

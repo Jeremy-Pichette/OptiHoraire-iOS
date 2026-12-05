@@ -1,0 +1,34 @@
+Message de rétention — OptiHoraire Plus
+(Monétisation › Abonnements › Messages de rétention ; voir README, section 9.8)
+
+Nom de référence : retention-plus
+Abonnements : ca.jeremypichette.optihoraire.plus.monthly, ca.jeremypichette.optihoraire.plus.yearly
+Image : aucune pour l’instant (facultative : 3840 × 2160)
+
+--- fr-CA et fr-FR ---
+En-tête :
+Ce que vous gardez, ce qui change
+
+Corps :
+Votre horaire, vos données et la synchronisation iCloud restent gratuits. Sans Plus, vous ne pourrez plus ajouter de devoirs ni importer les calendriers de l’appareil, et la planification revient à 10 cours.
+
+--- en-US ---
+Header:
+What You Keep, What Changes
+
+Body:
+Your schedule, your data, and iCloud sync stay free. Without Plus, you can’t add new assignments or import your device calendars, and planning goes back to 10 courses.
+
+--- Offres de rétention (à créer dans chaque abonnement, puis à joindre au message) ---
+
+1) plus-monthly-retention-50
+   Abonnement : ca.jeremypichette.optihoraire.plus.monthly
+   Type : Paiement à l’utilisation, 2 mois, environ 50 % du prix mensuel
+   Durée payée minimale : 2 mois
+   Délai entre deux offres : 12 mois
+
+2) plus-yearly-retention-30
+   Abonnement : ca.jeremypichette.optihoraire.plus.yearly
+   Type : Paiement initial, 1 an, environ 30 % de rabais
+   Durée payée minimale : 1 an
+   Délai entre deux offres : 12 mois

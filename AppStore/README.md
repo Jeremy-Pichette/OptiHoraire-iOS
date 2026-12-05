@@ -536,6 +536,30 @@ Modifiable en tout temps, sans revue (170 caractères) :
 `hiver/` (décembre à janvier). Hors saison, revenir à
 `metadata/<langue>/promotional_text.txt`. Ne citez de prix nulle part.
 
+### 9.8 Messages de rétention
+
+Montrés dans l’App Store quand un abonné touche « Annuler l’abonnement »
+(*Monétisation › Abonnements › Messages de rétention*, rôle Admin, App
+Manager ou Marketing ; source : aide d’App Store Connect et annonce Apple du
+4 novembre 2026). Aucun serveur n’est nécessaire : l’API Retention Messaging
+(sur demande) sert seulement à choisir le message abonné par abonné.
+
+- 10 messages au plus par app, un seul actif par abonnement ; un message peut
+  couvrir plusieurs abonnements. En-tête et corps obligatoires, dans chaque
+  langue de la fiche (fr-CA, fr-FR, en-US) ; image facultative 3840 × 2160 ou
+  5244 × 2950.
+- **Aucun prix ni rabais dans le texte** (refus de la revue) : seulement ce que
+  l’abonné garde ou perd, de façon exacte. Les rabais passent par les
+  **offres de rétention**, jointes au message (10 au plus par abonnement) ; un
+  abonné admissible voit l’offre à la place de l’image.
+- Chaque message passe à la revue, à part de l’app. Une modification crée une
+  nouvelle version ; l’ancienne reste en ligne jusqu’à l’approbation.
+
+Textes et offres prêts : `promotions/retention/plus.txt` et `pro.txt`. Ce
+qu’ils affirment est vérifié dans le code : sans abonnement, les devoirs déjà
+saisis restent visibles et modifiables (seul l’ajout ouvre l’offre) ; la
+consultation, iCloud et la planification jusqu’à 10 cours restent gratuites.
+
 ### 9.7 Calendrier annuel
 
 | Mois | À faire |
