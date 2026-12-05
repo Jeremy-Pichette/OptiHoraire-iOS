@@ -128,10 +128,13 @@ struct RootView: View {
 
     /// Barre d’onglets d’iPhone : cinq onglets au plus. Selon l’appareil et
     /// non la classe de taille : l’iPhone Duo déplié se dit « régulier » mais
-    /// garde la barre d’iPhone, qui tassait alors les neuf onglets. iPad, Mac
-    /// et Vision Pro gardent la barre latérale.
+    /// garde la barre d’iPhone, qui tassait alors les neuf onglets. Même
+    /// chose dans l’ornement de Vision Pro, qui montrait la section « Données »
+    /// comme un rond vide. iPad et Mac gardent la barre latérale.
     private var usesCompactTabs: Bool {
-        #if os(iOS)
+        #if os(visionOS)
+        true
+        #elseif os(iOS)
         UIDevice.current.userInterfaceIdiom == .phone
         #else
         false
@@ -203,7 +206,7 @@ struct DataSectionTitleMenu: ViewModifier {
     func body(content: Content) -> some View {
         if let selection {
             content
-                #if os(iOS)
+                #if os(iOS) || os(visionOS)
                 // Le chevron du menu ne paraît qu’à côté d’un titre en ligne.
                 .navigationBarTitleDisplayMode(.inline)
                 #endif

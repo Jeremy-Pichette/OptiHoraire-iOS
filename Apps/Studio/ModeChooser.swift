@@ -152,7 +152,7 @@ private struct ModeCard: View {
     private var icon: some View {
         Image(systemName: mode.systemImage)
             .font(.title2)
-            .foregroundStyle(isSelected ? AnyShapeStyle(.background) : AnyShapeStyle(.tint))
+            .foregroundStyle(isSelected ? Palette.onTintStyle : AnyShapeStyle(.tint))
             .frame(width: iconSize, height: iconSize)
             .background(
                 isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tint.opacity(0.12)),

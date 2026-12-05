@@ -58,6 +58,18 @@ extension Palette {
         AnyShapeStyle(secondaryText)
         #endif
     }
+
+    /// Le texte ou le pictogramme posé sur un fond de la teinte (pastille du
+    /// jour, icône choisie). Ailleurs, la couleur du fond de l’écran ; sur le
+    /// verre de visionOS, `.background` est presque blanc comme la teinte :
+    /// on y prend le noir.
+    public static var onTintStyle: AnyShapeStyle {
+        #if os(visionOS)
+        AnyShapeStyle(Color.black)
+        #else
+        AnyShapeStyle(.background)
+        #endif
+    }
 }
 
 extension Lesson {

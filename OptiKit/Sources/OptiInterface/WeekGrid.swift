@@ -339,9 +339,20 @@ struct BlockBackground: View {
             if reduceTransparency {
                 Palette.opaqueSurface
             } else {
+                #if os(visionOS)
+                // Sur le verre, `.background` sous la couleur à 18 % donnait
+                // un gris ardoise terne : un voile léger et une couleur plus
+                // dense gardent la teinte et le texte blanc lisible.
+                Rectangle().fill(.black.opacity(0.12))
+                #else
                 Rectangle().fill(.background)
+                #endif
             }
+            #if os(visionOS)
+            color.opacity(reduceTransparency ? opacity : min(opacity * 2.2, 0.5))
+            #else
             color.opacity(opacity)
+            #endif
         }
     }
 }

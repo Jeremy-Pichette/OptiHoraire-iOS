@@ -195,7 +195,7 @@ private struct AgendaDayHeaderContent: View {
             Text(date, format: .dateTime.day())
                 .font(.title3.weight(isToday ? .bold : .regular).monospacedDigit())
                 .lineLimit(1)
-                .foregroundStyle(isToday ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
+                .foregroundStyle(isToday ? Palette.onTintStyle : AnyShapeStyle(.primary))
                 .frame(minWidth: disc, minHeight: disc)
                 .background {
                     if isToday { Circle().fill(.tint) }
