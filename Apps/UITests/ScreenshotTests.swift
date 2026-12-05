@@ -201,8 +201,11 @@ final class ScreenshotTests: XCTestCase {
             ScreenshotArgument.enable,
             "-AppleLanguages", "(\(language.tag))",
             "-AppleLocale", language.locale,
-            "-AppleInterfaceStyle", "Light",
         ]
+        #if !os(visionOS)
+        // Vision Pro garde l’apparence de son verre (voir screenshotSupport).
+        arguments += ["-AppleInterfaceStyle", "Light"]
+        #endif
         if let tab {
             arguments += [ScreenshotArgument.destination, tab]
         }

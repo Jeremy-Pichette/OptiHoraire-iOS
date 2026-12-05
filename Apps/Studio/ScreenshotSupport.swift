@@ -178,9 +178,15 @@ enum ScreenshotSupport {
 
 extension View {
     /// À poser sur la vue racine de chaque scène : en mode captures, force
-    /// l’apparence claire. Neutre sinon.
+    /// l’apparence claire. Neutre sinon, et toujours sur Apple Vision Pro :
+    /// le verre des fenêtres attend un texte clair, et l’apparence claire y
+    /// rendait accent, textes et fonds sombres sur verre, illisibles.
     func screenshotSupport() -> some View {
+        #if os(visionOS)
+        self
+        #else
         preferredColorScheme(ScreenshotSupport.isActive ? .light : nil)
+        #endif
     }
 }
 #endif
