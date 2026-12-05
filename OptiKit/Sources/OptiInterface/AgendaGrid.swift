@@ -298,6 +298,17 @@ public struct EventBlock: View {
         self.date = date
     }
 
+    @ViewBuilder
+    private func glyph(color: Color) -> some View {
+        if isConflicting {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(Palette.signal)
+                .imageScale(.small)
+        } else {
+            ColorGlyph(color: color, symbol: Palette.calendarSymbol(event.colorIndex))
+        }
+    }
+
     public var body: some View {
         let color = Palette.calendarColor(event.colorIndex)
         let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -305,17 +316,18 @@ public struct EventBlock: View {
         HStack(spacing: 0) {
             color.frame(width: high ? 4 : 3)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    if isConflicting {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(Palette.signal)
-                            .imageScale(.small)
-                    } else {
-                        ColorGlyph(color: color, symbol: Palette.calendarSymbol(event.colorIndex))
+                // Trop étroit pour lire le titre (chevauchement sur iPhone) :
+                // l’icône seule plutôt qu’une lettre coupée.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        glyph(color: color)
+                        Text(event.title)
+                            .font(.caption2.weight(.semibold))
+                            .lineLimit(compact ? 1 : 2)
                     }
-                    Text(event.title)
-                        .font(.caption2.weight(.semibold))
-                        .lineLimit(compact ? 1 : 2)
+                    .frame(minWidth: 48, alignment: .leading)
+                    glyph(color: color)
+                        .font(.caption2)
                 }
                 if !compact {
                     Text(event.location.isEmpty ? event.timeRange : event.location)
