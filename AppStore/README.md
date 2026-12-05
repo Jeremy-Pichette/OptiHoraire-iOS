@@ -240,7 +240,7 @@ URL d’accessibilité (facultative) : `docs/accessibilite.html`. L’API n’ac
 | Champ | Valeur |
 | --- | --- |
 | Prix de l’app | **Gratuit** (le revenu vient de l’abonnement) |
-| Disponibilité | Tous les pays (réglée ainsi par `asc_metadata.py` si rien n’est configuré ; une disponibilité existante n’est pas modifiée). Pour l’UE, le statut de commerçant est exigé (section 7). |
+| Disponibilité | Tous les pays **sauf les 27 de l’Union européenne** (décision du 5 décembre 2026 : pas de statut de commerçant DSA). À décocher dans *Prix et disponibilité* de l’app **et** dans la disponibilité de chacun des quatre abonnements. Les scripts ne touchent pas à une disponibilité déjà réglée : les relancer ne remet pas l’UE. |
 | Précommande | Non |
 | Achat universel | Oui (même identifiant de paquet sur toutes les plateformes) |
 | Apple Silicon Mac (app iPhone/iPad sur Mac) | Sans objet : l’app Mac est native (`SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO`) |
